@@ -25,6 +25,19 @@ const ResultsAnalyticsPortal = () => {
     dateRange: ''
   });
 
+  // Get user name from studentData in localStorage (like dashboard)
+  const [userName, setUserName] = useState('');
+  useEffect(() => {
+    const storedData = localStorage.getItem('studentData');
+    if (storedData) {
+      const studentData = JSON.parse(storedData);
+      const name = studentData.name || `${studentData.firstName || studentData.personal?.firstName || ''} ${studentData.lastName || studentData.personal?.lastName || ''}`.trim();
+      setUserName(name);
+    } else {
+      setUserName('John Doe');
+    }
+  }, []);
+
   // Mock data for performance summary
   const performanceSummary = [
     {
@@ -208,8 +221,28 @@ const ResultsAnalyticsPortal = () => {
     }
   };
 
-  const subjects = ['Mathematics', 'Physics', 'Chemistry', 'English', 'Biology'];
-  const examTypes = ['Quiz', 'Mid-term', 'Final', 'Assignment', 'Essay'];
+  // State for real subjects and exam types
+  const [subjects, setSubjects] = useState([]);
+  const [examTypes, setExamTypes] = useState([]);
+
+  // Fetch real student subjects and exam types from backend
+  useEffect(() => {
+    async function fetchStudentMeta() {
+      try {
+        // Replace with your actual API endpoints
+        const subjectsRes = await fetch('/api/student/subjects');
+        const examTypesRes = await fetch('/api/student/exam-types');
+        const subjectsData = await subjectsRes.json();
+        const examTypesData = await examTypesRes.json();
+        setSubjects(subjectsData || []);
+        setExamTypes(examTypesData || []);
+      } catch (err) {
+        setSubjects([]);
+        setExamTypes([]);
+      }
+    }
+    fetchStudentMeta();
+  }, []);
 
   const breadcrumbItems = [
     { label: 'Results & Analytics', path: '/results-analytics-portal' }
@@ -248,12 +281,16 @@ const ResultsAnalyticsPortal = () => {
     // Mock sharing functionality
   };
 
+  // Get user name from localStorage (like dashboard)
+  // Already declared above, no need to redeclare
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
+    <>
+      {/* Get user name from localStorage (like dashboard)
+          Already declared above, no need to redeclare */}
       <RoleBasedHeader
         userRole={userRole}
-        userName="Sarah Johnson"
+        userName={userName}
         isCollapsed={isSidebarCollapsed}
         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         notifications={3}
@@ -415,7 +452,7 @@ const ResultsAnalyticsPortal = () => {
           setSelectedExam(null);
         }}
       />
-    </div>
+    </>
   );
 };
 

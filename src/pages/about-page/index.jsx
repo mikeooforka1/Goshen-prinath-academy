@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button';
 const AboutPage = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [selectedMilestone, setSelectedMilestone] = useState(0);
+  const [previewImg, setPreviewImg] = useState(null);
 
   const coreValues = [
     {
@@ -41,34 +42,14 @@ const AboutPage = () => {
     }
   ];
 
+  // Replace facultyMembers with only the founder, name left blank
   const facultyMembers = [
     {
-      name: 'Dr. Margaret Wilson',
-      position: 'Principal',
-      qualification: 'Ph.D. in Educational Leadership',
-      experience: '15 Years',
-      photo: 'https://images.pexels.com/photos/3184360/pexels-photo-3184360.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      name: 'Prof. James Anderson',
-      position: 'Vice Principal',
-      qualification: 'M.Ed. in Curriculum Development',
-      experience: '12 Years',
-      photo: 'https://images.pexels.com/photos/3184338/pexels-photo-3184338.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      name: 'Ms. Sarah Johnson',
-      position: 'Head of Sciences',
-      qualification: 'M.Sc. in Chemistry',
-      experience: '10 Years',
-      photo: 'https://images.pexels.com/photos/3184339/pexels-photo-3184339.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      name: 'Mr. David Chen',
-      position: 'Head of Mathematics',
-      qualification: 'M.A. in Mathematics',
-      experience: '8 Years',
-      photo: 'https://images.pexels.com/photos/3184341/pexels-photo-3184341.jpeg?auto=compress&cs=tinysrgb&w=400'
+      name: 'Mr. Nnamdi Nkaru', 
+      position: 'Founder',
+      qualification: '',
+      experience: '',
+      photo: '/assets/images/founder.jpg' // Update this path to your actual founder image if available
     }
   ];
 
@@ -107,31 +88,31 @@ const AboutPage = () => {
 
   const milestones = [
     {
-      year: '2010',
+      year: '2019',
       title: 'Foundation',
       description: 'GOSHEN PRINATH ACADEMY was established with a vision to provide quality education.',
       logo: true
     },
     {
-      year: '2015',
+      year: '2021',
       title: 'Expansion',
       description: 'Added new facilities including science labs and sports complex.',
       logo: false
     },
     {
-      year: '2018',
+      year: '2022',
       title: 'Digital Integration',
       description: 'Introduced smart classrooms and digital learning platforms.',
       logo: false
     },
     {
-      year: '2020',
+      year: '2023',
       title: 'Recognition',
       description: 'Received national recognition for academic excellence.',
       logo: true
     },
     {
-      year: '2024',
+      year: '2025',
       title: 'Innovation Hub',
       description: 'Launched new programs focusing on STEM and entrepreneurship.',
       logo: false
@@ -174,13 +155,16 @@ const AboutPage = () => {
               <button className="font-body text-sm text-primary font-semibold">
                 About
               </button>
-              <button className="font-body text-sm text-foreground hover:text-primary transition-colors">
+              <button 
+                onClick={() => handleNavigation('/admissions')}
+                className="font-body text-sm text-foreground hover:text-primary transition-colors"
+              >
                 Admissions
               </button>
-              <button className="font-body text-sm text-foreground hover:text-primary transition-colors">
-                Programs
-              </button>
-              <button className="font-body text-sm text-foreground hover:text-primary transition-colors">
+              <button 
+                onClick={() => handleNavigation('/contact')}
+                className="font-body text-sm text-foreground hover:text-primary transition-colors"
+              >
                 Contact
               </button>
             </nav>
@@ -194,12 +178,7 @@ const AboutPage = () => {
               >
                 Student Login
               </Button>
-              <Button 
-                onClick={() => handleNavigation('/student-registration-portal')}
-                className="font-body text-sm"
-              >
-                Apply Now
-              </Button>
+              {/* Removed Apply Now button */}
             </div>
 
             {/* Mobile Menu Toggle */}
@@ -230,13 +209,16 @@ const AboutPage = () => {
                 <button className="text-left font-body text-sm text-primary font-semibold">
                   About
                 </button>
-                <button className="text-left font-body text-sm text-foreground hover:text-primary">
+                <button 
+                  onClick={() => handleNavigation('/admissions')}
+                  className="text-left font-body text-sm text-foreground hover:text-primary"
+                >
                   Admissions
                 </button>
-                <button className="text-left font-body text-sm text-foreground hover:text-primary">
-                  Programs
-                </button>
-                <button className="text-left font-body text-sm text-foreground hover:text-primary">
+                <button 
+                  onClick={() => handleNavigation('/contact')}
+                  className="text-left font-body text-sm text-foreground hover:text-primary"
+                >
                   Contact
                 </button>
               </nav>
@@ -245,7 +227,7 @@ const AboutPage = () => {
         </div>
       </header>
       {/* Hero Section */}
-      <section className="pt-16 bg-gradient-to-br from-primary/5 via-background to-accent/5">
+      <section className="bg-gradient-to-br from-primary/5 via-background to-accent/5">
         <div className="container mx-auto px-4 lg:px-6 py-20">
           <motion.div 
             initial={{ opacity: 0, y: 50 }}
@@ -264,7 +246,7 @@ const AboutPage = () => {
               About GOSHEN PRINATH ACADEMY
             </h1>
             <p className="text-xl lg:text-2xl font-body text-primary mb-8">
-              Raising Life-Long Learners Since 2010
+              Raising Life-Long Learners
             </p>
             <p className="text-lg text-muted-foreground max-w-4xl mx-auto">
               Our institution stands as a beacon of educational excellence, committed to nurturing young minds and fostering a culture of continuous learning, character development, and academic achievement.
@@ -272,6 +254,78 @@ const AboutPage = () => {
           </motion.div>
         </div>
       </section>
+
+      {/* GPA Slogan, Motto, Mission & Vision - NEW SECTION */}
+      <section className="pt-8 pb-8 bg-muted/10">
+        <div className="container mx-auto px-4 lg:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="max-w-3xl mx-auto text-center mb-12"
+          >
+            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-primary mb-4">
+              GPA Slogan
+            </h2>
+            <p className="text-xl font-body text-muted-foreground mb-6">
+              <span className="font-semibold">Hand - in - Hand We Learn</span>
+            </p>
+            <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
+              Motto
+            </h3>
+            <p className="text-lg font-body text-primary mb-6">
+              Raising Life-Long Learners
+            </p>
+            <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
+              Mission Statement
+            </h3>
+            <p className="text-lg font-body text-muted-foreground mb-4">
+              Our Mission statement is inspired by our acronym <span className="font-bold text-primary">"PRINATH"</span>
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left mb-8">
+              <ul className="space-y-2 font-body text-base text-muted-foreground">
+                <li><span className="font-bold text-primary">P</span> = Partnering with family and community.</li>
+                <li><span className="font-bold text-primary">R</span> = Revamping the teaching profession.</li>
+                <li><span className="font-bold text-primary">I</span> = Integrating excellence.</li>
+                <li><span className="font-bold text-primary">N</span> = Nurturing a love for learning.</li>
+              </ul>
+              <ul className="space-y-2 font-body text-base text-muted-foreground">
+                <li><span className="font-bold text-primary">A</span> = Actively making learning individualistic and innovative.</li>
+                <li><span className="font-bold text-primary">T</span> = Teaching our children a contextual body of organized knowledge.</li>
+                <li><span className="font-bold text-primary">H</span> = Hand - in -hand learning</li>
+              </ul>
+            </div>
+            <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
+              Vision Statement
+            </h3>
+            <p className="text-lg font-body text-muted-foreground">
+              GPA envisions being an educational environment that produces self-directed and stimulated minds that demonstrate high value and excellence for global citizenship.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Welcome Back Image Section */}
+      <section className="py-8 bg-muted/5">
+        <div className="container mx-auto px-4 lg:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="flex flex-col items-center justify-center"
+          >
+            <div className="w-full max-w-2xl rounded-xl overflow-hidden shadow-lg">
+              <Image
+                src="/assets/images/happy_students.jpg" // Save your uploaded image as happy_students.jpg in public/assets/images
+                alt="Welcome Back to School"
+                className="w-full h-auto object-cover"
+                style={{ maxHeight: '400px' }}
+              />
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
       {/* Mission & Vision */}
       <section className="py-20">
         <div className="container mx-auto px-4 lg:px-6">
@@ -375,48 +429,40 @@ const AboutPage = () => {
               Our Leadership Team
             </h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-              Meet the dedicated professionals who lead GOSHEN PRINATH ACADEMY with passion, expertise, and unwavering commitment to educational excellence.
+              Meet the founder who leads GOSHEN PRINATH ACADEMY with vision and commitment to educational excellence.
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {facultyMembers?.map((member, index) => (
-              <motion.div
-                key={member?.name}
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: index * 0.1 }}
-                className="bg-card border border-border rounded-xl p-6 text-center hover:shadow-lg transition-shadow relative overflow-hidden"
-              >
-                <div 
-                  className="absolute top-2 right-2 w-8 h-8 opacity-5 rounded-full"
-                  style={{
-                    backgroundImage: 'url(/assets/images/school_logo-1754996036714.jpg)',
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center'
-                  }}
-                ></div>
-                <div className="w-20 h-20 rounded-full overflow-hidden mx-auto mb-4 border-4 border-primary/10">
-                  <Image 
-                    src={member?.photo}
-                    alt={member?.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <h3 className="text-lg font-heading font-semibold text-foreground mb-1">
-                  {member?.name}
-                </h3>
-                <p className="text-primary font-body font-medium text-sm mb-2">
-                  {member?.position}
-                </p>
-                <p className="text-muted-foreground font-body text-sm mb-1">
-                  {member?.qualification}
-                </p>
-                <p className="text-muted-foreground font-body text-xs">
-                  {member?.experience} Experience
-                </p>
-              </motion.div>
-            ))}
+          {/* Founder Card Centered */}
+          <div className="flex justify-center">
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+              className="bg-card border border-border rounded-xl p-8 text-center hover:shadow-lg transition-shadow relative overflow-hidden max-w-xs w-full"
+            >
+              <div 
+                className="absolute top-2 right-2 w-10 h-10 opacity-5 rounded-full"
+                style={{
+                  backgroundImage: 'url(/assets/images/school_logo-1754996036714.jpg)',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center'
+                }}
+              ></div>
+              <div className="w-24 h-24 rounded-full overflow-hidden mx-auto mb-6 border-4 border-primary/10">
+                <Image 
+                  src={facultyMembers[0]?.photo}
+                  alt={facultyMembers[0]?.name || 'Founder'}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <h3 className="text-lg font-heading font-semibold text-foreground mb-2 min-h-[1.5em]">
+                {facultyMembers[0]?.name || <span className="text-muted-foreground italic">[Founder Name]</span>}
+              </h3>
+              <p className="text-primary font-body font-medium text-base mb-2">
+                {facultyMembers[0]?.position}
+              </p>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -436,6 +482,66 @@ const AboutPage = () => {
               Our state-of-the-art facilities provide students with the resources they need to excel in their academic journey and personal development.
             </p>
           </motion.div>
+
+          {/* Playground Images Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="mb-12"
+          >
+            <h3 className="text-2xl font-heading font-bold text-primary mb-4 text-center">
+              Our Playground
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 justify-center items-center">
+              <div className="rounded-xl overflow-hidden shadow-lg cursor-pointer" onClick={() => setPreviewImg('/assets/images/playground1.jpg')}>
+                <Image 
+                  src="/assets/images/playground1.jpg"
+                  alt="School Playground Overview"
+                  className="w-full h-72 object-cover"
+                />
+              </div>
+              <div className="rounded-xl overflow-hidden shadow-lg cursor-pointer" onClick={() => setPreviewImg('/assets/images/playground2.jpg')}>
+                <Image 
+                  src="/assets/images/playground2.jpg"
+                  alt="School Playground Equipment"
+                  className="w-full h-72 object-cover"
+                />
+              </div>
+            </div>
+            <p className="text-muted-foreground font-body text-center mt-4">
+              Our vibrant playground is designed for fun, safety, and physical development, featuring modern play equipment and a secure environment for all students.
+            </p>
+          </motion.div>
+
+          {/* Playground Image Fullscreen Modal */}
+          {previewImg && (
+            <div
+              className="fixed inset-0 bg-black/70 flex items-center justify-center z-50"
+              onClick={() => setPreviewImg(null)}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3 }}
+                className="relative bg-white rounded-xl shadow-2xl p-4"
+                onClick={e => e.stopPropagation()}
+              >
+                <button
+                  className="absolute top-2 right-2 bg-error text-white rounded-full p-2 hover:bg-error-dark"
+                  onClick={() => setPreviewImg(null)}
+                  aria-label="Close"
+                >
+                  <Icon name="X" size={24} />
+                </button>
+                <Image
+                  src={previewImg}
+                  alt="Playground Fullscreen"
+                  className="max-w-[80vw] max-h-[80vh] rounded-lg"
+                />
+              </motion.div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {facilities?.map((facility, index) => (
@@ -543,25 +649,7 @@ const AboutPage = () => {
             <p className="text-xl mb-8 text-primary-foreground/80">
               Take the first step towards an exceptional educational journey at GOSHEN PRINATH ACADEMY
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button 
-                variant="secondary" 
-                size="lg"
-                onClick={() => handleNavigation('/student-registration-portal')}
-                className="font-body"
-              >
-                <Icon name="UserPlus" size={20} className="mr-2" />
-                Apply Now
-              </Button>
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="font-body border-primary-foreground text-primary-foreground hover:bg-primary-foreground hover:text-primary"
-              >
-                <Icon name="Calendar" size={20} className="mr-2" />
-                Schedule Visit
-              </Button>
-            </div>
+            {/* Removed Apply Now and Schedule Visit buttons */}
           </motion.div>
         </div>
       </section>
@@ -594,9 +682,9 @@ const AboutPage = () => {
               <h4 className="font-heading font-semibold text-foreground mb-4">Quick Links</h4>
               <ul className="space-y-2 font-body text-sm">
                 <li><button onClick={() => handleNavigation('/landing-page')} className="text-muted-foreground hover:text-primary">Home</button></li>
-                <li><button className="text-muted-foreground hover:text-primary">Admissions</button></li>
-                <li><button className="text-muted-foreground hover:text-primary">Programs</button></li>
-                <li><button className="text-muted-foreground hover:text-primary">Contact</button></li>
+                <li><button onClick={() => handleNavigation('/admissions')} className="text-muted-foreground hover:text-primary">Admissions</button></li>
+                <li><button className="text-muted-foreground hover:text-primary">Faculty</button></li>
+                <li><button onClick={() => handleNavigation('/contact')} className="text-muted-foreground hover:text-primary">Contact</button></li>
               </ul>
             </div>
 
@@ -606,15 +694,23 @@ const AboutPage = () => {
               <ul className="space-y-2 font-body text-sm text-muted-foreground">
                 <li className="flex items-center space-x-2">
                   <Icon name="MapPin" size={16} />
-                  <span>123 Education Street, City</span>
+                  <span>Grace Avenue, Off Comprehensive Road Okpu Umuobo, Aba, Abia State</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <Icon name="Phone" size={16} />
-                  <span>+1 234 567 8900</span>
+                  <span>+2349166930426</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Smartphone" size={16} />
+                  <span>+2347045161452</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Briefcase" size={16} />
+                  <span>+2348021198613</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <Icon name="Mail" size={16} />
-                  <span>info@goshenprinath.edu</span>
+                  <span>goshenprinathacademy@gmail.com</span>
                 </li>
               </ul>
             </div>

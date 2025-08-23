@@ -88,13 +88,16 @@ const LandingPage = () => {
               >
                 About
               </button>
-              <button className="font-body text-sm text-foreground hover:text-primary transition-colors">
+              <button 
+                onClick={() => handleNavigation('/admissions')}
+                className="font-body text-sm text-foreground hover:text-primary transition-colors"
+              >
                 Admissions
               </button>
-              <button className="font-body text-sm text-foreground hover:text-primary transition-colors">
-                Programs
-              </button>
-              <button className="font-body text-sm text-foreground hover:text-primary transition-colors">
+              <button 
+                onClick={() => handleNavigation('/contact')}
+                className="font-body text-sm text-foreground hover:text-primary transition-colors"
+              >
                 Contact
               </button>
             </nav>
@@ -108,12 +111,7 @@ const LandingPage = () => {
               >
                 Student Login
               </Button>
-              <Button 
-                onClick={() => handleNavigation('/student-registration-portal')}
-                className="font-body text-sm"
-              >
-                Apply Now
-              </Button>
+              {/* Removed Apply Now button */}
             </div>
 
             {/* Mobile Menu Toggle */}
@@ -141,13 +139,16 @@ const LandingPage = () => {
                 >
                   About
                 </button>
-                <button className="text-left font-body text-sm text-foreground hover:text-primary">
+                <button 
+                  onClick={() => handleNavigation('/admissions')}
+                  className="text-left font-body text-sm text-foreground hover:text-primary"
+                >
                   Admissions
                 </button>
-                <button className="text-left font-body text-sm text-foreground hover:text-primary">
-                  Programs
-                </button>
-                <button className="text-left font-body text-sm text-foreground hover:text-primary">
+                <button 
+                  onClick={() => handleNavigation('/contact')}
+                  className="text-left font-body text-sm text-foreground hover:text-primary"
+                >
                   Contact
                 </button>
                 <div className="flex flex-col space-y-2 pt-2 border-t border-border">
@@ -157,12 +158,6 @@ const LandingPage = () => {
                     className="font-body text-sm justify-start"
                   >
                     Student Login
-                  </Button>
-                  <Button 
-                    onClick={() => handleNavigation('/student-registration-portal')}
-                    className="font-body text-sm justify-start"
-                  >
-                    Apply Now
                   </Button>
                 </div>
               </nav>
@@ -202,14 +197,6 @@ const LandingPage = () => {
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <Button 
-                  size="lg"
-                  onClick={() => handleNavigation('/student-registration-portal')}
-                  className="font-body"
-                >
-                  <Icon name="UserPlus" size={20} className="mr-2" />
-                  Apply Now
-                </Button>
                 <Button 
                   variant="outline" 
                   size="lg"
@@ -259,7 +246,10 @@ const LandingPage = () => {
                     <p className="text-primary-foreground/80 mb-6">
                       Explore our state-of-the-art facilities and vibrant campus life
                     </p>
-                    <Button variant="secondary">
+                    <Button 
+                      variant="secondary"
+                      onClick={() => handleNavigation('/about-page')}
+                    >
                       <Icon name="Play" size={20} className="mr-2" />
                       Start Tour
                     </Button>
@@ -268,6 +258,26 @@ const LandingPage = () => {
               </div>
             </motion.div>
           </div>
+        </div>
+      </section>
+      {/* School Promo Image Section */}
+      <section className="py-12 bg-muted/10">
+        <div className="container mx-auto px-4 lg:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="flex flex-col items-center justify-center"
+          >
+            <div className="w-full max-w-3xl rounded-xl overflow-hidden shadow-lg">
+              <Image
+                src="/assets/images/student-pic.jpg" // Save your uploaded image as goshen_promo.jpg in public/assets/images
+                alt="GOSHEN PRINATH ACADEMY Promo"
+                className="w-full h-auto object-cover"
+                style={{ maxHeight: '400px' }}
+              />
+            </div>
+          </motion.div>
         </div>
       </section>
       {/* Achievements Section */}
@@ -435,9 +445,9 @@ const LandingPage = () => {
               <h4 className="font-heading font-semibold text-foreground mb-4">Quick Links</h4>
               <ul className="space-y-2 font-body text-sm">
                 <li><button onClick={() => handleNavigation('/about-page')} className="text-muted-foreground hover:text-primary">About Us</button></li>
-                <li><button className="text-muted-foreground hover:text-primary">Admissions</button></li>
-                <li><button className="text-muted-foreground hover:text-primary">Programs</button></li>
+                <li><button onClick={() => handleNavigation('/admissions')} className="text-muted-foreground hover:text-primary">Admissions</button></li>
                 <li><button className="text-muted-foreground hover:text-primary">Faculty</button></li>
+                <li><button onClick={() => handleNavigation('/contact')} className="text-muted-foreground hover:text-primary">Contact</button></li>
               </ul>
             </div>
 
@@ -447,15 +457,23 @@ const LandingPage = () => {
               <ul className="space-y-2 font-body text-sm text-muted-foreground">
                 <li className="flex items-center space-x-2">
                   <Icon name="MapPin" size={16} />
-                  <span>123 Education Street, City</span>
+                  <span>Grace Avenue, Off Comprehensive Road Okpu Umuobo, Aba, Abia State</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <Icon name="Phone" size={16} />
-                  <span>+1 234 567 8900</span>
+                  <span>+2349166930426</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Smartphone" size={16} />
+                  <span>+2347045161452</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Briefcase" size={16} />
+                  <span>+2348021198613</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <Icon name="Mail" size={16} />
-                  <span>info@goshenprinath.edu</span>
+                  <span>goshenprinathacademy@gmail.com</span>
                 </li>
               </ul>
             </div>

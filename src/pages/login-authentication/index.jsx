@@ -8,33 +8,78 @@ import SecurityBadges from './components/SecurityBadges';
 const LoginAuthentication = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleLogin = async (credentials) => {
     setIsLoading(true);
-    
-    // Simulate authentication process
+    setErrorMsg('');
+
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Store user data in localStorage
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: credentials.email.trim().toLowerCase(),
+          password: credentials.password,
+          role: String(credentials.role).trim().toLowerCase()
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setErrorMsg(result.error || 'Login failed. Please try again.');
+        setIsLoading(false);
+        return;
+      }
+
+      // Store user data in localStorage for global access
       localStorage.setItem('user', JSON.stringify({
-        email: credentials.email,
-        role: credentials.role,
+        email: result.user.email,
+        role: result.user.role,
         isAuthenticated: true,
-        loginTime: new Date().toISOString()
+        loginTime: new Date().toISOString(),
+        token: result.token
       }));
+      // Store userName for header dropdown
+      const userName = result.user.name || `${result.user.firstName || ''} ${result.user.lastName || ''}`.trim();
+      localStorage.setItem('userName', userName);
 
-      // Navigate to appropriate dashboard based on role
+      // Teacher-specific navigation
+      if (result.user.role === 'teacher') {
+        localStorage.setItem('teacherData', JSON.stringify(result.user));
+        navigate('/teacher-portal'); // <-- Change to teacher-portal
+        setIsLoading(false);
+        return;
+      }
+
+      // Student-specific navigation
+      if (result.user.role === 'student') {
+        localStorage.setItem('studentData', JSON.stringify(result.user));
+        localStorage.setItem('studentProfile', JSON.stringify({
+          name: result.user.name || `${result.user.firstName || ''} ${result.user.lastName || ''}`.trim(),
+          email: result.user.email,
+          photo: result.user.photo || '',
+          gradeLevel: result.user.gradeLevel || '',
+          dob: result.user.dob || '',
+          gender: result.user.gender || ''
+        }));
+        if (result.registrationData) {
+          localStorage.setItem('goshen-registration-data', JSON.stringify(result.registrationData));
+        }
+        navigate('/student-dashboard');
+        setIsLoading(false);
+        return;
+      }
+
+      // Other roles
       const dashboardRoutes = {
-        student: '/student-dashboard',
-        teacher: '/student-dashboard',
-        administrator: '/student-dashboard',
-        parent: '/student-dashboard'
+        administrator: '/admin-dashboard',
+        parent: '/parent-dashboard'
       };
-
-      navigate(dashboardRoutes[credentials.role] || '/student-dashboard');
+      navigate(dashboardRoutes[result.user.role] || '/student-dashboard');
     } catch (error) {
-      console.error('Login error:', error);
+      setErrorMsg('Network error. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -63,15 +108,16 @@ const LoginAuthentication = () => {
               <AuthHeader />
               
               <div className="space-y-6">
+                {errorMsg && (
+                  <div className="bg-error/10 border border-error text-error rounded-md px-4 py-2 mb-2 text-sm">
+                    {errorMsg}
+                  </div>
+                )}
                 <LoginForm 
                   onLogin={handleLogin}
                   isLoading={isLoading}
                 />
-                
-                <AuthFooter 
-                  onForgotPassword={handleForgotPassword}
-                  onNewRegistration={handleNewRegistration}
-                />
+                {/* Removed AuthFooter (forgot password and registration buttons) */}
               </div>
             </div>
           </div>

@@ -37,12 +37,12 @@ const RoleBasedHeader = ({
   }, []);
 
   const getNavigationItems = () => {
+    const dashboardPath = userRole === 'teacher' ? '/teacher-portal' : '/student-dashboard';
     const baseItems = [
-      { label: 'Dashboard', path: '/student-dashboard', icon: 'LayoutDashboard', roles: ['student', 'teacher', 'admin', 'parent'] },
+      { label: 'Dashboard', path: dashboardPath, icon: 'LayoutDashboard', roles: ['student', 'teacher'] },
       { label: 'Exams', path: '/computer-based-testing-cbt-platform', icon: 'FileText', roles: ['student'] },
-      { label: 'Create Exam', path: '/exam-creation-management', icon: 'Plus', roles: ['teacher', 'admin'] },
-      { label: 'Results', path: '/results-analytics-portal', icon: 'BarChart3', roles: ['student', 'teacher', 'admin', 'parent'] },
-      { label: 'Registration', path: '/student-registration-portal', icon: 'UserPlus', roles: ['admin'] },
+      { label: 'Create Exam', path: '/exam-creation-management', icon: 'Plus', roles: ['teacher'] },
+      { label: 'Results', path: '/results-analytics-portal', icon: 'BarChart3', roles: ['student', 'teacher'] },
     ];
 
     return baseItems?.filter(item => item?.roles?.includes(userRole));
@@ -192,11 +192,25 @@ const RoleBasedHeader = ({
             {isProfileOpen && (
               <div className="absolute top-full right-0 mt-1 w-48 bg-popover border border-border rounded-md shadow-elevation z-1010">
                 <div className="py-1">
-                  <button className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center">
+                  <button
+                    className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center"
+                    onClick={() => {
+                      if (userRole === 'student') {
+                        handleNavigation('/profile');
+                      } else if (userRole === 'teacher') {
+                        handleNavigation('/teacher-portal');
+                      } else {
+                        handleNavigation('/');
+                      }
+                    }}
+                  >
                     <Icon name="User" size={16} className="mr-2" />
                     Profile
                   </button>
-                  <button className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center">
+                  <button
+                    className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center"
+                    onClick={() => handleNavigation('/account-settings')}
+                  >
                     <Icon name="Settings" size={16} className="mr-2" />
                     Account Settings
                   </button>

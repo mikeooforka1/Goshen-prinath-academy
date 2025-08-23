@@ -16,6 +16,15 @@ const ExamCreationManagement = () => {
   const [showQuestionBank, setShowQuestionBank] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Get teacher data from localStorage
+  const [teacherData, setTeacherData] = useState(null);
+  useEffect(() => {
+    const storedData = localStorage.getItem('teacherData');
+    if (storedData) {
+      setTeacherData(JSON.parse(storedData));
+    }
+  }, []);
+
   // Exam data state
   const [examData, setExamData] = useState({
     title: '',
@@ -142,10 +151,10 @@ const ExamCreationManagement = () => {
       {/* Header */}
       <RoleBasedHeader
         userRole="teacher"
-        userName="Dr. Sarah Johnson"
+        userName={teacherData?.name || teacherData?.fullName || 'Teacher'}
         isCollapsed={sidebarCollapsed}
         onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-        notifications={3}
+        notifications={teacherData?.notifications || 0}
       />
       {/* Navigation */}
       <AcademicTabNavigation
