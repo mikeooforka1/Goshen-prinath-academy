@@ -1,0 +1,294 @@
+import React, { useState, useEffect } from 'react';
+import RoleBasedHeader from '../../../components/ui/RoleBasedHeader';
+import Button from '../../../components/ui/Button';
+import Icon from '../../../components/AppIcon';
+
+const terms = [
+	{ value: 'first', label: 'First Term' },
+	{ value: 'second', label: 'Second Term' },
+	{ value: 'third', label: 'Third Term' }
+];
+
+const ResultPortal = () => {
+	const [teacherData, setTeacherData] = useState(null);
+	const [selectedTerm, setSelectedTerm] = useState('');
+	const [students, setStudents] = useState([]);
+	const [subjects, setSubjects] = useState(['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry']);
+	const [newSubject, setNewSubject] = useState('');
+	const [results, setResults] = useState({});
+	const [overall, setOverall] = useState({});
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [successMsg, setSuccessMsg] = useState('');
+	const [errorMsg, setErrorMsg] = useState('');
+
+	// Get teacher data from localStorage
+	useEffect(() => {
+		const stored = localStorage.getItem('teacherData');
+		if (stored) setTeacherData(JSON.parse(stored));
+	}, []);
+
+	// Fetch students who logged in under this class and took the exam for the selected term
+	useEffect(() => {
+		if (teacherData?.className && selectedTerm) {
+			fetch(`/api/user/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}/students?examTaken=true`)
+				.then(res => res.json())
+				.then(data => setStudents(Array.isArray(data) ? data : []));
+		}
+	}, [teacherData, selectedTerm]);
+
+	// Add new subject to tray
+	const handleAddSubject = () => {
+		const subject = newSubject.trim();
+		if (subject && !subjects.includes(subject)) {
+			setSubjects([...subjects, subject]);
+			setNewSubject('');
+		}
+	};
+
+	// Remove subject from tray
+	const handleRemoveSubject = (subject) => {
+		setSubjects(subjects.filter(s => s !== subject));
+	};
+
+	// Handle result input change
+	const handleResultChange = (studentId, subject, value) => {
+		setResults(prev => ({
+			...prev,
+			[studentId]: {
+				...(prev[studentId] || {}),
+				[subject]: value
+			}
+		}));
+	};
+
+	// Handle overall score and position change
+	const handleOverallChange = (studentId, field, value) => {
+		setOverall(prev => ({
+			...prev,
+			[studentId]: {
+				...(prev[studentId] || {}),
+				[field]: value
+			}
+		}));
+	};
+
+	// Submit results for all students
+	const handleSubmitResults = async () => {
+		setIsSubmitting(true);
+		setSuccessMsg('');
+		setErrorMsg('');
+		try {
+			for (const student of students) {
+				for (const subject of subjects) {
+					const score = results?.[student._id]?.[subject];
+					if (score !== undefined && score !== '') {
+						await fetch('/api/results/set', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								studentId: student._id,
+								teacherId: teacherData._id,
+								className: teacherData.className,
+								term: selectedTerm,
+								subject,
+								score: Number(score),
+								remarks: ''
+							})
+						});
+					}
+				}
+				// Save overall score and position
+				const overallScore = overall?.[student._id]?.overallScore;
+				const position = overall?.[student._id]?.position;
+				if (overallScore || position) {
+					await fetch('/api/results/set', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							studentId: student._id,
+							teacherId: teacherData._id,
+							className: teacherData.className,
+							term: selectedTerm,
+							subject: 'Overall',
+							score: Number(overallScore) || 0,
+							remarks: `Position: ${position || ''}`
+						})
+					});
+				}
+			}
+			setSuccessMsg('Results have been successfully pushed to students.');
+		} catch (err) {
+			setErrorMsg('Failed to push results. Please try again.');
+		}
+		setIsSubmitting(false);
+	};
+
+	// Term selection before entering main page
+	if (!selectedTerm) {
+		return (
+			<div className="min-h-screen flex items-center justify-center bg-background">
+				<div className="bg-card border border-border rounded-xl shadow-lg p-8 w-full max-w-md text-center">
+					<h2 className="font-heading text-2xl font-bold text-primary mb-4">Select Term</h2>
+					<select
+						className="w-full border rounded-lg px-3 py-2 mb-6 focus:outline-none focus:ring"
+						value={selectedTerm}
+						onChange={e => setSelectedTerm(e.target.value)}
+					>
+						<option value="">Choose a term</option>
+						{terms.map(term => (
+							<option key={term.value} value={term.value}>{term.label}</option>
+						))}
+					</select>
+					<Button
+						variant="default"
+						disabled={!selectedTerm}
+						onClick={() => {}}
+						className="w-full"
+					>
+						<Icon name="ArrowRight" size={16} className="mr-2" />
+						Proceed
+					</Button>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<>
+			<RoleBasedHeader
+				userRole="teacher"
+				userName={teacherData?.name || 'Teacher'}
+				isCollapsed={false}
+			/>
+			<main className="pt-20 pb-10 bg-background min-h-screen">
+				<div className="max-w-5xl mx-auto px-4">
+					<div className="mb-8">
+						<h1 className="font-heading text-3xl font-bold text-primary mb-2">
+							Result Portal - {terms.find(t => t.value === selectedTerm)?.label}
+						</h1>
+						<p className="text-muted-foreground text-lg">
+							Grade students who took your exam this term. You can add custom subjects, scores, and set overall score and position.
+						</p>
+					</div>
+					{successMsg && (
+						<div className="bg-success/10 border border-success text-success rounded-md px-4 py-2 mb-4 text-sm">
+							{successMsg}
+						</div>
+					)}
+					{errorMsg && (
+						<div className="bg-error/10 border border-error text-error rounded-md px-4 py-2 mb-4 text-sm">
+							{errorMsg}
+						</div>
+					)}
+					{/* Subject Tray */}
+					<div className="mb-6 flex flex-wrap items-center gap-2">
+						<span className="font-heading font-semibold text-primary mr-2">Subjects:</span>
+						{subjects.map(subject => (
+							<span key={subject} className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary font-semibold border border-primary/20 mr-2">
+								{subject}
+								<button
+									type="button"
+									className="ml-2 text-xs text-destructive hover:text-destructive/80"
+									onClick={() => handleRemoveSubject(subject)}
+									title="Remove subject"
+								>
+									<Icon name="X" size={12} />
+								</button>
+							</span>
+						))}
+						<input
+							type="text"
+							className="border rounded-lg px-2 py-1 text-sm w-32"
+							placeholder="Add subject"
+							value={newSubject}
+							onChange={e => setNewSubject(e.target.value)}
+							onKeyDown={e => e.key === 'Enter' && handleAddSubject()}
+						/>
+						<Button variant="outline" size="sm" onClick={handleAddSubject} disabled={!newSubject.trim()}>
+							<Icon name="Plus" size={14} className="mr-1" />
+							Add
+						</Button>
+					</div>
+					<div className="bg-card border border-border rounded-xl shadow-lg p-6">
+						<div className="mb-6 flex items-center justify-between">
+							<h2 className="font-heading text-xl font-bold text-foreground">Students in {teacherData?.className} (Exam Taken)</h2>
+							<span className="text-muted-foreground text-sm">{students.length} students</span>
+						</div>
+						<div className="overflow-x-auto">
+							<table className="min-w-full border-collapse">
+								<thead>
+									<tr>
+										<th className="px-4 py-2 text-left font-semibold text-muted-foreground">Student</th>
+										{subjects.map(subject => (
+											<th key={subject} className="px-4 py-2 text-left font-semibold text-muted-foreground">{subject}</th>
+										))}
+										<th className="px-4 py-2 text-left font-semibold text-muted-foreground">Overall Score</th>
+										<th className="px-4 py-2 text-left font-semibold text-muted-foreground">Position</th>
+									</tr>
+								</thead>
+								<tbody>
+									{students.map(student => (
+										<tr key={student._id} className="border-b border-border hover:bg-muted/20 transition">
+											<td className="px-4 py-2 flex items-center space-x-3">
+												<span className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-lg font-bold text-white border-2 border-primary shadow">
+													{student.name ? student.name.charAt(0).toUpperCase() : "S"}
+												</span>
+												<span className="font-body font-medium text-foreground">{student.name}</span>
+												<span className="text-xs text-muted-foreground ml-2">({student.className})</span>
+											</td>
+											{subjects.map(subject => (
+												<td key={subject} className="px-4 py-2">
+													<input
+														type="number"
+														min="0"
+														max="100"
+														className="w-20 border rounded-lg px-2 py-1 focus:outline-none focus:ring bg-background"
+														value={results?.[student._id]?.[subject] || ''}
+														onChange={e => handleResultChange(student._id, subject, e.target.value)}
+														placeholder="Score"
+													/>
+												</td>
+											))}
+											<td className="px-4 py-2">
+												<input
+													type="number"
+													min="0"
+													max="100"
+													className="w-20 border rounded-lg px-2 py-1 focus:outline-none focus:ring bg-background"
+													value={overall?.[student._id]?.overallScore || ''}
+													onChange={e => handleOverallChange(student._id, 'overallScore', e.target.value)}
+													placeholder="Overall"
+												/>
+											</td>
+											<td className="px-4 py-2">
+												<input
+													type="text"
+													className="w-20 border rounded-lg px-2 py-1 focus:outline-none focus:ring bg-background"
+													value={overall?.[student._id]?.position || ''}
+													onChange={e => handleOverallChange(student._id, 'position', e.target.value)}
+													placeholder="Position"
+												/>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+						<div className="mt-6 flex justify-end">
+							<Button
+								variant="primary"
+								onClick={handleSubmitResults}
+								disabled={isSubmitting || students.length === 0}
+							>
+								<Icon name="Send" size={16} className="mr-2" />
+								{isSubmitting ? 'Pushing Results...' : 'Push Results to Students'}
+							</Button>
+						</div>
+					</div>
+				</div>
+			</main>
+		</>
+	);
+};
+
+export default ResultPortal;

@@ -5,18 +5,14 @@ import Image from '../AppImage';
 
 
 const RoleBasedHeader = ({ 
-  userRole = 'student', 
-  userName = 'John Doe',
+  userRole,      // Pass actual user role from login
+  userName,      // Pass actual user name from login
   isCollapsed = false,
-  onToggleSidebar,
-  notifications = 0
-}) => {
+  onToggleSidebar}) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const profileRef = useRef(null);
   const mobileMenuRef = useRef(null);
-  const moreMenuRef = useRef(null);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -27,9 +23,6 @@ const RoleBasedHeader = ({
       if (mobileMenuRef?.current && !mobileMenuRef?.current?.contains(event?.target)) {
         setIsMobileMenuOpen(false);
       }
-      if (moreMenuRef?.current && !moreMenuRef?.current?.contains(event?.target)) {
-        setIsMoreMenuOpen(false);
-      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -38,22 +31,19 @@ const RoleBasedHeader = ({
 
   const getNavigationItems = () => {
     const dashboardPath = userRole === 'teacher' ? '/teacher-portal' : '/student-dashboard';
+    // Use the direct route for teacher result portal
+    const resultsPath = userRole === 'teacher' 
+      ? '/exam-creation-management/result-portal' // Direct route to ResultPortal for teachers
+      : '/results-analytics-portal';              // Student results analytics
+
     const baseItems = [
       { label: 'Dashboard', path: dashboardPath, icon: 'LayoutDashboard', roles: ['student', 'teacher'] },
       { label: 'Exams', path: '/computer-based-testing-cbt-platform', icon: 'FileText', roles: ['student'] },
       { label: 'Create Exam', path: '/exam-creation-management', icon: 'Plus', roles: ['teacher'] },
-      { label: 'Results', path: '/results-analytics-portal', icon: 'BarChart3', roles: ['student', 'teacher'] },
+      { label: 'Results', path: resultsPath, icon: 'BarChart3', roles: ['student', 'teacher'] },
     ];
 
     return baseItems?.filter(item => item?.roles?.includes(userRole));
-  };
-
-  const getMoreMenuItems = () => {
-    return [
-      { label: 'Settings', icon: 'Settings', action: () => console.log('Settings') },
-      { label: 'Help & Support', icon: 'HelpCircle', action: () => console.log('Help') },
-      { label: 'Feedback', icon: 'MessageSquare', action: () => console.log('Feedback') },
-    ];
   };
 
   const handleNavigation = (path) => {
@@ -62,13 +52,20 @@ const RoleBasedHeader = ({
   };
 
   const handleLogout = () => {
-    console.log('Logout');
-    window.location.href = '/login-authentication';
+    // Clear all authentication/session data
+    localStorage.removeItem('studentData');
+    localStorage.removeItem('teacherData');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('authToken');
+    sessionStorage.clear();
+    // Optionally, clear cookies if used for auth
+    // document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    // Redirect to landing page (not login)
+    window.location.replace('/landing-page');
   };
 
   const navigationItems = getNavigationItems();
   const visibleItems = navigationItems?.slice(0, 4);
-  const moreItems = getMoreMenuItems();
 
   return (
     <header className="fixed top-0 left-0 right-0 bg-card border-b border-border z-1000">
@@ -125,53 +122,11 @@ const RoleBasedHeader = ({
                 {item?.label}
               </Button>
             ))}
-            
-            {moreItems?.length > 0 && (
-              <div className="relative" ref={moreMenuRef}>
-                <Button
-                  variant="ghost"
-                  className="text-sm font-body"
-                  onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                >
-                  <Icon name="MoreHorizontal" size={16} className="mr-2" />
-                  More
-                </Button>
-                
-                {isMoreMenuOpen && (
-                  <div className="absolute top-full left-0 mt-1 w-48 bg-popover border border-border rounded-md shadow-elevation z-1010">
-                    <div className="py-1">
-                      {moreItems?.map((item) => (
-                        <button
-                          key={item?.label}
-                          className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center"
-                          onClick={item?.action}
-                        >
-                          <Icon name={item?.icon} size={16} className="mr-2" />
-                          {item?.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </nav>
         </div>
 
-        {/* Right Section - Notifications and Profile */}
+        {/* Right Section - User Profile Only */}
         <div className="flex items-center space-x-3">
-          {/* Notifications */}
-          <div className="relative">
-            <Button variant="ghost" size="icon">
-              <Icon name="Bell" size={20} />
-              {notifications > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-error text-error-foreground text-xs rounded-full flex items-center justify-center font-caption">
-                  {notifications > 9 ? '9+' : notifications}
-                </span>
-              )}
-            </Button>
-          </div>
-
           {/* User Profile */}
           <div className="relative" ref={profileRef}>
             <Button
@@ -192,29 +147,6 @@ const RoleBasedHeader = ({
             {isProfileOpen && (
               <div className="absolute top-full right-0 mt-1 w-48 bg-popover border border-border rounded-md shadow-elevation z-1010">
                 <div className="py-1">
-                  <button
-                    className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center"
-                    onClick={() => {
-                      if (userRole === 'student') {
-                        handleNavigation('/profile');
-                      } else if (userRole === 'teacher') {
-                        handleNavigation('/teacher-portal');
-                      } else {
-                        handleNavigation('/');
-                      }
-                    }}
-                  >
-                    <Icon name="User" size={16} className="mr-2" />
-                    Profile
-                  </button>
-                  <button
-                    className="w-full px-3 py-2 text-left text-sm font-body text-popover-foreground hover:bg-muted flex items-center"
-                    onClick={() => handleNavigation('/account-settings')}
-                  >
-                    <Icon name="Settings" size={16} className="mr-2" />
-                    Account Settings
-                  </button>
-                  <div className="border-t border-border my-1"></div>
                   <button 
                     className="w-full px-3 py-2 text-left text-sm font-body text-destructive hover:bg-muted flex items-center"
                     onClick={handleLogout}
@@ -243,16 +175,13 @@ const RoleBasedHeader = ({
               </button>
             ))}
             <div className="border-t border-border my-2"></div>
-            {moreItems?.map((item) => (
-              <button
-                key={item?.label}
-                className="w-full flex items-center px-3 py-2 text-left text-sm font-body text-foreground hover:bg-muted rounded-md"
-                onClick={item?.action}
-              >
-                <Icon name={item?.icon} size={16} className="mr-3" />
-                {item?.label}
-              </button>
-            ))}
+            <button
+              className="w-full flex items-center px-3 py-2 text-left text-sm font-body text-destructive hover:bg-muted rounded-md"
+              onClick={handleLogout}
+            >
+              <Icon name="LogOut" size={16} className="mr-3" />
+              Sign Out
+            </button>
           </nav>
         </div>
       )}

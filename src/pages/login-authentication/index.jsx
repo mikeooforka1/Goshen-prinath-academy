@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthHeader from './components/AuthHeader';
 import LoginForm from './components/LoginForm';
-import AuthFooter from './components/AuthFooter';
 import SecurityBadges from './components/SecurityBadges';
 
 const LoginAuthentication = () => {
@@ -19,9 +18,11 @@ const LoginAuthentication = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: credentials.email.trim().toLowerCase(),
-          password: credentials.password,
-          role: String(credentials.role).trim().toLowerCase()
+          name: credentials.name.trim(),
+          className: credentials.className.trim(),
+          role: String(credentials.role).trim().toLowerCase(),
+          token: credentials.token,
+          term: String(credentials.term).trim().toLowerCase()
         })
       });
 
@@ -35,20 +36,22 @@ const LoginAuthentication = () => {
 
       // Store user data in localStorage for global access
       localStorage.setItem('user', JSON.stringify({
-        email: result.user.email,
+        name: result.user.name,
         role: result.user.role,
+        className: result.user.className,
+        term: result.user.term,
         isAuthenticated: true,
-        loginTime: new Date().toISOString(),
-        token: result.token
+        loginTime: new Date().toISOString()
       }));
+
       // Store userName for header dropdown
-      const userName = result.user.name || `${result.user.firstName || ''} ${result.user.lastName || ''}`.trim();
+      const userName = result.user.name;
       localStorage.setItem('userName', userName);
 
       // Teacher-specific navigation
       if (result.user.role === 'teacher') {
         localStorage.setItem('teacherData', JSON.stringify(result.user));
-        navigate('/teacher-portal'); // <-- Change to teacher-portal
+        window.location.replace('/teacher-portal');
         setIsLoading(false);
         return;
       }
@@ -56,42 +59,18 @@ const LoginAuthentication = () => {
       // Student-specific navigation
       if (result.user.role === 'student') {
         localStorage.setItem('studentData', JSON.stringify(result.user));
-        localStorage.setItem('studentProfile', JSON.stringify({
-          name: result.user.name || `${result.user.firstName || ''} ${result.user.lastName || ''}`.trim(),
-          email: result.user.email,
-          photo: result.user.photo || '',
-          gradeLevel: result.user.gradeLevel || '',
-          dob: result.user.dob || '',
-          gender: result.user.gender || ''
-        }));
-        if (result.registrationData) {
-          localStorage.setItem('goshen-registration-data', JSON.stringify(result.registrationData));
-        }
-        navigate('/student-dashboard');
+        window.location.replace('/student-dashboard');
         setIsLoading(false);
         return;
       }
 
-      // Other roles
-      const dashboardRoutes = {
-        administrator: '/admin-dashboard',
-        parent: '/parent-dashboard'
-      };
-      navigate(dashboardRoutes[result.user.role] || '/student-dashboard');
+      // Fallback
+      navigate('/');
     } catch (error) {
       setErrorMsg('Network error. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleForgotPassword = () => {
-    // In a real app, this would navigate to forgot password page
-    alert('Forgot password functionality will be implemented. Please contact administrator for password reset.');
-  };
-
-  const handleNewRegistration = () => {
-    navigate('/student-registration-portal');
   };
 
   return (
@@ -117,7 +96,6 @@ const LoginAuthentication = () => {
                   onLogin={handleLogin}
                   isLoading={isLoading}
                 />
-                {/* Removed AuthFooter (forgot password and registration buttons) */}
               </div>
             </div>
           </div>

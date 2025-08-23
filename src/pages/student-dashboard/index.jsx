@@ -3,8 +3,6 @@ import RoleBasedHeader from '../../components/ui/RoleBasedHeader';
 import AcademicTabNavigation from '../../components/ui/AcademicTabNavigation';
 import ContextualBreadcrumbs from '../../components/ui/ContextualBreadcrumbs';
 import WelcomeBanner from './components/WelcomeBanner';
-import UpcomingExamsWidget from './components/UpcomingExamsWidget';
-import RecentGradesDisplay from './components/RecentGradesDisplay';
 import AnnouncementsCarousel from './components/AnnouncementsCarousel';
 import QuickActionButtons from './components/QuickActionButtons';
 import AcademicCalendarWidget from './components/AcademicCalendarWidget';
@@ -111,11 +109,12 @@ const StudentDashboard = () => {
 
           {/* Welcome Banner */}
           <WelcomeBanner
-            studentName={data.name}
+            studentName={studentData?.name}
             studentPhoto={data.photo}
             currentGrade={data.grade}
             academicYear={data.academicYear}
             overallGPA={data.gpa}
+            selectedTerm={studentData?.term} // or wherever you store the selected term
             className="mb-8"
           />
 
@@ -124,8 +123,8 @@ const StudentDashboard = () => {
             {/* Left Column - Primary Content */}
             <div className="lg:col-span-2 space-y-6">
               <QuickActionButtons />
-              <UpcomingExamsWidget />
-              <RecentGradesDisplay />
+              {/* <UpcomingExamsWidget /> */}
+              {/* <RecentGradesDisplay /> */}
               <AnnouncementsCarousel />
             </div>
 

@@ -1,42 +1,77 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import Image from '../../../components/AppImage';
 
+const subjectUrls = {
+  'Mathematics': 'https://www.khanacademy.org/math',
+  'Physics': 'https://www.physicsclassroom.com/',
+  'Chemistry': 'https://www.chemguide.co.uk/',
+  'Biology': 'https://www.biologyonline.com/',
+  'English': 'https://www.englishclub.com/',
+  'History': 'https://www.history.com/'
+};
+
+// Helper to get a random subject for weekly rotation
+const getWeeklySubjects = () => {
+  const allSubjects = Object.keys(subjectUrls);
+  const weekNumber = Math.floor(Date.now() / (1000 * 60 * 60 * 24 * 7));
+  // Rotate subjects every week
+  const start = weekNumber % allSubjects.length;
+  return [
+    allSubjects[start],
+    allSubjects[(start + 1) % allSubjects.length],
+    allSubjects[(start + 2) % allSubjects.length]
+  ];
+};
+
 const ResourceLibrarySection = ({ className = '' }) => {
   const [activeTab, setActiveTab] = useState('recent');
+  const [weeklySubjects, setWeeklySubjects] = useState(getWeeklySubjects());
 
+  useEffect(() => {
+    // Update weekly subjects on mount and every week
+    const interval = setInterval(() => {
+      setWeeklySubjects(getWeeklySubjects());
+    }, 1000 * 60 * 60 * 24 * 7); // every week
+    return () => clearInterval(interval);
+  }, []);
+
+  // Add URLs to resources
   const resources = {
     recent: [
       {
         id: 1,
         title: 'Advanced Calculus Notes',
         type: 'pdf',
-        subject: 'Mathematics',
+        subject: weeklySubjects[0],
         size: '2.4 MB',
         uploadDate: '2025-01-10',
         thumbnail: 'https://images.pexels.com/photos/6256065/pexels-photo-6256065.jpeg?auto=compress&cs=tinysrgb&w=400',
-        downloads: 45
+        downloads: 45,
+        url: subjectUrls[weeklySubjects[0]]
       },
       {
         id: 2,
         title: 'Organic Chemistry Lab Manual',
         type: 'pdf',
-        subject: 'Chemistry',
+        subject: weeklySubjects[1],
         size: '5.1 MB',
         uploadDate: '2025-01-08',
         thumbnail: 'https://images.pexels.com/photos/2280571/pexels-photo-2280571.jpeg?auto=compress&cs=tinysrgb&w=400',
-        downloads: 32
+        downloads: 32,
+        url: subjectUrls[weeklySubjects[1]]
       },
       {
         id: 3,
         title: 'Physics Simulation Videos',
         type: 'video',
-        subject: 'Physics',
+        subject: weeklySubjects[2],
         duration: '45 min',
         uploadDate: '2025-01-06',
         thumbnail: 'https://images.pexels.com/photos/8566473/pexels-photo-8566473.jpeg?auto=compress&cs=tinysrgb&w=400',
-        views: 128
+        views: 128,
+        url: subjectUrls[weeklySubjects[2]]
       }
     ],
     popular: [
@@ -44,21 +79,23 @@ const ResourceLibrarySection = ({ className = '' }) => {
         id: 4,
         title: 'English Literature Guide',
         type: 'pdf',
-        subject: 'English',
+        subject: weeklySubjects[1],
         size: '3.2 MB',
         uploadDate: '2024-12-15',
         thumbnail: 'https://images.pexels.com/photos/159711/books-bookstore-book-reading-159711.jpeg?auto=compress&cs=tinysrgb&w=400',
-        downloads: 156
+        downloads: 156,
+        url: subjectUrls[weeklySubjects[1]]
       },
       {
         id: 5,
         title: 'Biology Diagrams Collection',
         type: 'presentation',
-        subject: 'Biology',
+        subject: weeklySubjects[2],
         slides: 42,
         uploadDate: '2024-12-20',
         thumbnail: 'https://images.pexels.com/photos/8566532/pexels-photo-8566532.jpeg?auto=compress&cs=tinysrgb&w=400',
-        downloads: 89
+        downloads: 89,
+        url: subjectUrls[weeklySubjects[2]]
       }
     ]
   };
@@ -111,8 +148,11 @@ const ResourceLibrarySection = ({ className = '' }) => {
   };
 
   const handleResourceClick = (resource) => {
-    console.log('Opening resource:', resource?.title);
-    // In a real app, this would open the resource
+    if (resource?.url) {
+      window.open(resource.url, '_blank');
+    } else {
+      console.log('No URL for resource:', resource?.title);
+    }
   };
 
   const tabs = [
@@ -132,7 +172,11 @@ const ResourceLibrarySection = ({ className = '' }) => {
             <p className="text-sm font-body text-muted-foreground">Study materials and references</p>
           </div>
         </div>
-        <Button variant="outline" size="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => window.open('https://www.khanacademy.org/', '_blank')}
+        >
           <Icon name="Search" size={14} className="mr-2" />
           Browse All
         </Button>
@@ -211,26 +255,17 @@ const ResourceLibrarySection = ({ className = '' }) => {
       <div className="mt-6 pt-4 border-t border-border">
         <h3 className="font-body font-medium text-foreground mb-3">Quick Access</h3>
         <div className="flex flex-wrap gap-2">
-          {['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History']?.map((subject) => (
-            <Button key={subject} variant="ghost" size="sm">
+          {Object.keys(subjectUrls).map((subject) => (
+            <Button
+              key={subject}
+              variant="ghost"
+              size="sm"
+              onClick={() => window.open(subjectUrls[subject], '_blank')}
+            >
               <Icon name="Folder" size={14} className="mr-2" />
               {subject}
             </Button>
           ))}
-        </div>
-      </div>
-      {/* Upload Section */}
-      <div className="mt-4 p-4 bg-muted/50 rounded-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Icon name="Upload" size={16} className="text-muted-foreground" />
-            <span className="text-sm font-body text-muted-foreground">
-              Need to share resources? Upload your study materials.
-            </span>
-          </div>
-          <Button variant="outline" size="sm">
-            Upload
-          </Button>
         </div>
       </div>
     </div>

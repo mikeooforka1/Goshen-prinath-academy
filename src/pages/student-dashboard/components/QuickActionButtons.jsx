@@ -30,15 +30,6 @@ const QuickActionButtons = ({ className = '' }) => {
       color: 'bg-secondary text-secondary-foreground',
       path: '#resources',
       badge: 5
-    },
-    {
-      id: 'assignments',
-      title: 'Assignments',
-      description: 'View and submit your homework',
-      icon: 'ClipboardList',
-      color: 'bg-accent text-accent-foreground',
-      path: '#assignments',
-      badge: 3
     }
   ];
 
@@ -105,27 +96,7 @@ const QuickActionButtons = ({ className = '' }) => {
           </div>
         ))}
       </div>
-      {/* Additional Actions */}
-      <div className="mt-6 pt-4 border-t border-border">
-        <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" size="sm" onClick={() => window.location.href = '#calendar'}>
-            <Icon name="Calendar" size={14} className="mr-2" />
-            Calendar
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => window.location.href = '#attendance'}>
-            <Icon name="UserCheck" size={14} className="mr-2" />
-            Attendance
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => window.location.href = '#messages'}>
-            <Icon name="MessageCircle" size={14} className="mr-2" />
-            Messages
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => window.location.href = '#settings'}>
-            <Icon name="Settings" size={14} className="mr-2" />
-            Settings
-          </Button>
-        </div>
-      </div>
+      {/* Removed Additional Actions buttons */}
     </div>
   );
 };

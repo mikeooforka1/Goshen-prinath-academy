@@ -17,6 +17,8 @@ import ProfilePage from './pages/profile';
 import AccountSettingsPage from './pages/account-settings';
 import TeacherPortal from './pages/teacher-portal';
 import ContactPage from './pages/contact'; // Add this import
+import ResultPortal from './pages/exam-creation-management/components/ResultPortal'; // Add this import
+import PostAnnouncement from './pages/teacher-portal/components/post-announcement'; // Add this import
 
 const AppWrapper = ({ children }) => {
   const navigate = useNavigate();
@@ -75,8 +77,9 @@ const Routes = () => {
             <Route path="/" element={<LandingPage />} />
             <Route path="/landing-page" element={<LandingPage />} />
             <Route path="/about-page" element={<AboutPage />} />
-            <Route path="/admissions" element={<Admissions />} /> {/* Add this route */}
+            <Route path="/admissions" element={<Admissions />} />
             <Route path="/exam-creation-management" element={<ExamCreationManagement />} />
+            <Route path="/exam-creation-management/result-portal" element={<ResultPortal />} /> {/* Teacher Result Portal route */}
             <Route path="/computer-based-testing-cbt-platform" element={<ComputerBasedTestingPlatform />} />
             <Route path="/login-authentication" element={<LoginAuthentication />} />
             <Route path="/student-dashboard" element={<StudentDashboard />} />
@@ -85,6 +88,7 @@ const Routes = () => {
             <Route path="/account-settings" element={<AccountSettingsPage />} />
             <Route path="/teacher-portal" element={<TeacherPortal />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/post-announcement" element={<PostAnnouncement />} /> {/* Add this route */}
             <Route path="*" element={<NotFound />} />
           </RouterRoutes>
         </AppWrapper>

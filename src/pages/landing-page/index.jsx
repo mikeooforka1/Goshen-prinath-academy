@@ -30,20 +30,20 @@ const LandingPage = () => {
 
   const testimonials = [
     {
-      name: 'Sarah Johnson',
+      name: 'Sarah emmanuel',
       role: 'Parent',
       content: 'GOSHEN PRINATH ACADEMY has truly transformed my child\'s learning journey. The dedicated teachers and excellent facilities make it outstanding.',
       rating: 5
     },
     {
-      name: 'Michael Chen',
+      name: 'Michael Chris',
       role: 'Alumni',
       content: 'The foundation I received here prepared me for university and beyond. The emphasis on life-long learning is remarkable.',
       rating: 5
     },
     {
-      name: 'Emily Davis',
-      role: 'Current Student',
+      name: 'Ebuka David',
+      role: 'Parent',
       content: 'I love the interactive learning environment and the support from teachers. This school truly cares about each student.',
       rating: 5
     }

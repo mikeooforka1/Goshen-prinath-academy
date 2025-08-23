@@ -5,57 +5,54 @@ import Button from '../../../components/ui/Button';
 const AnnouncementsCarousel = ({ className = '' }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [announcements, setAnnouncements] = useState([]);
+  const [comments, setComments] = useState({}); // Store comments keyed by announcement ID
 
-  const announcements = [
-    {
-      id: 1,
-      title: 'Mid-Term Examinations Schedule Released',
-      content: `The mid-term examination schedule for all grades has been published. Students are advised to check their individual timetables and prepare accordingly. All exams will be conducted through our CBT platform.`,
-      type: 'important',
-      date: '2025-01-10',
-      author: 'Academic Office',
-      priority: 'high'
-    },
-    {
-      id: 2,
-      title: 'New Digital Library Resources Available',
-      content: `We have added over 500 new e-books and research materials to our digital library. Students can now access these resources through the student portal for enhanced learning.`,
-      type: 'info',
-      date: '2025-01-08',
-      author: 'Library Department',
-      priority: 'medium'
-    },
-    {
-      id: 3,
-      title: 'Science Fair Registration Open',
-      content: `Registration for the annual GOSHEN Science Fair is now open. Students interested in participating should submit their project proposals by January 25th, 2025.`,
-      type: 'event',
-      date: '2025-01-05',
-      author: 'Science Department',
-      priority: 'medium'
-    },
-    {
-      id: 4,
-      title: 'Parent-Teacher Conference Scheduled',
-      content: `Parent-teacher conferences will be held on January 30th, 2025. Parents can book their slots through the parent portal or contact the school office directly.`,
-      type: 'meeting',
-      date: '2025-01-03',
-      author: 'Administration',
-      priority: 'high'
+  // Fetch announcements from backend
+  useEffect(() => {
+    async function fetchAnnouncements() {
+      try {
+        const res = await fetch('/api/announcements');
+        const data = await res.json();
+        setAnnouncements(Array.isArray(data) ? data : []);
+      } catch (err) {
+        setAnnouncements([]);
+      }
     }
-  ];
+    fetchAnnouncements();
+  }, []);
+
+  // Fetch comments for current announcement from backend
+  useEffect(() => {
+    async function fetchComments(announcementId) {
+      if (!announcementId) return;
+      try {
+        const res = await fetch(`/api/announcements/${announcementId}/comments`);
+        const data = await res.json();
+        setComments(prev => ({ ...prev, [announcementId]: Array.isArray(data) ? data : [] }));
+      } catch (err) {
+        setComments(prev => ({ ...prev, [announcementId]: [] }));
+      }
+    }
+    if (announcements.length > 0) {
+      const currentAnnouncementId = announcements[currentIndex]?._id;
+      if (currentAnnouncementId && !comments[currentAnnouncementId]) {
+        fetchComments(currentAnnouncementId);
+      }
+    }
+  }, [announcements, currentIndex, comments]);
 
   useEffect(() => {
-    if (!isAutoPlaying) return;
+    if (!isAutoPlaying || announcements.length === 0) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prevIndex) => 
-        prevIndex === announcements?.length - 1 ? 0 : prevIndex + 1
+        prevIndex === announcements.length - 1 ? 0 : prevIndex + 1
       );
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isAutoPlaying, announcements?.length]);
+  }, [isAutoPlaying, announcements.length]);
 
   const goToSlide = (index) => {
     setCurrentIndex(index);
@@ -64,13 +61,13 @@ const AnnouncementsCarousel = ({ className = '' }) => {
   };
 
   const goToPrevious = () => {
-    setCurrentIndex(currentIndex === 0 ? announcements?.length - 1 : currentIndex - 1);
+    setCurrentIndex(currentIndex === 0 ? announcements.length - 1 : currentIndex - 1);
     setIsAutoPlaying(false);
     setTimeout(() => setIsAutoPlaying(true), 10000);
   };
 
   const goToNext = () => {
-    setCurrentIndex(currentIndex === announcements?.length - 1 ? 0 : currentIndex + 1);
+    setCurrentIndex(currentIndex === announcements.length - 1 ? 0 : currentIndex + 1);
     setIsAutoPlaying(false);
     setTimeout(() => setIsAutoPlaying(true), 10000);
   };
@@ -102,7 +99,8 @@ const AnnouncementsCarousel = ({ className = '' }) => {
     return null;
   };
 
-  const currentAnnouncement = announcements?.[currentIndex];
+  const currentAnnouncement = announcements[currentIndex];
+  const currentComments = currentAnnouncement?._id ? comments[currentAnnouncement._id] || [] : [];
 
   return (
     <div className={`bg-card border border-border rounded-lg p-6 ${className}`}>
@@ -127,47 +125,70 @@ const AnnouncementsCarousel = ({ className = '' }) => {
       </div>
       {/* Current Announcement */}
       <div className="relative min-h-[200px]">
-        <div className="border border-border rounded-lg p-4 bg-muted/20">
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex items-center space-x-2">
-              <div className={`p-2 rounded-full ${getTypeColor(currentAnnouncement?.type)}`}>
-                <Icon name={getTypeIcon(currentAnnouncement?.type)} size={16} />
-              </div>
-              <div>
-                <h3 className="font-body font-semibold text-foreground flex items-center space-x-2">
-                  <span>{currentAnnouncement?.title}</span>
-                  {getPriorityIndicator(currentAnnouncement?.priority)}
-                </h3>
-                <div className="flex items-center space-x-3 text-xs font-caption text-muted-foreground mt-1">
-                  <span>{currentAnnouncement?.date}</span>
-                  <span>•</span>
-                  <span>{currentAnnouncement?.author}</span>
+        {currentAnnouncement ? (
+          <div className="border border-border rounded-lg p-4 bg-muted/20">
+            <div className="flex items-start justify-between mb-3">
+              <div className="flex items-center space-x-2">
+                <div className={`p-2 rounded-full ${getTypeColor(currentAnnouncement?.type)}`}>
+                  <Icon name={getTypeIcon(currentAnnouncement?.type)} size={16} />
+                </div>
+                <div>
+                  <h3 className="font-body font-semibold text-foreground flex items-center space-x-2">
+                    <span>{currentAnnouncement?.title}</span>
+                    {getPriorityIndicator(currentAnnouncement?.priority)}
+                  </h3>
+                  <div className="flex items-center space-x-3 text-xs font-caption text-muted-foreground mt-1">
+                    <span>{currentAnnouncement?.date}</span>
+                    <span>•</span>
+                    <span>{currentAnnouncement?.author}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <p className="text-sm font-body text-foreground leading-relaxed mb-4">
-            {currentAnnouncement?.content}
-          </p>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <span className={`px-2 py-1 rounded text-xs font-caption capitalize ${getTypeColor(currentAnnouncement?.type)}`}>
-                {currentAnnouncement?.type}
-              </span>
-              {currentAnnouncement?.priority === 'high' && (
-                <span className="px-2 py-1 bg-error/10 text-error rounded text-xs font-caption">
-                  High Priority
-                </span>
+            <p className="text-sm font-body text-foreground leading-relaxed mb-4">
+              {currentAnnouncement?.content}
+            </p>
+            {/* Comments Section */}
+            <div className="mt-4">
+              <h4 className="font-heading text-sm font-bold text-primary mb-2">Comments</h4>
+              {Array.isArray(currentComments) && currentComments.some(c => c && c.text) ? (
+                <ul className="space-y-2">
+                  {currentComments.map(comment => (
+                    comment && comment.text ? (
+                      <li key={comment._id} className="bg-background border border-border rounded px-3 py-2 text-xs">
+                        <span className="font-semibold text-foreground">{comment.author}:</span> {comment.text}
+                      </li>
+                    ) : null
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-xs text-muted-foreground"></div>
               )}
             </div>
-            <Button variant="ghost" size="sm">
-              <Icon name="ExternalLink" size={14} className="mr-1" />
-              Read More
-            </Button>
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <span className={`px-2 py-1 rounded text-xs font-caption capitalize ${getTypeColor(currentAnnouncement?.type)}`}>
+                  {currentAnnouncement?.type}
+                </span>
+                {currentAnnouncement?.priority === 'high' && (
+                  <span className="px-2 py-1 bg-error/10 text-error rounded text-xs font-caption">
+                    High Priority
+                  </span>
+                )}
+              </div>
+              <Button variant="ghost" size="sm">
+                <Icon name="ExternalLink" size={14} className="mr-1" />
+                Read More
+              </Button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="text-center text-muted-foreground py-12">
+            No announcements available.
+          </div>
+        )}
       </div>
       {/* Carousel Indicators */}
       <div className="flex items-center justify-center space-x-2 mt-4">
