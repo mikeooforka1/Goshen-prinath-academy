@@ -125,13 +125,7 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
           </div>
         </div>
       )}
-      {/* Lockdown Status Indicator */}
-      <div className="fixed bottom-4 right-4 z-50">
-        <div className="bg-green-600 text-white px-3 py-2 rounded-lg shadow-lg flex items-center space-x-2">
-          <Icon name="Shield" size={16} />
-          <span className="text-sm font-medium">Secure Mode</span>
-        </div>
-      </div>
+     
       {/* Violation Counter (for debugging/monitoring) */}
       {violations?.length > 0 && (
         <div className="fixed bottom-4 left-4 z-50">

@@ -72,6 +72,14 @@ const ResultsTable = ({ results, className = '' }) => {
     </button>
   );
 
+  // Calculate overall score and position
+  const totalScore = results.reduce((sum, r) => sum + (r.score || 0), 0);
+  const totalMarks = results.reduce((sum, r) => sum + (r.totalMarks || 0), 0);
+  const overallPercentage = totalMarks > 0 ? Math.round((totalScore / totalMarks) * 100) : 0;
+
+  // If you have position data, use it; otherwise, leave blank or calculate if possible
+  const position = results[0]?.position || ''; // Replace with actual logic if available
+
   return (
     <div className={`bg-card border border-border rounded-lg ${className}`}>
       <div className="p-6 border-b border-border">
@@ -89,67 +97,63 @@ const ResultsTable = ({ results, className = '' }) => {
                 <SortButton field="subject">Subject</SortButton>
               </th>
               <th className="px-6 py-3 text-left">
-                <SortButton field="examType">Exam Type</SortButton>
-              </th>
-              <th className="px-6 py-3 text-left">
                 <SortButton field="score">Score</SortButton>
               </th>
               <th className="px-6 py-3 text-left">
-                <SortButton field="percentage">Percentage</SortButton>
+                <SortButton field="term">Term</SortButton>
               </th>
-              <th className="px-6 py-3 text-left">Performance</th>
-              <th className="px-6 py-3 text-left">Actions</th>
+             
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {paginatedResults?.map((result) => (
-              <tr key={result?.id} className="hover:bg-muted/50 transition-colors">
-                <td className="px-6 py-4">
-                  <span className="font-mono text-sm text-foreground">
-                    {new Date(result.date)?.toLocaleDateString('en-GB')}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center space-x-2">
-                    <Icon name={result?.subjectIcon} size={16} className="text-primary" />
+            {paginatedResults
+              ?.filter(result => result.subject !== 'Overall')
+              .map((result) => (
+                <tr key={result?.id || `${result?.studentId}-${result?.subject}-${result?.term}`} className="hover:bg-muted/50 transition-colors">
+                  <td className="px-6 py-4">
+                    <span className="font-mono text-sm text-foreground">
+                      {new Date(result.date)?.toLocaleDateString('en-GB')}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
                     <span className="font-body text-sm text-foreground">{result?.subject}</span>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-caption bg-secondary text-secondary-foreground">
-                    {result?.examType}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <span className="font-mono text-sm text-foreground">
-                    {result?.score}/{result?.totalMarks}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <span className={`font-mono text-sm font-medium ${getGradeColor(result?.percentage)}`}>
-                    {result?.percentage}%
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <span className={`font-caption text-xs ${getGradeColor(result?.percentage)}`}>
-                    {getPerformanceCategory(result?.percentage)}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => console.log('View details:', result?.id)}
-                  >
-                    <Icon name="Eye" size={14} className="mr-1" />
-                    View
-                  </Button>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="font-mono text-sm text-foreground">
+                      {result?.score}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="font-body text-sm text-foreground">{result?.term}</span>
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>
+      {(() => {
+  // Find overall score and position from results
+  const overallResult = results.find(r => r.subject === 'Overall');
+  const overallScore = overallResult?.score ?? '';
+  const position = overallResult?.remarks?.includes('Position:')
+    ? overallResult.remarks.replace('Position:', '').trim()
+    : '';
+
+  return (
+    <div className="flex flex-col md:flex-row items-center justify-end gap-6 mt-6">
+      <div className="bg-muted/40 border border-border rounded-lg px-6 py-3 flex items-center gap-3">
+        <span className="font-semibold text-primary">Overall Score:</span>
+        <span className="font-mono text-lg text-foreground">
+          {overallScore !== '' ? `${overallScore}%` : 'N/A'}
+        </span>
+      </div>
+      <div className="bg-muted/40 border border-border rounded-lg px-6 py-3 flex items-center gap-3">
+        <span className="font-semibold text-primary">Position:</span>
+        <span className="font-mono text-lg text-foreground">{position || 'N/A'}</span>
+      </div>
+    </div>
+  );
+})()}
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-6 py-4 border-t border-border">
           <div className="flex items-center space-x-2">

@@ -176,7 +176,7 @@ const AboutPage = () => {
                 onClick={() => handleNavigation('/login-authentication')}
                 className="font-body text-sm"
               >
-                Student Login
+              Login
               </Button>
               {/* Removed Apply Now button */}
             </div>

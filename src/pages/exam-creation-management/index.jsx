@@ -8,83 +8,127 @@ import ExamConfigurationPanel from './components/ExamConfigurationPanel';
 import QuestionBuilder from './components/QuestionBuilder';
 import ExamPreview from './components/ExamPreview';
 import QuestionBankModal from './components/QuestionBankModal';
+import Modal from '../../components/ui/Modal'; // If you have a Modal component
+import { TbFidgetSpinner } from "react-icons/tb"; // <-- Add this import at the top
+
+const initialExamData = {
+  title: '',
+  subject: '',
+  class: '',
+  duration: '',
+  difficulty: '',
+  instructions: '',
+  totalMarks: '',
+  passMarks: '',
+  maxAttempts: 1,
+  questionOrder: 'sequential',
+  showResultsImmediately: false,
+  allowReview: true,
+  startDate: '',
+  endDate: '',
+  preventTabSwitching: true,
+  disableCopyPaste: true,
+  fullscreenMode: false,
+  maxTabSwitchWarnings: 3
+};
 
 const ExamCreationManagement = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeView, setActiveView] = useState('configuration'); // configuration, questions, preview
+  const [activeView, setActiveView] = useState('configuration'); // 'configuration', 'questions', 'existing', 'submitted'
+  const [activeExamTab, setActiveExamTab] = useState('all'); // 'all' or 'submitted'
   const [showPreview, setShowPreview] = useState(false);
   const [showQuestionBank, setShowQuestionBank] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [exams, setExams] = useState([]);
+  const [submissions, setSubmissions] = useState([]);
+  const [openExamModal, setOpenExamModal] = useState(null); // <-- Add this line to fix "not defined" error
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [openPhotoModal, setOpenPhotoModal] = useState({ idx: null, photo: null }); // <-- Add this to fix "not defined" error
+  const [errorMsg, setErrorMsg] = useState('');
+  const [openPhotoIdx, setOpenPhotoIdx] = useState(null); // <-- Add this line
+  const [currentTerm, setCurrentTerm] = useState('');
 
   // Get teacher data from localStorage
   const [teacherData, setTeacherData] = useState(null);
   useEffect(() => {
     const storedData = localStorage.getItem('teacherData');
     if (storedData) {
-      setTeacherData(JSON.parse(storedData));
+      const teacher = JSON.parse(storedData);
+      setTeacherData(teacher);
+      setCurrentTerm(teacher?.term || teacher?.currentTerm || ''); // Detect term
     }
   }, []);
 
   // Exam data state
-  const [examData, setExamData] = useState({
-    title: '',
-    subject: '',
-    class: '',
-    duration: '',
-    difficulty: '',
-    instructions: '',
-    totalMarks: '',
-    passMarks: '',
-    maxAttempts: 1,
-    questionOrder: 'sequential',
-    showResultsImmediately: false,
-    allowReview: true,
-    startDate: '',
-    endDate: '',
-    preventTabSwitching: true,
-    disableCopyPaste: true,
-    fullscreenMode: false,
-    maxTabSwitchWarnings: 3
-  });
+  const [examData, setExamData] = useState(initialExamData);
 
   const [questions, setQuestions] = useState([]);
 
   // Mock existing exams data
-  const existingExams = [
-    {
-      id: 1,
-      title: "Mathematics Mid-Term Exam",
-      subject: "Mathematics",
-      class: "SS2",
-      status: "published",
-      questions: 25,
-      duration: 90,
-      createdAt: "2025-01-10",
-      studentsAttempted: 45
-    },
-    {
-      id: 2,
-      title: "Physics Chapter 1 Quiz",
-      subject: "Physics",
-      class: "SS1",
-      status: "draft",
-      questions: 15,
-      duration: 45,
-      createdAt: "2025-01-08",
-      studentsAttempted: 0
-    },
-    {
-      id: 3,
-      title: "English Literature Assessment",
-      subject: "English",
-      class: "SS3",
-      status: "scheduled",
-      questions: 30,
-      duration: 120,
-      createdAt: "2025-01-05",
-      studentsAttempted: 0
+  const fetchExams = async () => {
+    setIsLoading(true);
+    const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
+    try {
+      const res = await fetch(`/api/exams/teacher?teacherId=${teacherData._id}`);
+      if (!res.ok) throw new Error('Unable to fetch exams. Please try again later.');
+      const data = await res.json();
+      setExams(data);
+      setErrorMsg('');
+    } catch (err) {
+      setExams([]);
+      setErrorMsg('Oops! We couldn\'t load your exams. Please check your internet connection or contact support.');
     }
-  ];
+    setIsLoading(false);
+  };
+
+  // Fetch all submitted exams grouped by student for teacher
+  const fetchSubmittedExamsByStudent = async () => {
+    setIsLoading(true);
+    const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
+    try {
+      const res = await fetch(`/api/exams/submitted-by-student?teacherId=${teacherData._id}`);
+      if (!res.ok) throw new Error('Unable to fetch submitted exams.');
+      const data = await res.json();
+      // data is array of { student, exams: [submissions] }
+      setSubmissions(data);
+      setErrorMsg('');
+    } catch (err) {
+      setSubmissions([]);
+      setErrorMsg('Sorry, we couldn\'t load student submissions. Please try again or contact support.');
+    }
+    setIsLoading(false);
+  };
+
+  useEffect(() => {
+    fetchExams();
+  }, []);
+
+  useEffect(() => {
+    fetchSubmittedExamsByStudent();
+  }, [exams]);
+
+  // Fetch all submissions for teacher's exams
+  const fetchAllSubmissions = async () => {
+    if (!exams.length) return;
+    setIsLoading(true);
+    try {
+      const allSubmissions = [];
+      for (const exam of exams) {
+        const res = await fetch(`/api/exams/submissions?examId=${exam._id}`);
+        if (!res.ok) throw new Error('Unable to fetch submissions.');
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          data.forEach(sub => allSubmissions.push({ ...sub, exam }));
+        }
+      }
+      setSubmissions(allSubmissions);
+      setErrorMsg('');
+    } catch (err) {
+      setSubmissions([]);
+      setErrorMsg('Sorry, we couldn\'t load student submissions. Please try again or contact support.');
+    }
+    setIsLoading(false);
+  };
 
   const breadcrumbItems = [
     { label: 'Exam Management', path: '/exam-creation-management' }
@@ -110,22 +154,59 @@ const ExamCreationManagement = () => {
     setQuestions(prev => [...prev, ...questionsWithNewIds]);
   };
 
+  // When saving/publishing an exam, ensure term is set
   const handleSaveExam = async () => {
     setIsLoading(true);
-    // Simulate API call
     setTimeout(() => {
-      console.log('Exam saved as draft:', { examData, questions });
+      console.log('Exam saved as draft:', { ...examData, term: currentTerm, questions });
       setIsLoading(false);
     }, 1000);
   };
 
+  // Reset exam after publish
   const handlePublishExam = async () => {
+    // Prevent publishing if no questions are added
+    if (!questions || questions.length === 0) {
+      setErrorMsg('Please add at least one question before publishing the exam.');
+      alert('⚠️ You must add at least one question before publishing your exam.');
+      return;
+    }
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      console.log('Exam published:', { examData, questions });
-      setIsLoading(false);
-    }, 1000);
+    setErrorMsg('');
+    try {
+      const teacherClass = teacherData?.className || teacherData?.class;
+      const payload = {
+        ...examData,
+        questions,
+        status: 'published',
+        createdBy: teacherData?._id,
+        class: teacherClass,
+        term: currentTerm, // Ensure term is set
+        startDate: examData.startDate,
+        endDate: examData.endDate,
+        photo: '',
+      };
+      const res = await fetch('/api/exams/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        alert('🎉 Exam published successfully! Students will see it at the scheduled time.');
+        setExamData({ ...initialExamData, class: teacherClass, term: currentTerm });
+        setQuestions([]);
+        setErrorMsg('');
+        // Refetch exams and submissions
+        fetchExams();
+        fetchAllSubmissions();
+      } else {
+        setErrorMsg(result.error || 'Failed to publish exam. Please check your details and try again.');
+      }
+    } catch (err) {
+      setErrorMsg('Network error. Please check your connection and try again.');
+    }
+    setIsLoading(false);
   };
 
   const getStatusColor = (status) => {
@@ -146,6 +227,38 @@ const ExamCreationManagement = () => {
     }
   };
 
+  // Add console logs for debugging
+  useEffect(() => {
+    console.log('Fetched exams:', exams.map(e => ({ id: e._id, title: e.title, status: e.status })));
+  }, [exams]);
+
+  useEffect(() => {
+    console.log('Fetched submissions:', submissions.map(s => ({
+      id: s._id,
+      examId: s.examId,
+      studentId: s.studentId,
+      examTitle: s.exam?.title,
+      studentName: s.studentId?.name
+    })));
+  }, [submissions]);
+
+  // Filter exams and submissions by current term
+  const filteredExams = exams.filter(exam => exam.term === currentTerm);
+  const filteredSubmissions = submissions.map(group => ({
+    ...group,
+    exams: Array.isArray(group.exams)
+      ? group.exams.filter(sub => sub.examId?.term === currentTerm)
+      : []
+  })).filter(group => group.exams.length > 0);
+
+  // Group submissions by student
+  const submissionsByStudent = submissions.reduce((acc, sub) => {
+    const studentId = sub.studentId?._id || sub.studentId;
+    if (!acc[studentId]) acc[studentId] = { student: sub.studentId, exams: [] };
+    acc[studentId].exams.push(sub);
+    return acc;
+  }, {});
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -162,16 +275,22 @@ const ExamCreationManagement = () => {
         activeTab="create-exam"
         isCollapsed={sidebarCollapsed}
       />
+      {/* Indicate current term */}
+      <div className="p-4">
+        <div className="mb-2 text-lg font-semibold text-primary">
+          Current Term: {currentTerm || 'Not set'}
+        </div>
+      </div>
       {/* Main Content */}
       <div className={`pt-16 pb-20 lg:pb-0 transition-all duration-300 ${
         sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
       }`}>
-        <div className="p-4 lg:p-6">
+        <div className="p-2 sm:p-4 lg:p-6 max-w-7xl mx-auto">
           {/* Breadcrumbs */}
           <ContextualBreadcrumbs items={breadcrumbItems} className="mb-6" />
 
           {/* Page Header */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
             <div>
               <h1 className="font-heading font-bold text-2xl lg:text-3xl text-foreground mb-2">
                 Exam Creation & Management
@@ -180,13 +299,13 @@ const ExamCreationManagement = () => {
                 Create comprehensive CBT assessments with multiple question types and scheduling capabilities
               </p>
             </div>
-            
-            <div className="flex items-center space-x-3 mt-4 lg:mt-0">
+            <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-3 mt-4 lg:mt-0 w-full sm:w-auto">
               <Button
                 variant="outline"
                 onClick={() => setShowQuestionBank(true)}
                 iconName="Database"
                 iconPosition="left"
+                className="w-full sm:w-auto"
               >
                 Question Bank
               </Button>
@@ -196,14 +315,15 @@ const ExamCreationManagement = () => {
                 iconName="Eye"
                 iconPosition="left"
                 disabled={questions?.length === 0}
+                className="w-full sm:w-auto"
               >
                 Preview
               </Button>
             </div>
           </div>
 
-          {/* View Toggle */}
-          <div className="flex border-b border-border mb-6">
+          {/* Main Tabs */}
+          <div className="flex flex-wrap border-b border-border mb-6">
             <button
               onClick={() => setActiveView('configuration')}
               className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
@@ -231,9 +351,17 @@ const ExamCreationManagement = () => {
               <Icon name="FileText" size={16} className="mr-2" />
               My Exams
             </button>
+            <button
+              onClick={() => setActiveView('submitted')}
+              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
+                activeView === 'submitted' ?'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+            >
+              <Icon name="Users" size={16} className="mr-2" />
+              Submitted Exams
+            </button>
           </div>
 
-          {/* Content Area */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {activeView === 'configuration' && (
               <>
@@ -241,10 +369,12 @@ const ExamCreationManagement = () => {
                 <div className="lg:col-span-2">
                   <ExamConfigurationPanel
                     examData={examData}
-                    onExamDataChange={handleExamDataChange}
+                    onExamDataChange={setExamData}
                     onSaveExam={handleSaveExam}
                     onPublishExam={handlePublishExam}
                     isLoading={isLoading}
+                    questions={questions}
+                    setQuestions={setQuestions}
                   />
                 </div>
 
@@ -289,6 +419,7 @@ const ExamCreationManagement = () => {
                         onClick={() => setActiveView('questions')}
                         iconName="Plus"
                         iconPosition="left"
+                        className="w-full"
                       >
                         Add Questions
                       </Button>
@@ -298,6 +429,7 @@ const ExamCreationManagement = () => {
                         onClick={() => setShowQuestionBank(true)}
                         iconName="Database"
                         iconPosition="left"
+                        className="w-full"
                       >
                         Import from Bank
                       </Button>
@@ -308,6 +440,7 @@ const ExamCreationManagement = () => {
                         disabled={questions?.length === 0}
                         iconName="Eye"
                         iconPosition="left"
+                        className="w-full"
                       >
                         Preview Exam
                       </Button>
@@ -331,66 +464,281 @@ const ExamCreationManagement = () => {
 
             {activeView === 'existing' && (
               <div className="lg:col-span-3">
-                <div className="bg-card border border-border rounded-lg">
-                  <div className="p-4 border-b border-border">
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-heading font-semibold text-lg text-foreground">
-                        My Exams
-                      </h2>
-                      <Button
-                        variant="default"
-                        iconName="Plus"
-                        iconPosition="left"
-                        onClick={() => setActiveView('configuration')}
-                      >
-                        Create New Exam
-                      </Button>
-                    </div>
+                {/* My Exams: Only published and draft exams for current term */}
+                <div>
+                  <div className="mb-2 text-base font-semibold text-primary">
+                    Showing exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
                   </div>
-
-                  <div className="divide-y divide-border">
-                    {existingExams?.map((exam) => (
-                      <div key={exam?.id} className="p-4 hover:bg-muted transition-colors">
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center space-x-3 mb-2">
-                              <h3 className="font-body font-medium text-foreground">
-                                {exam?.title}
-                              </h3>
-                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-caption ${getStatusColor(exam?.status)}`}>
-                                <Icon name={getStatusIcon(exam?.status)} size={12} className="mr-1" />
-                                {exam?.status?.charAt(0)?.toUpperCase() + exam?.status?.slice(1)}
-                              </span>
-                            </div>
-                            <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                              <span>{exam?.subject} • {exam?.class}</span>
-                              <span>{exam?.questions} questions</span>
-                              <span>{exam?.duration} minutes</span>
-                              <span>{exam?.studentsAttempted} attempts</span>
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              Created on {new Date(exam.createdAt)?.toLocaleDateString()}
-                            </p>
+                  {isLoading ? (
+                    <div className="flex justify-center items-center py-10">
+                      <TbFidgetSpinner className="animate-spin text-4xl text-primary" />
+                      <span className="ml-3 text-primary font-medium">Loading exams...</span>
+                    </div>
+                  ) : filteredExams.length === 0 ? (
+                    <div className="text-muted-foreground">No exams found for this term.</div>
+                  ) : (
+                    filteredExams
+                      .filter(exam => exam.status === 'published' || exam.status === 'draft')
+                      .map(exam => (
+                        <div key={exam._id} className="mb-4 p-4 border rounded bg-muted">
+                          <h3 className="font-semibold">
+                            {exam.title}
+                            <span className={`ml-2 px-2 py-1 rounded ${getStatusColor(exam.status)}`}>{exam.status}</span>
+                          </h3>
+                          <div className="text-sm text-muted-foreground">
+                            Subject: {exam.subject} | Class: {exam.class} | Term: <span className="font-bold">{exam.term}</span>
                           </div>
-                          
-                          <div className="flex items-center space-x-2">
-                            <Button variant="ghost" size="sm" iconName="Eye">
-                              View
-                            </Button>
-                            <Button variant="ghost" size="sm" iconName="Edit3">
-                              Edit
-                            </Button>
-                            <Button variant="ghost" size="sm" iconName="Copy">
-                              Duplicate
-                            </Button>
-                            <Button variant="ghost" size="sm" iconName="MoreVertical">
-                            </Button>
-                          </div>
+                          {/* Add button to view questions in modal */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            iconName="Eye"
+                            className="mt-2"
+                            onClick={() => setOpenExamModal(exam)}
+                          >
+                            View Questions
+                          </Button>
+                        </div>
+                      ))
+                  )}
+                </div>
+                {/* Modal for viewing exam questions professionally */}
+                {openExamModal && (
+                  <Modal
+                    isOpen={!!openExamModal}
+                    onClose={() => setOpenExamModal(null)}
+                    title={`Exam: ${openExamModal.title} (${openExamModal.subject})`}
+                  >
+                    <div>
+                      <h4 className="font-heading font-semibold mb-2">
+                        {openExamModal.title} ({openExamModal.subject})
+                      </h4>
+                      <div className="mb-4">
+                        <strong>Questions:</strong>
+                        <div className="space-y-4 mt-2">
+                          {(openExamModal.questions || []).map((q, idx) => {
+                            let displayOptions = null;
+                            if (q.type === 'multiple-choice' && Array.isArray(q.options)) {
+                              displayOptions = (
+                                <ul className="ml-4 list-disc">
+                                  {q.options.map((opt, i) => (
+                                    <li key={i} className="mb-1">{opt}</li>
+                                  ))}
+                                </ul>
+                              );
+                            } else if (q.type === 'true-false') {
+                              displayOptions = (
+                                <div className="ml-4">
+                                  <span className="mr-2">True</span>
+                                  <span>False</span>
+                                </div>
+                              );
+                            }
+                            return (
+                              <div key={idx} className="p-3 border rounded bg-muted relative mb-4">
+                                <div className="font-medium mb-1 flex items-center gap-2">
+                                  {idx + 1}. {q?.text || q?.question || 'Question'}
+                                  {q?.photo && (
+                                    <Button
+                                      variant="ghost"
+                                      size="xs"
+                                      className="ml-2 px-2 py-1 text-xs text-primary border border-primary rounded hover:bg-primary/10"
+                                      onClick={() => setOpenPhotoModal({ idx, photo: q.photo })}
+                                    >
+                                      📷 View Photo
+                                    </Button>
+                                  )}
+                                </div>
+                                {/* Photo Modal for enlarged view */}
+                                {openPhotoModal.idx === idx && openPhotoModal.photo && (
+                                  <Modal
+                                    isOpen={true}
+                                    onClose={() => setOpenPhotoModal({ idx: null, photo: null })}
+                                    title={`Question ${idx + 1} Photo`}
+                                  >
+                                    <img
+                                      src={openPhotoModal.photo}
+                                      alt={`Question ${idx + 1} Full Photo`}
+                                      style={{ maxWidth: '100%', borderRadius: '8px' }}
+                                    />
+                                  </Modal>
+                                )}
+                                <div>
+                                  <span className="text-muted-foreground">Type: </span>
+                                  <span className="font-semibold">{q.type === 'multiple-choice' ? 'Multiple Choice' : q.type === 'true-false' ? 'True/False' : q.type === 'short-answer' ? 'Short Answer' : q.type === 'essay' ? 'Essay' : q.type}</span>
+                                </div>
+                                {displayOptions && (
+                                  <div className="mt-2">
+                                    <span className="text-muted-foreground">Options:</span>
+                                    {displayOptions}
+                                  </div>
+                                )}
+                                {q.type === 'short-answer' && (
+                                  <div className="mt-2 text-muted-foreground">Expected: Short written answer</div>
+                                )}
+                                {q.type === 'essay' && (
+                                  <div className="mt-2 text-muted-foreground">Expected: Essay response</div>
+                                )}
+                                <div className="mt-2 text-muted-foreground">Points: <span className="font-semibold">{q.points || 0}</span></div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
-                    ))}
-                  </div>
+                      <div className="mb-4">
+                        <strong>Exam Details:</strong>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                          <div><strong>Duration:</strong> {openExamModal.duration ? `${openExamModal.duration} min` : 'N/A'}</div>
+                          <div><strong>Total Marks:</strong> {openExamModal.totalMarks || 'N/A'}</div>
+                          <div><strong>Pass Marks:</strong> {openExamModal.passMarks || 'N/A'}</div>
+                          <div><strong>Status:</strong> {openExamModal.status}</div>
+                          <div><strong>Start Date:</strong> {openExamModal.startDate ? new Date(openExamModal.startDate).toLocaleString() : 'N/A'}</div>
+                          <div><strong>End Date:</strong> {openExamModal.endDate ? new Date(openExamModal.endDate).toLocaleString() : 'N/A'}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </Modal>
+                )}
+              </div>
+            )}
+
+            {activeView === 'submitted' && (
+              <div className="lg:col-span-3">
+                <div className="mb-2 text-base font-semibold text-primary">
+                  Showing submitted exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
                 </div>
+                {isLoading ? (
+                  <div className="flex justify-center items-center py-10">
+                    <TbFidgetSpinner className="animate-spin text-4xl text-primary" />
+                    <span className="ml-3 text-primary font-medium">Loading submissions...</span>
+                  </div>
+                ) : filteredSubmissions.length === 0 ? (
+                  <div className="text-muted-foreground">No submitted exams found for this term.</div>
+                ) : (
+                  filteredSubmissions.map(({ student, exams }) => (
+                    <div key={student._id || student} className="mb-8 p-4 border rounded bg-muted">
+                      <h3 className="font-semibold mb-2">
+                        {student.name || student.fullName || student._id}
+                      </h3>
+                      <div className="flex flex-wrap gap-4">
+                        {exams.map(sub => (
+                          <div key={sub._id} className="border rounded p-3 bg-white flex flex-col items-start min-w-[200px]">
+                            <div className="flex items-center mb-2">
+                              <strong>{sub.examId?.subject || sub.examId?.title || 'Exam'}</strong>
+                              <span className="ml-2 text-xs text-muted-foreground">
+                                {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : 'N/A'}
+                              </span>
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setSelectedSubmission(sub)}
+                              iconName="Eye"
+                              className="w-full"
+                            >
+                              View Answers
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+                {/* Submission Modal/Panel */}
+                {selectedSubmission && (
+                  <Modal
+                    isOpen={!!selectedSubmission}
+                    onClose={() => setSelectedSubmission(null)}
+                    title={`Submission by ${selectedSubmission.studentId?.name || selectedSubmission.studentId?.fullName || selectedSubmission.studentId?._id}`}
+                  >
+                    <div>
+                      <h4 className="font-heading font-semibold mb-2">
+                        {selectedSubmission.examId?.title} ({selectedSubmission.examId?.subject})
+                      </h4>
+                      <div className="mb-4">
+                        <strong>Questions & Answers:</strong>
+                        <div className="space-y-4 mt-2">
+                          {selectedSubmission.examId?.questions?.map((q, idx) => {
+                            let answer;
+                            if (selectedSubmission.answers) {
+                              answer =
+                                selectedSubmission.answers[q?.id] ??
+                                selectedSubmission.answers[String(q?.id)] ??
+                                selectedSubmission.answers[idx + 1] ??
+                                selectedSubmission.answers[idx] ??
+                                (Array.isArray(selectedSubmission.answers) ? selectedSubmission.answers[idx] : undefined);
+                            }
+
+                            // Format answer for display based on question type
+                            let displayAnswer;
+                            if (answer === undefined || answer === null || answer === '') {
+                              displayAnswer = <span className="italic text-warning">Not answered</span>;
+                            } else if (q.type === 'multiple-choice' && Array.isArray(q.options)) {
+                              // If answer is index, show option text
+                              displayAnswer = q.options[Number(answer)] ?? answer;
+                            } else if (q.type === 'true-false') {
+                              displayAnswer = answer === true || answer === 'true' || answer === 1 || answer === '1'
+                                ? 'True'
+                                : answer === false || answer === 'false' || answer === 0 || answer === '0'
+                                  ? 'False'
+                                  : String(answer);
+                            } else if (q.type === 'short-answer' || q.type === 'essay') {
+                              displayAnswer = <span style={{ whiteSpace: 'pre-line' }}>{String(answer)}</span>;
+                            } else {
+                              displayAnswer = String(answer);
+                            }
+
+                            return (
+                              <div key={idx} className="p-3 border rounded bg-muted relative mb-4">
+                                <div className="font-medium mb-1 flex items-center gap-2">
+                                  {idx + 1}. {q?.text || q?.question || 'Question'}
+                                  {q?.photo && (
+                                    <Button
+                                      variant="ghost"
+                                      size="xs"
+                                      className="ml-2 px-2 py-1 text-xs text-primary border border-primary rounded hover:bg-primary/10"
+                                      onClick={() => setOpenPhotoModal({ idx, photo: q.photo })}
+                                    >
+                                      📷 View Photo
+                                    </Button>
+                                  )}
+                                </div>
+                                {/* Photo Modal for enlarged view */}
+                                {openPhotoModal.idx === idx && openPhotoModal.photo && (
+                                  <Modal
+                                    isOpen={true}
+                                    onClose={() => setOpenPhotoModal({ idx: null, photo: null })}
+                                    title={`Question ${idx + 1} Photo`}
+                                  >
+                                    <img
+                                      src={openPhotoModal.photo}
+                                      alt={`Question ${idx + 1} Full Photo`}
+                                      style={{ maxWidth: '100%', borderRadius: '8px' }}
+                                    />
+                                  </Modal>
+                                )}
+                                <div>
+                                  <span className="text-muted-foreground">Student Answer: </span>
+                                  <span className="font-semibold">{displayAnswer}</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div className="mb-4">
+                        <strong>Submission Details:</strong>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                          <div><strong>Submitted At:</strong> {selectedSubmission.submittedAt ? new Date(selectedSubmission.submittedAt).toLocaleString() : 'N/A'}</div>
+                          <div><strong>Time Spent:</strong> {typeof selectedSubmission.timeSpent === 'number' ? `${selectedSubmission.timeSpent} min` : 'N/A'}</div>
+                          <div><strong>Flagged Questions:</strong> {Array.isArray(selectedSubmission.flaggedQuestions) && selectedSubmission.flaggedQuestions.length > 0 ? selectedSubmission.flaggedQuestions.join(', ') : 'None'}</div>
+                          <div><strong>Violations:</strong> {Array.isArray(selectedSubmission.violations) && selectedSubmission.violations.length > 0 ? selectedSubmission.violations.join(', ') : 'None'}</div>
+                          <div className="col-span-1 sm:col-span-2"><strong>Photo:</strong> {selectedSubmission.photo ? (<img src={selectedSubmission.photo} alt="Submitted Exam Photo" style={{ maxWidth: '300px', borderRadius: '8px', marginTop: '8px' }} />) : 'None'}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </Modal>
+                )}
               </div>
             )}
           </div>

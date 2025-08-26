@@ -10,3 +10,27 @@ body {
   font-family: inherit;
   margin: unset;
 }
+
+/* Add to your main CSS file */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-table, .print-table * {
+    visibility: visible;
+  }
+  .print-table {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    background: white;
+    z-index: 9999;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+
+.print-table {
+  overflow-x: auto;
+}

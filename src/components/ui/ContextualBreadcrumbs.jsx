@@ -4,7 +4,7 @@ import Icon from '../AppIcon';
 const ContextualBreadcrumbs = ({ 
   items = [],
   separator = 'ChevronRight',
-  showHome = true,
+  showHome = false, // Changed from true to false
   className = ''
 }) => {
   const defaultItems = showHome ? [{ label: 'Dashboard', path: '/student-dashboard', icon: 'Home' }] : [];

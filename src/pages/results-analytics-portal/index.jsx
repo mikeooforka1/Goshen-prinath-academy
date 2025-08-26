@@ -2,12 +2,9 @@ import React, { useState, useEffect } from 'react';
 import RoleBasedHeader from '../../components/ui/RoleBasedHeader';
 import AcademicTabNavigation from '../../components/ui/AcademicTabNavigation';
 import ContextualBreadcrumbs from '../../components/ui/ContextualBreadcrumbs';
-import PerformanceSummaryCard from './components/PerformanceSummaryCard';
 import GradeTrendChart from './components/GradeTrendChart';
 import ResultsTable from './components/ResultsTable';
 import ExamBreakdownModal from './components/ExamBreakdownModal';
-import AchievementBadges from './components/AchievementBadges';
-import FilterControls from './components/FilterControls';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 
@@ -16,6 +13,7 @@ const ResultsAnalyticsPortal = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [selectedExam, setSelectedExam] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showNoResultsModal, setShowNoResultsModal] = useState(false);
   const [filters, setFilters] = useState({
     subject: '',
     examType: '',
@@ -25,211 +23,35 @@ const ResultsAnalyticsPortal = () => {
     dateRange: ''
   });
 
-  // Get user name from studentData in localStorage (like dashboard)
+  // Get user name and student data from localStorage
   const [userName, setUserName] = useState('');
+  const [studentData, setStudentData] = useState(null);
+  const [currentTerm, setCurrentTerm] = useState('');
+
+  // Move these two lines up here, before any useEffect or logic that uses them
+  const [selectedTerm, setSelectedTerm] = useState('');
+  const [selectedClass, setSelectedClass] = useState('');
+
   useEffect(() => {
     const storedData = localStorage.getItem('studentData');
     if (storedData) {
-      const studentData = JSON.parse(storedData);
-      const name = studentData.name || `${studentData.firstName || studentData.personal?.firstName || ''} ${studentData.lastName || studentData.personal?.lastName || ''}`.trim();
-      setUserName(name);
+      const student = JSON.parse(storedData);
+      setStudentData(student);
+      setUserName(student.name || `${student.firstName || student.personal?.firstName || ''} ${student.lastName || student.personal?.lastName || ''}`.trim());
+      setCurrentTerm(student.term || student.currentTerm || '');
+      setSelectedTerm(student.term || student.currentTerm || '');
+      setSelectedClass(student.className || '');
     } else {
       setUserName('John Doe');
     }
   }, []);
 
-  // Mock data for performance summary
-  const performanceSummary = [
-    {
-      title: "Overall GPA",
-      value: "3.85",
-      subtitle: "Out of 4.0",
-      icon: "GraduationCap",
-      trend: "up",
-      trendValue: "+0.12",
-      color: "primary"
-    },
-    {
-      title: "Recent Average",
-      value: "87%",
-      subtitle: "Last 5 exams",
-      icon: "TrendingUp",
-      trend: "up",
-      trendValue: "+5%",
-      color: "success"
-    },
-    {
-      title: "Class Rank",
-      value: "8th",
-      subtitle: "Out of 45 students",
-      icon: "Trophy",
-      trend: "up",
-      trendValue: "+2",
-      color: "warning"
-    },
-    {
-      title: "Completed Exams",
-      value: "24",
-      subtitle: "This semester",
-      icon: "FileCheck",
-      trend: null,
-      trendValue: null,
-      color: "secondary"
-    }
-  ];
-
-  // Mock data for grade trends
-  const gradeTrendData = [
-    { month: 'Aug 2024', myScore: 78, classAverage: 75 },
-    { month: 'Sep 2024', myScore: 82, classAverage: 77 },
-    { month: 'Oct 2024', myScore: 85, classAverage: 79 },
-    { month: 'Nov 2024', myScore: 88, classAverage: 81 },
-    { month: 'Dec 2024', myScore: 87, classAverage: 82 },
-    { month: 'Jan 2025', myScore: 91, classAverage: 84 }
-  ];
-
-  // Mock data for exam results
-  const examResults = [
-    {
-      id: 1,
-      date: '2025-01-10',
-      subject: 'Mathematics',
-      subjectIcon: 'Calculator',
-      examType: 'Mid-term',
-      score: 45,
-      totalMarks: 50,
-      percentage: 90,
-      duration: 120
-    },
-    {
-      id: 2,
-      date: '2025-01-08',
-      subject: 'Physics',
-      subjectIcon: 'Atom',
-      examType: 'Quiz',
-      score: 18,
-      totalMarks: 20,
-      percentage: 90,
-      duration: 45
-    },
-    {
-      id: 3,
-      date: '2025-01-05',
-      subject: 'Chemistry',
-      subjectIcon: 'FlaskConical',
-      examType: 'Assignment',
-      score: 42,
-      totalMarks: 50,
-      percentage: 84,
-      duration: 90
-    },
-    {
-      id: 4,
-      date: '2025-01-03',
-      subject: 'English',
-      subjectIcon: 'BookOpen',
-      examType: 'Essay',
-      score: 38,
-      totalMarks: 50,
-      percentage: 76,
-      duration: 120
-    },
-    {
-      id: 5,
-      date: '2024-12-20',
-      subject: 'Biology',
-      subjectIcon: 'Microscope',
-      examType: 'Final',
-      score: 47,
-      totalMarks: 50,
-      percentage: 94,
-      duration: 180
-    }
-  ];
-
-  // Mock data for achievements
-  const achievements = [
-    {
-      id: 1,
-      title: 'Perfect Score',
-      description: 'Achieved 100% in Mathematics Quiz',
-      subject: 'Mathematics',
-      type: 'gold',
-      earnedDate: '2024-12-15'
-    },
-    {
-      id: 2,
-      title: 'Improvement Star',
-      description: 'Improved by 15% over last semester',
-      subject: 'Physics',
-      type: 'improvement',
-      earnedDate: '2024-12-10'
-    },
-    {
-      id: 3,
-      title: 'Consistent Performer',
-      description: 'Scored above 80% in 5 consecutive exams',
-      subject: 'All Subjects',
-      type: 'consistency',
-      earnedDate: '2024-12-05'
-    },
-    {
-      id: 4,
-      title: 'Subject Excellence',
-      description: 'Top performer in Biology this semester',
-      subject: 'Biology',
-      type: 'excellence',
-      earnedDate: '2024-11-28'
-    }
-  ];
-
-  // Mock detailed exam data
-  const detailedExamData = {
-    1: {
-      id: 1,
-      title: 'Mathematics Mid-term Exam',
-      subject: 'Mathematics',
-      date: '2025-01-10',
-      score: 45,
-      totalMarks: 50,
-      percentage: 90,
-      correctAnswers: 45,
-      incorrectAnswers: 5,
-      questions: [
-        {
-          text: 'What is the derivative of x²?',
-          userAnswer: '2x',
-          correctAnswer: '2x',
-          isCorrect: true,
-          explanation: 'The power rule states that d/dx(xⁿ) = nxⁿ⁻¹'
-        },
-        {
-          text: 'Solve for x: 2x + 5 = 15',
-          userAnswer: '6',
-          correctAnswer: '5',
-          isCorrect: false,
-          explanation: 'Subtract 5 from both sides: 2x = 10, then divide by 2: x = 5'
-        },
-        {
-          text: 'What is the area of a circle with radius 3?',
-          userAnswer: '9π',
-          correctAnswer: '9π',
-          isCorrect: true,
-          explanation: 'Area = πr² = π(3)² = 9π'
-        }
-      ]
-    }
-  };
-
-  // State for real subjects and exam types
+  // Fetch real subjects and exam types from backend
   const [subjects, setSubjects] = useState([]);
   const [examTypes, setExamTypes] = useState([]);
-
-  // Fetch real student subjects and exam types from backend
   useEffect(() => {
     async function fetchStudentMeta() {
       try {
-        // Replace with your actual API endpoints
         const subjectsRes = await fetch('/api/student/subjects');
         const examTypesRes = await fetch('/api/student/exam-types');
         const subjectsData = await subjectsRes.json();
@@ -244,9 +66,65 @@ const ResultsAnalyticsPortal = () => {
     fetchStudentMeta();
   }, []);
 
-  const breadcrumbItems = [
-    { label: 'Results & Analytics', path: '/results-analytics-portal' }
-  ];
+  // Fetch results pushed by teacher for this student and term
+  const [examResults, setExamResults] = useState([]);
+  useEffect(() => {
+    if (studentData?._id && selectedTerm && selectedClass) {
+      fetch(`/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
+        .then(res => res.json())
+        .then(data => {
+          const formattedResults = data.map((result, idx) => ({
+            id: idx + 1,
+            date: result.date ? new Date(result.date).toISOString().slice(0, 10) : '',
+            subject: result.subject,
+            subjectIcon: 'BookOpen',
+            examType: '',
+            score: result.score,
+            totalMarks: 100,
+            percentage: result.score,
+            duration: '',
+            remarks: result.remarks || '',
+            term: result.term,
+            className: result.className
+          }));
+          setExamResults(formattedResults);
+        });
+    }
+  }, [studentData, selectedTerm, selectedClass]);
+
+  // Fetch achievements if you have a backend endpoint for them
+  const [achievements, setAchievements] = useState([]);
+  useEffect(() => {
+    if (studentData?._id) {
+      fetch(`/api/student/${studentData._id}/achievements`)
+        .then(res => res.json())
+        .then(data => setAchievements(Array.isArray(data) ? data : []));
+    }
+  }, [studentData]);
+
+  // Fetch detailed exam data if you have a backend endpoint for it
+  const [detailedExamData, setDetailedExamData] = useState({});
+  const handleExamDetails = (examId) => {
+    // Fetch details from backend if needed
+    setSelectedExam(detailedExamData?.[examId]);
+    setIsModalOpen(true);
+  };
+
+  // Handler to open published exam modal (to be called from "My Exams" tab)
+  const [publishedExamModalOpen, setPublishedExamModalOpen] = useState(false);
+  const [publishedExamQuestions, setPublishedExamQuestions] = useState(null);
+  const handleViewPublishedExam = async (examId) => {
+    // Fetch exam details (including questions) from backend
+    try {
+      const res = await fetch(`/api/exams/${examId}`);
+      const exam = await res.json();
+      setPublishedExamQuestions(exam);
+      setPublishedExamModalOpen(true);
+    } catch (err) {
+      setPublishedExamQuestions(null);
+      setPublishedExamModalOpen(false);
+    }
+  };
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({
@@ -266,11 +144,6 @@ const ResultsAnalyticsPortal = () => {
     });
   };
 
-  const handleExamDetails = (examId) => {
-    setSelectedExam(detailedExamData?.[examId]);
-    setIsModalOpen(true);
-  };
-
   const handleExportReport = () => {
     console.log('Exporting comprehensive report...');
     // Mock export functionality
@@ -281,13 +154,218 @@ const ResultsAnalyticsPortal = () => {
     // Mock sharing functionality
   };
 
-  // Get user name from localStorage (like dashboard)
-  // Already declared above, no need to redeclare
+  const breadcrumbItems = [
+    { label: 'Results & Analytics', path: '/results-analytics-portal' }
+  ];
+
+  // New state variables for performance summary and grade trend data
+  const [performanceSummary, setPerformanceSummary] = useState([]);
+  const [gradeTrendData, setGradeTrendData] = useState([]);
+
+  useEffect(() => {
+    if (examResults.length > 0) {
+      // Average score
+      const avgScore = Math.round(
+        examResults.reduce((sum, r) => sum + (r.score || 0), 0) / examResults.length
+      );
+
+      // Best subject
+      const subjectScores = {};
+      examResults.forEach(r => {
+        if (!subjectScores[r.subject]) subjectScores[r.subject] = [];
+        subjectScores[r.subject].push(r.score || 0);
+      });
+      const bestSubject = Object.entries(subjectScores)
+        .map(([subject, scores]) => ({
+          subject,
+          avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0
+        }))
+        .sort((a, b) => b.avg - a.avg)[0]?.subject || '';
+
+      // Exams taken
+      const examsTaken = examResults.length;
+
+      // Attendance (if you have attendance data, otherwise mock as 100%)
+      const attendance = 100;
+
+      setPerformanceSummary([
+        {
+          title: 'Average Score',
+          value: `${avgScore}%`,
+          subtitle: 'This Term',
+          icon: 'BarChart',
+          trend: avgScore >= 80 ? 'up' : avgScore < 60 ? 'down' : 'neutral',
+          trendValue: '', // You can calculate trend compared to previous term if you have data
+          color: 'success'
+        },
+        {
+          title: 'Best Subject',
+          value: bestSubject,
+          subtitle: 'Top Score',
+          icon: 'BookOpen',
+          trend: 'up',
+          trendValue: '',
+          color: 'primary'
+        },
+        {
+          title: 'Exams Taken',
+          value: examsTaken,
+          subtitle: 'This Term',
+          icon: 'ClipboardList',
+          trend: 'neutral',
+          trendValue: '',
+          color: 'info'
+        },
+        {
+          title: 'Attendance',
+          value: `${attendance}%`,
+          subtitle: 'This Term',
+          icon: 'UserCheck',
+          trend: 'neutral',
+          trendValue: '',
+          color: 'success'
+        }
+      ]);
+    } else {
+      setPerformanceSummary([]);
+    }
+  }, [examResults]);
+
+  useEffect(() => {
+    if (examResults.length > 0) {
+      // Group results by month
+      const monthMap = {};
+      examResults.forEach(res => {
+        const month = res.date ? res.date.slice(0, 7) : ''; // 'YYYY-MM'
+        if (!monthMap[month]) monthMap[month] = [];
+        monthMap[month].push(res.score);
+      });
+
+      // Build trend data array
+      const trendArr = Object.entries(monthMap).map(([month, scores]) => ({
+        month,
+        myScore: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+        classAverage: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) // Replace with real class average if available
+      }));
+
+      setGradeTrendData(trendArr);
+    } else {
+      setGradeTrendData([]);
+    }
+  }, [examResults]);
+
+  const [filteredResults, setFilteredResults] = useState([]);
+
+  useEffect(() => {
+    let filtered = [...examResults];
+
+    // Subject filter
+    if (filters.subject) {
+      filtered = filtered.filter(r => r.subject === filters.subject);
+    }
+
+    // Exam type filter
+    if (filters.examType) {
+      filtered = filtered.filter(r => r.examType === filters.examType);
+    }
+
+    // Performance filter
+    if (filters.performance) {
+      filtered = filtered.filter(r => {
+        const score = r.percentage || r.score;
+        switch (filters.performance) {
+          case 'excellent': return score >= 90;
+          case 'very-good': return score >= 80 && score < 90;
+          case 'good': return score >= 70 && score < 80;
+          case 'satisfactory': return score >= 60 && score < 70;
+          case 'needs-improvement': return score < 60;
+          default: return true;
+        }
+      });
+    }
+
+    // Date range filter
+    if (filters.dateFrom) {
+      filtered = filtered.filter(r => r.date >= filters.dateFrom);
+    }
+    if (filters.dateTo) {
+      filtered = filtered.filter(r => r.date <= filters.dateTo);
+    }
+
+    // Quick date range filter
+    if (filters.dateRange) {
+      const now = new Date();
+      let from, to;
+      if (filters.dateRange === 'thisMonth') {
+        from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+        to = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+      } else if (filters.dateRange === 'lastMonth') {
+        from = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0, 10);
+        to = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().slice(0, 10);
+      } else if (filters.dateRange === 'thisSemester') {
+        // Example: Jan-Jun or Jul-Dec
+        const semesterStart = now.getMonth() < 6 ? 0 : 6;
+        from = new Date(now.getFullYear(), semesterStart, 1).toISOString().slice(0, 10);
+        to = new Date(now.getFullYear(), semesterStart + 5, 30).toISOString().slice(0, 10);
+      }
+      filtered = filtered.filter(r => r.date >= from && r.date <= to);
+    }
+
+    setFilteredResults(filtered);
+  }, [examResults, filters]);
+
+  // Find the lowest-performing subject
+  let lowestSubject = '';
+  let lowestAvg = null;
+  if (subjects.length > 0 && examResults.length > 0) {
+    subjects.forEach(subject => {
+      const subjectResults = examResults.filter(r => r.subject === subject);
+      const avgScore = subjectResults.length > 0
+        ? subjectResults.reduce((sum, r) => sum + (r.score || 0), 0) / subjectResults.length
+        : null;
+      if (avgScore !== null && (lowestAvg === null || avgScore < lowestAvg)) {
+        lowestAvg = avgScore;
+        lowestSubject = subject;
+      }
+    });
+  }
+
+  // Find the best-performing subject and check if it's in the top 10%
+  let bestSubject = '';
+  let bestAvg = null;
+  let isTopTenPercent = false;
+  if (subjects.length > 0 && examResults.length > 0) {
+    subjects.forEach(subject => {
+      const subjectResults = examResults.filter(r => r.subject === subject);
+      const avgScore = subjectResults.length > 0
+        ? subjectResults.reduce((sum, r) => sum + (r.score || 0), 0) / subjectResults.length
+        : null;
+      if (avgScore !== null && (bestAvg === null || avgScore > bestAvg)) {
+        bestAvg = avgScore;
+        bestSubject = subject;
+      }
+    });
+    // Check if bestAvg is in top 10% (>= 90)
+    isTopTenPercent = bestAvg !== null && bestAvg >= 90;
+  }
+
+  // Calculate current average and points to goal
+  const currentAvg = examResults.length > 0
+    ? examResults.reduce((sum, r) => sum + (r.score || 0), 0) / examResults.length
+    : 0;
+  const goalAvg = 90;
+  const pointsToGoal = Math.max(0, Math.round(goalAvg - currentAvg));
+
+  useEffect(() => {
+    if (examResults.length === 0) {
+      setShowNoResultsModal(true);
+    } else {
+      setShowNoResultsModal(false);
+    }
+  }, [examResults]);
 
   return (
     <>
-      {/* Get user name from localStorage (like dashboard)
-          Already declared above, no need to redeclare */}
       <RoleBasedHeader
         userRole={userRole}
         userName={userName}
@@ -295,18 +373,15 @@ const ResultsAnalyticsPortal = () => {
         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         notifications={3}
       />
-      {/* Navigation */}
       <AcademicTabNavigation
         userRole={userRole}
         activeTab="results"
         isCollapsed={isSidebarCollapsed}
       />
-      {/* Main Content */}
       <main className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
         isSidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Breadcrumbs */}
           <ContextualBreadcrumbs items={breadcrumbItems} className="mb-6" />
 
           {/* Page Header */}
@@ -319,123 +394,117 @@ const ResultsAnalyticsPortal = () => {
             </div>
             
             <div className="flex items-center space-x-3 mt-4 lg:mt-0">
-              <Button variant="outline" onClick={handleShareWithParent}>
-                <Icon name="Share" size={16} className="mr-2" />
-                Share with Parent
-              </Button>
-              <Button variant="default" onClick={handleExportReport}>
-                <Icon name="Download" size={16} className="mr-2" />
-                Export Report
+              <Button variant="default" onClick={() => window.print()}>
+                <Icon name="Printer" size={16} className="mr-2" />
+                Print Results
               </Button>
             </div>
           </div>
 
-          {/* Performance Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {performanceSummary?.map((item, index) => (
-              <PerformanceSummaryCard
-                key={index}
-                title={item?.title}
-                value={item?.value}
-                subtitle={item?.subtitle}
-                icon={item?.icon}
-                trend={item?.trend}
-                trendValue={item?.trendValue}
-                color={item?.color}
-              />
-            ))}
-          </div>
-
-          {/* Grade Trend Chart */}
-          <div className="mb-8">
-            <GradeTrendChart data={gradeTrendData} />
-          </div>
-
-          {/* Filter Controls */}
-          <FilterControls
-            filters={filters}
-            onFilterChange={handleFilterChange}
-            onClearFilters={handleClearFilters}
-            subjects={subjects}
-            examTypes={examTypes}
-            className="mb-8"
-          />
-
-          {/* Results Table and Achievements */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-            <div className="lg:col-span-2">
-              <ResultsTable 
-                results={examResults}
-                onViewDetails={handleExamDetails}
-              />
+          {/* Term and Class Filters */}
+          <div className="flex flex-wrap gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Term</label>
+              <select
+                value={selectedTerm}
+                onChange={e => setSelectedTerm(e.target.value)}
+                className="border rounded px-3 py-2"
+              >
+                <option value="">Select Term</option>
+                <option value="first">First Term</option>
+                <option value="second">Second Term</option>
+                <option value="third">Third Term</option>
+              </select>
             </div>
             <div>
-              <AchievementBadges achievements={achievements} />
+              <label className="block text-sm font-medium mb-1">Class</label>
+              <select
+                value={selectedClass}
+                onChange={e => setSelectedClass(e.target.value)}
+                className="border rounded px-3 py-2"
+              >
+                <option value="">Select Class</option>
+                {/* Dynamically list classes if available */}
+                {studentData?.allClasses?.map(cls => (
+                  <option key={cls} value={cls}>{cls}</option>
+                ))}
+                {/* Fallback to current class */}
+                {!studentData?.allClasses && (
+                  <option value={studentData?.className}>{studentData?.className}</option>
+                )}
+              </select>
             </div>
           </div>
 
-          {/* Additional Analytics Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Subject Performance */}
-            <div className="bg-card border border-border rounded-lg p-6">
-              <h3 className="font-heading text-lg font-semibold text-foreground mb-4">Subject Performance</h3>
-              <div className="space-y-4">
-                {subjects?.map((subject) => {
-                  const avgScore = Math.floor(Math.random() * 20) + 75; // Mock average
-                  return (
-                    <div key={subject} className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                          <Icon name="BookOpen" size={14} color="white" />
-                        </div>
-                        <span className="font-body text-sm text-foreground">{subject}</span>
-                      </div>
-                      <div className="flex items-center space-x-3">
-                        <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
-                          <div 
-                            className="h-full bg-primary rounded-full transition-all duration-300"
-                            style={{ width: `${avgScore}%` }}
-                          />
-                        </div>
-                        <span className="font-mono text-sm text-foreground w-12 text-right">{avgScore}%</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+          {/* Results Table at the top */}
+          <div className="mb-8 overflow-x-auto print-table">
+            <div className="mb-4">
+              <span className="font-semibold text-primary">
+                Showing results for Term: <span className="underline">{selectedTerm || 'N/A'}</span>
+                {selectedClass && (
+                  <> | Class: <span className="underline">{selectedClass}</span></>
+                )}
+              </span>
             </div>
+            <ResultsTable 
+              results={filteredResults}
+              onViewDetails={handleExamDetails}
+            />
+          </div>
 
-            {/* Study Recommendations */}
-            <div className="bg-card border border-border rounded-lg p-6">
-              <h3 className="font-heading text-lg font-semibold text-foreground mb-4">Study Recommendations</h3>
-              <div className="space-y-4">
-                <div className="flex items-start space-x-3 p-3 bg-warning/10 border border-warning/20 rounded-lg">
-                  <Icon name="AlertTriangle" size={16} className="text-warning mt-0.5" />
-                  <div>
-                    <p className="font-body text-sm font-medium text-foreground">Focus on English</p>
-                    <p className="font-caption text-xs text-muted-foreground">
-                      Your English scores have dropped by 8% this month
-                    </p>
+          {/* Grade Trend and Study Recommendations below the table */}
+          <div className="flex flex-col lg:flex-row gap-8 mb-8">
+            <div className="w-full lg:w-2/3">
+              <GradeTrendChart data={gradeTrendData} />
+            </div>
+            <div className="w-full lg:w-1/3">
+              <div className="bg-card border border-border rounded-lg p-6">
+                <h3 className="font-heading text-lg font-semibold text-foreground mb-4">Study Recommendations</h3>
+                <div className="space-y-4">
+                  <div className="flex items-start space-x-3 p-3 bg-warning/10 border border-warning/20 rounded-lg">
+                    <Icon name="AlertTriangle" size={16} className="text-warning mt-0.5" />
+                    <div>
+                      <p className="font-body text-sm font-medium text-foreground">
+                        {lowestSubject
+                          ? `Focus on ${lowestSubject}`
+                          : 'Keep reviewing all subjects'}
+                      </p>
+                      <p className="font-caption text-xs text-muted-foreground">
+                        {lowestSubject && lowestAvg !== null
+                          ? `Your average score in ${lowestSubject} is ${Math.round(lowestAvg)}%. Consider extra practice or asking for help.`
+                          : 'No subjects with low scores detected.'}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                
-                <div className="flex items-start space-x-3 p-3 bg-success/10 border border-success/20 rounded-lg">
-                  <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
-                  <div>
-                    <p className="font-body text-sm font-medium text-foreground">Excellent in Mathematics</p>
-                    <p className="font-caption text-xs text-muted-foreground">
-                      Keep up the great work! You're in the top 10%
-                    </p>
+                  <div className="flex items-start space-x-3 p-3 bg-success/10 border border-success/20 rounded-lg">
+                    <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+                    <div>
+                      <p className="font-body text-sm font-medium text-foreground">
+                        {bestSubject
+                          ? `Excellent in ${bestSubject}`
+                          : 'No top subject detected'}
+                      </p>
+                      <p className="font-caption text-xs text-muted-foreground">
+                        {isTopTenPercent
+                          ? `Keep up the great work! You're in the top 10% for ${bestSubject}.`
+                          : bestAvg !== null
+                            ? `Your average in ${bestSubject} is ${Math.round(bestAvg)}%.`
+                            : 'No scores available.'}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                
-                <div className="flex items-start space-x-3 p-3 bg-primary/10 border border-primary/20 rounded-lg">
-                  <Icon name="Target" size={16} className="text-primary mt-0.5" />
-                  <div>
-                    <p className="font-body text-sm font-medium text-foreground">Goal: 90% Average</p>
-                    <p className="font-caption text-xs text-muted-foreground">
-                      You need 3 more points to reach your semester goal
-                    </p>
+                  <div className="flex items-start space-x-3 p-3 bg-primary/10 border border-primary/20 rounded-lg">
+                    <Icon name="Target" size={16} className="text-primary mt-0.5" />
+                    <div>
+                      <p className="font-body text-sm font-medium text-foreground">
+                        Goal: {goalAvg}% Average
+                      </p>
+                      <p className="font-caption text-xs text-muted-foreground">
+                        {pointsToGoal > 0
+                          ? `You need ${pointsToGoal} more point${pointsToGoal > 1 ? 's' : ''} to reach your semester goal`
+                          : `Congratulations! You've reached your semester goal.`}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -443,7 +512,6 @@ const ResultsAnalyticsPortal = () => {
           </div>
         </div>
       </main>
-      {/* Exam Breakdown Modal */}
       <ExamBreakdownModal
         exam={selectedExam}
         isOpen={isModalOpen}
@@ -452,6 +520,27 @@ const ResultsAnalyticsPortal = () => {
           setSelectedExam(null);
         }}
       />
+    
+
+      {showNoResultsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+          <div className="bg-white rounded-lg shadow-xl p-8 max-w-sm w-full text-center">
+            <Icon name="Info" size={32} color="#2563eb" className="mb-4" />
+            <h2 className="font-heading text-xl font-bold mb-2 text-primary">Result Not Available</h2>
+            <p className="font-body text-sm text-muted-foreground mb-6">
+              Your result for this term has not been published by your teacher yet. Please check back later.
+            </p>
+            <div className="flex justify-center gap-4">
+              <Button variant="default" onClick={() => setShowNoResultsModal(false)}>
+                OK
+              </Button>
+              <Button variant="outline" onClick={() => setShowNoResultsModal(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

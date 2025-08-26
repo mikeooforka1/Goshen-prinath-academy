@@ -34,11 +34,12 @@ const ExamHeader = ({
         {/* Left Section - School Logo and Exam Info */}
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-green-700 rounded-full flex items-center justify-center">
-              <div className="w-6 h-6 bg-yellow-400 rounded-sm flex items-center justify-center">
-                <Icon name="GraduationCap" size={16} color="var(--color-primary)" />
-              </div>
-            </div>
+            {/* School Logo */}
+            <img
+              src="/assets/images/school_logo-1754996036714.jpg"
+              alt="Goshen Academy Logo"
+              className="w-10 h-10 rounded-full border-2 border-green-700 object-cover"
+            />
             <div className="hidden sm:block">
               <h1 className="font-semibold text-lg text-gray-900">GOSHEN Academy</h1>
               <p className="text-xs text-gray-500">CBT Platform</p>

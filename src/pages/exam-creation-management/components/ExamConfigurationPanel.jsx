@@ -1,17 +1,69 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import Select from '../../../components/ui/Select';
+import ExamPreview from './ExamPreview'; // Import the ExamPreview component
 
-const ExamConfigurationPanel = ({ 
-  examData, 
-  onExamDataChange, 
+const termOptions = [
+  { value: 'first', label: 'First Term' },
+  { value: 'second', label: 'Second Term' },
+  { value: 'third', label: 'Third Term' }
+];
+
+const initialExamData = {
+  title: '',
+  subject: '',
+  class: '',
+  term: '',
+  duration: '',
+  difficulty: '',
+  instructions: '',
+  totalMarks: '',
+  passMarks: '',
+  maxAttempts: 1,
+  questionOrder: 'sequential',
+  showResultsImmediately: false,
+  allowReview: true,
+  startDate: '',
+  endDate: '',
+  preventTabSwitching: true,
+  disableCopyPaste: true,
+  fullscreenMode: false,
+  maxTabSwitchWarnings: 3,
+  questions: []
+};
+
+const ExamConfigurationPanel = ({
+  examData,
+  onExamDataChange,
   onSaveExam,
   onPublishExam,
-  isLoading = false 
+  isLoading = false,
+  questions,
+  setQuestions
 }) => {
   const [activeSection, setActiveSection] = useState('basic');
+  const [customSubjects, setCustomSubjects] = useState([]);
+  const [newSubject, setNewSubject] = useState('');
+  const [teacherClass, setTeacherClass] = useState('');
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const [publishError, setPublishError] = useState('');
+  const [showPreview, setShowPreview] = useState(false);
+  const [selectedExamId, setSelectedExamId] = useState(null);
+  const [submissions, setSubmissions] = useState([]);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+
+  // Fetch teacher data from localStorage (same as DashboardWidgets)
+  useEffect(() => {
+    const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
+    setTeacherClass(teacherData.className || '');
+    // Set default exam class to teacher's class
+    if (teacherData.className && examData?.class !== teacherData.className) {
+      onExamDataChange({ ...examData, class: teacherData.className });
+    }
+    // eslint-disable-next-line
+  }, []);
 
   const subjectOptions = [
     { value: 'mathematics', label: 'Mathematics' },
@@ -21,16 +73,24 @@ const ExamConfigurationPanel = ({
     { value: 'biology', label: 'Biology' },
     { value: 'geography', label: 'Geography' },
     { value: 'history', label: 'History' },
-    { value: 'economics', label: 'Economics' }
+    { value: 'economics', label: 'Economics' },
+    ...customSubjects.map(sub => ({ value: sub.toLowerCase().replace(/\s+/g, '-'), label: sub }))
   ];
 
+  // Add all classes from Primary 1 to SS3
   const classOptions = [
-    { value: 'ss1', label: 'SS1 (Grade 10)' },
-    { value: 'ss2', label: 'SS2 (Grade 11)' },
-    { value: 'ss3', label: 'SS3 (Grade 12)' },
+    { value: 'primary1', label: 'Primary 1' },
+    { value: 'primary2', label: 'Primary 2' },
+    { value: 'primary3', label: 'Primary 3' },
+    { value: 'primary4', label: 'Primary 4' },
+    { value: 'primary5', label: 'Primary 5' },
+    { value: 'primary6', label: 'Primary 6' },
     { value: 'js1', label: 'JS1 (Grade 7)' },
     { value: 'js2', label: 'JS2 (Grade 8)' },
-    { value: 'js3', label: 'JS3 (Grade 9)' }
+    { value: 'js3', label: 'JS3 (Grade 9)' },
+    { value: 'ss1', label: 'SS1 (Grade 10)' },
+    { value: 'ss2', label: 'SS2 (Grade 11)' },
+    { value: 'ss3', label: 'SS3 (Grade 12)' }
   ];
 
   const difficultyOptions = [
@@ -39,54 +99,213 @@ const ExamConfigurationPanel = ({
     { value: 'hard', label: 'Hard' }
   ];
 
+  const normalizeClass = (val) =>
+    val?.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+
+  // Find the correct value for the teacher's class from classOptions
+  const getTeacherClassValue = () => {
+    const found = classOptions.find(
+      opt => opt.label.trim().toLowerCase() === teacherClass.trim().toLowerCase()
+    );
+    return found ? found.value : '';
+  };
+
+  const teacherClassValue = getTeacherClassValue();
+
   const handleInputChange = (field, value) => {
+    if (field === 'class') {
+      if (value !== teacherClassValue) {
+        alert('Select the class you are assigned to.');
+        onExamDataChange({
+          ...examData,
+          class: teacherClassValue
+        });
+        return;
+      }
+    }
     onExamDataChange({
       ...examData,
       [field]: value
     });
   };
 
+  const handleAddSubject = () => {
+    const subject = newSubject.trim();
+    if (subject && !customSubjects.includes(subject)) {
+      setCustomSubjects([...customSubjects, subject]);
+      setNewSubject('');
+    }
+  };
+
   const sections = [
     { id: 'basic', label: 'Basic Info', icon: 'FileText' },
-    { id: 'settings', label: 'Settings', icon: 'Settings' },
     { id: 'schedule', label: 'Schedule', icon: 'Calendar' },
     { id: 'security', label: 'Security', icon: 'Shield' }
   ];
+
+  // Validation function for required fields
+  const validateExam = () => {
+    if (!examData?.title) return 'Exam title is required.';
+    if (!examData?.subject) return 'Subject is required.';
+    if (!examData?.class) return 'Class is required.';
+    if (!examData?.term) return 'Term is required.';
+    if (!examData?.duration) return 'Duration is required.';
+    if (!examData?.startDate) return 'Start date is required.';
+    if (!examData?.endDate) return 'End date must be after start date.';
+    if (new Date(examData?.endDate) <= new Date(examData?.startDate)) return 'End date must be after start date.';
+    return '';
+  };
+
+  // Handle publish button click
+  const handlePublishClick = () => {
+    const error = validateExam();
+    if (error) {
+      setPublishError(error);
+      setTimeout(() => setPublishError(''), 4000);
+      return;
+    }
+    setShowPublishModal(true);
+  };
+
+  // Confirm publish and show preview
+  const handleConfirmPublish = () => {
+    setShowPublishModal(false);
+    setShowPreview(true);
+  };
+
+  // Actually publish after preview
+  const handleFinalPublish = async (questions, startDate, endDate) => {
+    setShowPreview(false);
+    setPublishError('');
+    // Update examData with possibly edited questions and schedule
+    const updatedExamData = {
+      ...examData,
+      questions,
+      startDate: startDate || examData.startDate,
+      endDate: endDate || examData.endDate,
+      status: 'published',
+    };
+    try {
+      const res = await fetch('/api/exams/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedExamData),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        alert('Exam published successfully! Students will see it at the scheduled time.');
+        if (onPublishExam) onPublishExam();
+      } else {
+        setPublishError(result.error || 'Failed to publish exam.');
+      }
+    } catch (err) {
+      setPublishError('Network error. Please try again.');
+    }
+  };
+
+  // Handler for editing schedule from preview
+  const handleEditSchedule = ({ startDate, endDate }) => {
+    onExamDataChange({
+      ...examData,
+      startDate,
+      endDate,
+    });
+    setShowPreview(false);
+    setActiveSection('schedule');
+  };
+
+  // Save draft handler
+  const handleSaveDraft = async () => {
+    setPublishError('');
+    const draftExamData = {
+      ...examData,
+      status: 'draft',
+    };
+    try {
+      const res = await fetch('/api/exams/save-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draftExamData),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        alert('Draft saved! You can continue later.');
+        if (onSaveExam) onSaveExam();
+      } else {
+        setPublishError(result.error || 'Failed to save draft.');
+      }
+    } catch (err) {
+      setPublishError('Network error. Please try again.');
+    }
+  };
+
+  // Publish handler (called only from modal)
+  const handlePublishExam = () => {
+    // Validation before publish
+    const error = validateExam();
+    if (error) {
+      setPublishError(error);
+      setTimeout(() => setPublishError(''), 4000);
+      return;
+    }
+    // Only call parent's publish handler
+    if (onPublishExam) {
+      onPublishExam();
+    }
+    setShowPublishModal(false);
+  };
+
+  // Fetch submissions for the selected exam
+  const fetchSubmissions = async (examId) => {
+    setLoadingSubmissions(true);
+    const res = await fetch(`/api/exams/submissions?examId=${examId}`);
+    const data = await res.json();
+    setSubmissions(Array.isArray(data) ? data : []);
+    setLoadingSubmissions(false);
+  };
 
   return (
     <div className="bg-card border border-border rounded-lg h-full flex flex-col">
       {/* Header */}
       <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <h2 className="font-heading font-semibold text-lg text-foreground">
             Exam Configuration
           </h2>
-          <div className="flex space-x-2">
+          <div className="flex space-x-2 w-full sm:w-auto">
             <Button
               variant="outline"
               size="sm"
-              onClick={onSaveExam}
+              onClick={handleSaveDraft}
               loading={isLoading}
               iconName="Save"
               iconPosition="left"
+              className="w-full sm:w-auto"
             >
               Save Draft
             </Button>
             <Button
               variant="default"
               size="sm"
-              onClick={onPublishExam}
+              onClick={handlePublishClick}
               loading={isLoading}
               iconName="Send"
               iconPosition="left"
+              className="w-full sm:w-auto"
             >
               Publish
             </Button>
           </div>
         </div>
+        {publishError && (
+          <div className="mt-2 text-sm text-destructive flex items-center">
+            <Icon name="AlertTriangle" size={16} className="mr-2" />
+            {publishError}
+          </div>
+        )}
       </div>
       {/* Section Tabs */}
-      <div className="flex border-b border-border">
+      <div className="flex flex-wrap border-b border-border">
         {sections?.map((section) => (
           <button
             key={section?.id}
@@ -95,14 +314,16 @@ const ExamConfigurationPanel = ({
               activeSection === section?.id
                 ? 'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
             }`}
+            style={{ minWidth: 120 }}
           >
             <Icon name={section?.icon} size={16} className="mr-2" />
             <span className="hidden sm:inline">{section?.label}</span>
+            <span className="sm:hidden">{section?.label[0]}</span>
           </button>
         ))}
       </div>
       {/* Content */}
-      <div className="flex-1 p-4 overflow-y-auto">
+      <div className="flex-1 p-2 sm:p-4 overflow-y-auto">
         {activeSection === 'basic' && (
           <div className="space-y-4">
             <Input
@@ -110,26 +331,57 @@ const ExamConfigurationPanel = ({
               type="text"
               placeholder="Enter exam title"
               value={examData?.title || ''}
-              onChange={(e) => handleInputChange('title', e?.target?.value)}
+              onChange={(e) => onExamDataChange({ ...examData, title: e?.target?.value })}
               required
             />
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+              <div>
+                <Select
+                  label="Subject"
+                  options={subjectOptions}
+                  value={examData?.subject || ''}
+                  onChange={(value) => onExamDataChange({ ...examData, subject: value })}
+                  placeholder="Select subject"
+                  required
+                />
+                <div className="flex flex-col sm:flex-row mt-2 gap-2">
+                  <Input
+                    type="text"
+                    placeholder="Add more subject"
+                    value={newSubject}
+                    onChange={e => setNewSubject(e.target.value)}
+                    className="w-full sm:w-2/3"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddSubject}
+                    disabled={!newSubject.trim()}
+                    className="w-full sm:w-auto"
+                  >
+                    <Icon name="Plus" size={14} className="mr-1" />
+                    Add Subject
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-body font-medium text-foreground mb-2">
+                  Class
+                </label>
+                <div className="px-3 py-2 border border-border rounded-md bg-muted text-foreground font-semibold">
+                  {teacherClass || 'No class assigned'}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Select
-                label="Subject"
-                options={subjectOptions}
-                value={examData?.subject || ''}
-                onChange={(value) => handleInputChange('subject', value)}
-                placeholder="Select subject"
-                required
-              />
-
-              <Select
-                label="Class"
-                options={classOptions}
-                value={examData?.class || ''}
-                onChange={(value) => handleInputChange('class', value)}
-                placeholder="Select class"
+                label="Select Term"
+                options={termOptions}
+                value={examData?.term || ''}
+                onChange={(value) => onExamDataChange({ ...examData, term: value })}
+                placeholder="Choose term"
                 required
               />
             </div>
@@ -140,7 +392,7 @@ const ExamConfigurationPanel = ({
                 type="number"
                 placeholder="90"
                 value={examData?.duration || ''}
-                onChange={(e) => handleInputChange('duration', e?.target?.value)}
+                onChange={(e) => handleInputChange('duration', Number(e?.target?.value))}
                 min="1"
                 max="300"
                 required
@@ -165,88 +417,6 @@ const ExamConfigurationPanel = ({
                 value={examData?.instructions || ''}
                 onChange={(e) => handleInputChange('instructions', e?.target?.value)}
               />
-            </div>
-          </div>
-        )}
-
-        {activeSection === 'settings' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Total Marks"
-                type="number"
-                placeholder="100"
-                value={examData?.totalMarks || ''}
-                onChange={(e) => handleInputChange('totalMarks', e?.target?.value)}
-                min="1"
-                required
-              />
-
-              <Input
-                label="Pass Marks"
-                type="number"
-                placeholder="40"
-                value={examData?.passMarks || ''}
-                onChange={(e) => handleInputChange('passMarks', e?.target?.value)}
-                min="1"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Max Attempts"
-                type="number"
-                placeholder="1"
-                value={examData?.maxAttempts || ''}
-                onChange={(e) => handleInputChange('maxAttempts', e?.target?.value)}
-                min="1"
-                max="5"
-              />
-
-              <Select
-                label="Question Order"
-                options={[
-                  { value: 'sequential', label: 'Sequential' },
-                  { value: 'random', label: 'Random' }
-                ]}
-                value={examData?.questionOrder || 'sequential'}
-                onChange={(value) => handleInputChange('questionOrder', value)}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 border border-border rounded-lg">
-                <div>
-                  <p className="font-body font-medium text-foreground">Show Results Immediately</p>
-                  <p className="text-sm text-muted-foreground">Students can see results after submission</p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    checked={examData?.showResultsImmediately || false}
-                    onChange={(e) => handleInputChange('showResultsImmediately', e?.target?.checked)}
-                  />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between p-3 border border-border rounded-lg">
-                <div>
-                  <p className="font-body font-medium text-foreground">Allow Review</p>
-                  <p className="text-sm text-muted-foreground">Students can review answers before submission</p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    checked={examData?.allowReview || false}
-                    onChange={(e) => handleInputChange('allowReview', e?.target?.checked)}
-                  />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-ring rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
-              </div>
             </div>
           </div>
         )}
@@ -288,7 +458,7 @@ const ExamConfigurationPanel = ({
         {activeSection === 'security' && (
           <div className="space-y-4">
             <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 border border-border rounded-lg">
+              <div className="flex flex-col sm:flex-row items-center justify-between p-3 border border-border rounded-lg gap-2">
                 <div>
                   <p className="font-body font-medium text-foreground">Prevent Tab Switching</p>
                   <p className="text-sm text-muted-foreground">Warn students when they switch tabs</p>
@@ -304,7 +474,7 @@ const ExamConfigurationPanel = ({
                 </label>
               </div>
 
-              <div className="flex items-center justify-between p-3 border border-border rounded-lg">
+              <div className="flex flex-col sm:flex-row items-center justify-between p-3 border border-border rounded-lg gap-2">
                 <div>
                   <p className="font-body font-medium text-foreground">Disable Copy/Paste</p>
                   <p className="text-sm text-muted-foreground">Prevent copying exam content</p>
@@ -320,7 +490,7 @@ const ExamConfigurationPanel = ({
                 </label>
               </div>
 
-              <div className="flex items-center justify-between p-3 border border-border rounded-lg">
+              <div className="flex flex-col sm:flex-row items-center justify-between p-3 border border-border rounded-lg gap-2">
                 <div>
                   <p className="font-body font-medium text-foreground">Fullscreen Mode</p>
                   <p className="text-sm text-muted-foreground">Force fullscreen during exam</p>
@@ -350,6 +520,61 @@ const ExamConfigurationPanel = ({
           </div>
         )}
       </div>
+
+      {/* Publish Confirmation Modal */}
+      {showPublishModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6">
+            <div className="text-center mb-6">
+              <Icon name="Send" size={32} className="text-primary mx-auto mb-2" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Are you sure you want to publish now?
+              </h3>
+              <p className="text-gray-600">
+                Please confirm your data before publishing.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setShowPublishModal(false)}
+                iconName="ArrowLeft"
+                iconPosition="left"
+                className="w-full"
+              >
+                Back to Page
+              </Button>
+              <Button
+                variant="default"
+                size="md"
+                onClick={handlePublishExam}
+                iconName="Send"
+                iconPosition="left"
+                className="w-full"
+              >
+                Publish
+              </Button>
+            </div>
+            {publishError && (
+              <div className="mt-2 text-sm text-destructive flex items-center justify-center">
+                <Icon name="AlertTriangle" size={16} className="mr-2" />
+                {publishError}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Exam Preview Modal */}
+      {showPreview && (
+        <ExamPreview
+          examData={examData}
+          questions={examData.questions || []}
+          onClose={() => setShowPreview(false)}
+          onEditSchedule={handleEditSchedule}
+        />
+      )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { TbFidgetSpinner } from "react-icons/tb"; // already imported
 import { useNavigate } from 'react-router-dom';
 import ExamHeader from './components/ExamHeader';
 import QuestionDisplay from './components/QuestionDisplay';
@@ -6,102 +7,72 @@ import QuestionNavigation from './components/QuestionNavigation';
 import ExamControls from './components/ExamControls';
 import BrowserLockdown from './components/BrowserLockdown';
 
+
+
 const ComputerBasedTestingPlatform = () => {
   const navigate = useNavigate();
-  
-  // Mock exam data
-  const mockExam = {
-    id: 'exam_001',
-    title: 'Mathematics Final Examination',
-    subject: 'Advanced Mathematics',
-    duration: 7200, // 2 hours in seconds
-    totalQuestions: 25,
-    instructions: `Read all questions carefully before answering.\nYou can navigate between questions using the question grid.\nFlag questions you want to review later.\nEnsure all answers are submitted before time expires.`,
-    questions: [
-      {
-        id: 'q1',
-        number: 1,
-        type: 'multiple_choice',
-        text: 'What is the derivative of f(x) = 3x² + 2x - 5?',
-        points: 2,
-        options: [
-          { id: 'a', text: '6x + 2' },
-          { id: 'b', text: '6x - 2' },
-          { id: 'c', text: '3x + 2' },
-          { id: 'd', text: '6x² + 2x' }
-        ],
-        correctAnswer: 'a'
-      },
-      {
-        id: 'q2',
-        number: 2,
-        type: 'true_false',
-        text: 'The integral of sin(x) is -cos(x) + C.',
-        points: 1,
-        correctAnswer: 'true'
-      },
-      {
-        id: 'q3',
-        number: 3,
-        type: 'multiple_choice',
-        text: 'Which of the following is the correct formula for the area of a circle?',
-        points: 2,
-        image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400',
-        options: [
-          { id: 'a', text: 'πr²' },
-          { id: 'b', text: '2πr' },
-          { id: 'c', text: 'πd' },
-          { id: 'd', text: 'r²' }
-        ],
-        correctAnswer: 'a'
-      },
-      {
-        id: 'q4',
-        number: 4,
-        type: 'short_answer',
-        text: 'Explain the concept of limits in calculus and provide an example.',
-        points: 5,
-        instructions: 'Write your answer in 100-150 words.'
-      },
-      {
-        id: 'q5',
-        number: 5,
-        type: 'multiple_choice',
-        text: 'What is the value of log₁₀(100)?',
-        points: 2,
-        options: [
-          { id: 'a', text: '1' },
-          { id: 'b', text: '2' },
-          { id: 'c', text: '10' },
-          { id: 'd', text: '100' }
-        ],
-        correctAnswer: 'b'
-      }
-    ]
-  };
 
-  const mockStudent = {
-    id: 'student_001',
-    name: 'Amara Okafor',
-    email: 'amara.okafor@goshenschool.edu',
-    class: 'Grade 12A',
-    rollNumber: 'GS2024001'
-  };
-
-  // State management
+  const [exams, setExams] = useState([]); // All exams (not used directly now)
+  const [student, setStudent] = useState(null);
+  const [selectedExam, setSelectedExam] = useState(null);
+  const [examStarted, setExamStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [answers, setAnswers] = useState({});
   const [flaggedQuestions, setFlaggedQuestions] = useState([]);
-  const [timeRemaining, setTimeRemaining] = useState(mockExam?.duration);
+  const [timeRemaining, setTimeRemaining] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [examStarted, setExamStarted] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [violations, setViolations] = useState([]);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [takenExamIds, setTakenExamIds] = useState([]);
+  const [activeTab, setActiveTab] = useState('pending'); // 'pending', 'taken', 'missed'
+
+  // New state for categorized exams
+  const [pendingExams, setPendingExams] = useState([]);
+  const [takenExams, setTakenExams] = useState([]);
+  const [missedExams, setMissedExams] = useState([]);
+  const [currentTerm, setCurrentTerm] = useState('');
+  const [isLoadingExams, setIsLoadingExams] = useState(false); // <-- Spinner state
+
+  useEffect(() => {
+    const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
+    setStudent(studentData);
+    setCurrentTerm(studentData.term || ''); // <-- detect current term
+
+    const studentClass = studentData.className || studentData.class;
+    const studentTerm = studentData.term;
+
+    async function fetchCategorizedExams() {
+      setIsLoadingExams(true); // <-- Start spinner
+      try {
+        const res = await fetch(
+          `/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`
+        );
+        if (!res.ok) throw new Error('Failed to fetch categorized exams');
+        const data = await res.json();
+        setPendingExams(Array.isArray(data.pending) ? data.pending : []);
+        setTakenExams(Array.isArray(data.taken) ? data.taken : []);
+        setMissedExams(Array.isArray(data.missed) ? data.missed : []);
+        setTakenExamIds(Array.isArray(data.taken) ? data.taken.map(exam => exam._id) : []);
+        setErrorMsg('');
+      } catch (err) {
+        setPendingExams([]);
+        setTakenExams([]);
+        setMissedExams([]);
+        setErrorMsg('Unable to load exams. Please check your connection or contact your teacher.');
+      }
+      setIsLoadingExams(false); // <-- End spinner
+    }
+
+    if (studentClass && studentData._id) {
+      fetchCategorizedExams();
+    }
+  }, []);
 
   // Timer effect
   useEffect(() => {
     if (!examStarted || timeRemaining <= 0) return;
-
     const timer = setInterval(() => {
       setTimeRemaining(prev => {
         if (prev <= 1) {
@@ -111,38 +82,58 @@ const ComputerBasedTestingPlatform = () => {
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
   }, [examStarted, timeRemaining]);
 
   // Auto-save effect
   useEffect(() => {
     if (examStarted) {
-      // Simulate auto-save every 30 seconds
       const autoSave = setInterval(() => {
-        console.log('Auto-saving answers...', answers);
+        // Save answers to backend or localStorage
       }, 30000);
-
       return () => clearInterval(autoSave);
     }
   }, [answers, examStarted]);
 
-  // Fullscreen management
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
     };
-
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  // Start exam
-  const handleStartExam = () => {
+  // Friendly error handler
+  const showFriendlyError = (msg) => {
+    setErrorMsg(msg || "Something went wrong. Please try again or contact your teacher.");
+    setTimeout(() => setErrorMsg(''), 7000);
+  };
+
+  // Start exam robustly
+  const handleStartExam = (exam) => {
+    // Ensure exam is published before starting
+    if (exam.status !== 'published') {
+      showFriendlyError('This exam is not available. Please contact your teacher.');
+      return;
+    }
+    if (!exam?.questions || exam.questions.length === 0) {
+      showFriendlyError('This exam has no questions. Please contact your teacher.');
+      return;
+    }
+    // Check if exam already taken
+    if (takenExamIds.includes(exam._id)) {
+      showFriendlyError('You have already taken this exam. Retaking is not allowed.');
+      return;
+    }
+    setSelectedExam(exam);
     setExamStarted(true);
-    // Request fullscreen
+    setTimeRemaining(Number(exam?.duration) || 0);
+    setCurrentQuestion(1);
+    setAnswers({});
+    setFlaggedQuestions([]);
+    setErrorMsg('');
     if (document.documentElement?.requestFullscreen) {
-      document.documentElement?.requestFullscreen()?.catch(console.error);
+      document.documentElement?.requestFullscreen()?.catch(() => {});
     }
   };
 
@@ -158,10 +149,10 @@ const ComputerBasedTestingPlatform = () => {
   }, [currentQuestion]);
 
   const handleNext = useCallback(() => {
-    if (currentQuestion < mockExam?.totalQuestions) {
+    if (currentQuestion < selectedExam?.questions?.length) {
       setCurrentQuestion(prev => prev + 1);
     }
-  }, [currentQuestion, mockExam?.totalQuestions]);
+  }, [currentQuestion, selectedExam]);
 
   // Answer handling
   const handleAnswerSelect = useCallback((answer) => {
@@ -181,137 +172,347 @@ const ComputerBasedTestingPlatform = () => {
     });
   }, [currentQuestion]);
 
-  // Exam submission
-  const handleSubmitExam = useCallback(() => {
+  // Exam submission handler (finalizes submission)
+  const handleSubmitExam = useCallback(async () => {
+    // Defensive checks for all required fields
+    const examId = typeof selectedExam?._id === 'string' ? selectedExam._id : '';
+    const studentId = typeof student?._id === 'string' ? student._id : '';
+    const answersObj = typeof answers === 'object' && answers !== null ? answers : {};
+    const flaggedArr = Array.isArray(flaggedQuestions) ? flaggedQuestions : [];
+    const violationsArr = Array.isArray(violations) ? violations : [];
+    const timeSpentNum = typeof selectedExam?.duration === 'number' && typeof timeRemaining === 'number'
+      ? selectedExam.duration - timeRemaining
+      : 0;
+    const submittedAtStr = new Date().toISOString();
+    const photoStr = typeof selectedExam?.photo === 'string' ? selectedExam.photo : '';
+
     const examResults = {
-      examId: mockExam?.id,
-      studentId: mockStudent?.id,
-      answers,
-      flaggedQuestions,
-      timeSpent: mockExam?.duration - timeRemaining,
-      violations,
-      submittedAt: new Date()?.toISOString()
+      examId,
+      studentId,
+      answers: answersObj,
+      questions: selectedExam?.questions || [], // <-- send published questions
+      flaggedQuestions: flaggedArr,
+      timeSpent: timeSpentNum,
+      violations: violationsArr,
+      submittedAt: submittedAtStr,
+      photo: photoStr,
+      term: student?.term || '', // <-- send current term
     };
 
-    console.log('Exam submitted:', examResults);
-    
-    // Exit fullscreen
-    if (document.fullscreenElement) {
-      document.exitFullscreen()?.catch(console.error);
-    }
+    console.log('Submitting exam payload:', examResults);
 
-    // Navigate to results
-    navigate('/results-analytics-portal', { 
-      state: { examResults, examData: mockExam } 
-    });
-  }, [answers, flaggedQuestions, timeRemaining, violations, navigate, mockExam, mockStudent]);
+    // Validate required fields before sending
+    if (!examId || !studentId) {
+      showFriendlyError('Exam ID or Student ID is missing. Please contact support.');
+      return;
+    }
+    try {
+      await fetch('/api/exams/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(examResults)
+      });
+
+      // Refetch taken exams after submission
+      async function fetchTakenExams() {
+        try {
+          const res = await fetch(`/api/exams/student-submissions?studentId=${student._id}`);
+          if (!res.ok) throw new Error('Failed to fetch taken exams');
+          const data = await res.json();
+          setTakenExamIds(Array.isArray(data) ? data.map(sub => sub.examId) : []);
+        } catch {
+          setTakenExamIds([]);
+        }
+      }
+      await fetchTakenExams();
+
+      // Exit fullscreen if active
+      if (document.fullscreenElement) {
+        document.exitFullscreen()?.catch(() => {});
+      }
+      // Redirect to student dashboard
+      navigate('/student-dashboard');
+    } catch (err) {
+      showFriendlyError('Submission failed. Please try again.');
+    }
+  }, [answers, flaggedQuestions, timeRemaining, violations, navigate, selectedExam, student]);
 
   const handleAutoSubmit = useCallback(() => {
-    console.log('Time expired - auto-submitting exam');
     handleSubmitExam();
   }, [handleSubmitExam]);
 
-  // Exit handling
   const handleExitExam = useCallback(() => {
     setShowExitConfirm(true);
   }, []);
 
   const confirmExit = useCallback(() => {
     if (document.fullscreenElement) {
-      document.exitFullscreen()?.catch(console.error);
+      document.exitFullscreen()?.catch(() => {});
     }
     navigate('/student-dashboard');
   }, [navigate]);
 
-  // Fullscreen toggle
   const handleToggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
-      document.exitFullscreen()?.catch(console.error);
+      document.exitFullscreen()?.catch(() => {});
     } else {
-      document.documentElement?.requestFullscreen()?.catch(console.error);
+      document.documentElement?.requestFullscreen()?.catch(() => {});
     }
   }, []);
 
-  // Violation handling
   const handleViolation = useCallback((violation) => {
     setViolations(prev => [...prev, violation]);
   }, []);
 
   // Get current question data
   const getCurrentQuestion = () => {
-    return mockExam?.questions?.find(q => q?.number === currentQuestion);
+    return selectedExam?.questions?.[currentQuestion - 1];
   };
 
   const getAnsweredQuestions = () => {
     return Object.keys(answers)?.map(Number);
   };
 
-  // Time warning calculations
-  const isWarningTime = timeRemaining <= 600 && timeRemaining > 300; // Last 10-5 minutes
-  const isCriticalTime = timeRemaining <= 300; // Last 5 minutes
+  const isWarningTime = timeRemaining <= 600 && timeRemaining > 300;
+  const isCriticalTime = timeRemaining <= 300;
 
-  // Pre-exam screen
+  // Utility to format class value
+  const formatClassName = (classValue) => {
+    switch (classValue?.toLowerCase()) {
+      case 'primary1': return 'Primary 1';
+      case 'primary2': return 'Primary 2';
+      case 'primary3': return 'Primary 3';
+      case 'primary4': return 'Primary 4';
+      case 'primary5': return 'Primary 5';
+      case 'primary6': return 'Primary 6';
+      case 'js1': return 'JS1 (Grade 7)';
+      case 'js2': return 'JS2 (Grade 8)';
+      case 'js3': return 'JS3 (Grade 9)';
+      case 'ss1': return 'SS1 (Grade 10)';
+      case 'ss2': return 'SS2 (Grade 11)';
+      case 'ss3': return 'SS3 (Grade 12)';
+      default: return classValue || <span className="text-gray-400">Loading...</span>;
+    }
+  };
+
+  // Utility to format duration in minutes to "HH:mm:ss"
+  const formatDuration = (duration) => {
+    // duration is in minutes, may be float
+    const totalSeconds = Math.round(Number(duration) * 60);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return [
+      hours.toString().padStart(2, '0'),
+      minutes.toString().padStart(2, '0'),
+      seconds.toString().padStart(2, '0')
+    ].join(':');
+  };
+
+  // Filter exams by current term
+  const filteredPendingExams = pendingExams.filter(exam => exam.term === currentTerm);
+  const filteredTakenExams = takenExams.filter(exam => exam.term === currentTerm);
+  const filteredMissedExams = missedExams.filter(exam => exam.term === currentTerm);
+
+  // Pre-exam screen: List all scheduled exams with tabs
   if (!examStarted) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full p-8">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-green-700 rounded-full flex items-center justify-center mx-auto mb-4">
-              <div className="w-10 h-10 bg-yellow-400 rounded-sm flex items-center justify-center">
-                <span className="text-green-700 font-bold text-lg">G</span>
-              </div>
-            </div>
+       
+          {/* School Logo */}
+          <div className="flex flex-col items-center mb-8">
+            <img src="/assets/images/school_logo-1754996036714.jpg" alt="Goshen Academy Logo" className="w-24 h-24 mb-2 rounded-full border-4 border-green-700" />
             <h1 className="text-2xl font-bold text-gray-900 mb-2">GOSHEN Academy</h1>
             <p className="text-gray-600">Computer-Based Testing Platform</p>
           </div>
-
-          {/* Exam Info */}
-          <div className="bg-gray-50 rounded-lg p-6 mb-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">{mockExam?.title}</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-              <div>
-                <span className="text-gray-600">Subject:</span>
-                <span className="font-medium text-gray-900 ml-2">{mockExam?.subject}</span>
-              </div>
-              <div>
-                <span className="text-gray-600">Duration:</span>
-                <span className="font-medium text-gray-900 ml-2">{mockExam?.duration / 60} minutes</span>
-              </div>
-              <div>
-                <span className="text-gray-600">Questions:</span>
-                <span className="font-medium text-gray-900 ml-2">{mockExam?.totalQuestions}</span>
-              </div>
-            </div>
-          </div>
-
           {/* Student Info */}
           <div className="bg-blue-50 rounded-lg p-4 mb-6">
             <h3 className="font-medium text-gray-900 mb-2">Student Information</h3>
             <div className="text-sm text-gray-700">
-              <p><strong>Name:</strong> {mockStudent?.name}</p>
-              <p><strong>Class:</strong> {mockStudent?.class}</p>
-              <p><strong>Roll Number:</strong> {mockStudent?.rollNumber}</p>
+              <p><strong>Name:</strong> {student?.name || <span className="text-gray-400">Loading...</span>}</p>
+              <p>
+                <strong>Class:</strong> {formatClassName(student?.className || student?.class)}
+              </p>
             </div>
           </div>
-
-          {/* Instructions */}
+          {/* Error Message */}
+          {errorMsg && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm flex items-center">
+              <span className="mr-2">⚠️</span>
+              {errorMsg}
+            </div>
+          )}
+          {/* Tabs for exam status */}
+          <div className="mb-6 flex space-x-2">
+            <button
+              className={`px-4 py-2 rounded-t-lg font-medium border-b-2 ${
+                activeTab === 'pending'
+                  ? 'border-green-600 text-green-700 bg-green-50'
+                  : 'border-transparent text-gray-600 bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('pending')}
+            >
+              Pending Exams
+            </button>
+            <button
+              className={`px-4 py-2 rounded-t-lg font-medium border-b-2 ${
+                activeTab === 'taken'
+                  ? 'border-blue-600 text-blue-700 bg-blue-50'
+                  : 'border-transparent text-gray-600 bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('taken')}
+            >
+              Already Taken
+            </button>
+            <button
+              className={`px-4 py-2 rounded-t-lg font-medium border-b-2 ${
+                activeTab === 'missed'
+                  ? 'border-red-600 text-red-700 bg-red-50'
+                  : 'border-transparent text-gray-600 bg-gray-100'
+              }`}
+              onClick={() => setActiveTab('missed')}
+            >
+              Missed Exams
+            </button>
+          </div>
+          {/* List of Exams by Tab */}
           <div className="mb-8">
-            <h3 className="font-medium text-gray-900 mb-3">Exam Instructions</h3>
-            <div className="text-sm text-gray-700 space-y-2">
-              {mockExam?.instructions?.split('\n')?.map((instruction, index) => (
-                <p key={index}>• {instruction}</p>
-              ))}
-            </div>
+            <h3 className="font-medium text-gray-900 mb-3">
+              {activeTab === 'pending' && 'Pending Exams'}
+              {activeTab === 'taken' && 'Already Taken Exams'}
+              {activeTab === 'missed' && 'Missed Exams'}
+            </h3>
+            {isLoadingExams ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <TbFidgetSpinner className="animate-spin text-5xl text-primary mb-2" />
+                <span className="text-primary font-medium">Loading exams...</span>
+              </div>
+            ) : (
+              <>
+                {activeTab === 'pending' && (
+                  filteredPendingExams.length === 0 ? (
+                    <div className="text-gray-600">No pending exams available for this term.</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredPendingExams.map((exam, idx) => {
+                        const startDate = new Date(exam.startDate);
+                        const endDate = new Date(exam.endDate);
+                        const canStart = new Date() >= startDate && new Date() <= endDate;
+                        return (
+                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <h4 className="font-semibold text-lg">{exam.title}</h4>
+                                <div className="text-sm text-gray-700">
+                                  <span>Subject: {exam.subject}</span>
+                                  <span className="ml-4">Term: {exam.term}</span>
+                                  <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                                </div>
+                                <div className="text-xs text-muted-foreground mt-1">
+                                  <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                                </div>
+                              </div>
+                              <button
+                                className={`ml-4 px-4 py-2 rounded-lg font-medium transition-colors ${
+                                  canStart
+                                    ? 'bg-green-600 text-white hover:bg-green-700'
+                                    : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                                }`}
+                                disabled={!canStart}
+                                onClick={() => canStart && handleStartExam(exam)}
+                              >
+                                Start Now
+                              </button>
+                            </div>
+                            {new Date() < startDate && (
+                              <div className="mt-2 text-xs text-orange-600">
+                                Exam will be available on {startDate.toLocaleString()}
+                              </div>
+                            )}
+                            {new Date() > endDate && (
+                              <div className="mt-2 text-xs text-red-600">
+                                Exam period has ended.
+                              </div>
+                            )}
+                            {exam?.questions?.length === 0 && (
+                              <div className="mt-2 text-xs text-red-600">
+                                This exam has no questions. Please contact your teacher.
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
+                {activeTab === 'taken' && (
+                  filteredTakenExams.length === 0 ? (
+                    <div className="text-gray-600">No exams have been taken yet for this term.</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredTakenExams.map((exam, idx) => {
+                        const startDate = new Date(exam.startDate);
+                        const endDate = new Date(exam.endDate);
+                        return (
+                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-blue-50">
+                            <div>
+                              <h4 className="font-semibold text-lg">{exam.title}</h4>
+                              <div className="text-sm text-gray-700">
+                                <span>Subject: {exam.subject}</span>
+                                <span className="ml-4">Term: {exam.term}</span>
+                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                              </div>
+                              <div className="mt-2 text-xs text-blue-600">
+                                You have already taken this exam.
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
+                {activeTab === 'missed' && (
+                  filteredMissedExams.length === 0 ? (
+                    <div className="text-gray-600">No missed exams for this term.</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredMissedExams.map((exam, idx) => {
+                        const startDate = new Date(exam.startDate);
+                        const endDate = new Date(exam.endDate);
+                        return (
+                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-red-50">
+                            <div>
+                              <h4 className="font-semibold text-lg">{exam.title}</h4>
+                              <div className="text-sm text-gray-700">
+                                <span>Subject: {exam.subject}</span>
+                                <span className="ml-4">Term: {exam.term}</span>
+                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                              </div>
+                              <div className="mt-2 text-xs text-red-600">
+                                You missed this exam.
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
+              </>
+            )}
           </div>
-
-          {/* Start Button */}
-          <button
-            onClick={handleStartExam}
-            className="w-full bg-green-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-700 transition-colors"
-          >
-            Start Exam
-          </button>
+          {/* Current Term Display */}
+          <div className="mb-4 text-lg font-semibold text-green-700">
+            Current Term: {currentTerm || 'Not set'}
+          </div>
         </div>
       </div>
     );
@@ -326,10 +527,10 @@ const ComputerBasedTestingPlatform = () => {
       />
       {/* Exam Header */}
       <ExamHeader
-        examTitle={mockExam?.title}
-        subject={mockExam?.subject}
+        examTitle={selectedExam?.title}
+        subject={selectedExam?.subject}
         timeRemaining={timeRemaining}
-        studentName={mockStudent?.name}
+        studentName={student?.name}
         onExitExam={handleExitExam}
         isWarningTime={isWarningTime}
         isCriticalTime={isCriticalTime}
@@ -348,11 +549,10 @@ const ComputerBasedTestingPlatform = () => {
                 isFlagged={flaggedQuestions?.includes(currentQuestion)}
               />
             </div>
-
             {/* Question Navigation */}
             <div className="lg:col-span-1">
               <QuestionNavigation
-                questions={mockExam?.questions}
+                questions={selectedExam?.questions}
                 currentQuestion={currentQuestion}
                 answeredQuestions={getAnsweredQuestions()}
                 flaggedQuestions={flaggedQuestions}
@@ -365,12 +565,12 @@ const ComputerBasedTestingPlatform = () => {
       {/* Exam Controls */}
       <ExamControls
         currentQuestion={currentQuestion}
-        totalQuestions={mockExam?.totalQuestions}
+        totalQuestions={selectedExam?.questions?.length}
         onPrevious={handlePrevious}
         onNext={handleNext}
-        onSubmitExam={handleSubmitExam}
+        onSubmitExam={() => setShowSubmitConfirm(true)} // <-- open modal
         hasAnswered={!!answers?.[currentQuestion]}
-        canGoNext={currentQuestion < mockExam?.totalQuestions}
+        canGoNext={currentQuestion < selectedExam?.questions?.length}
         canGoPrevious={currentQuestion > 1}
       />
       {/* Exit Confirmation Modal */}
@@ -398,6 +598,39 @@ const ComputerBasedTestingPlatform = () => {
                 className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
               >
                 Exit Exam
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Submit Confirmation Modal */}
+      {showSubmitConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span className="text-yellow-600 text-2xl">📝</span>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Submit Exam?</h3>
+              <p className="text-gray-600">
+                Are you sure you want to submit? You will not be able to change your answers after submission.
+              </p>
+            </div>
+            <div className="flex space-x-3">
+              <button
+                onClick={() => setShowSubmitConfirm(false)}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              >
+                No, Go Back
+              </button>
+              <button
+                onClick={() => {
+                  setShowSubmitConfirm(false);
+                  handleSubmitExam(); // <-- Only this final modal triggers submission
+                }}
+                className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+              >
+                Yes, Submit
               </button>
             </div>
           </div>

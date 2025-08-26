@@ -1,6 +1,6 @@
 import React from 'react';
-import Image from '../components/AppImage'; // Adjust if your Image component is elsewhere
-import Icon from '../components/AppIcon';   // Adjust if your Icon component is elsewhere
+import Image from '../components/AppImage';
+import Icon from '../components/AppIcon';
 import { motion } from 'framer-motion';
 
 const classes = [
@@ -25,22 +25,22 @@ const classes = [
 const Admissions = () => {
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-2 sm:px-4 py-8 sm:py-12"> {/* <-- Responsive padding */}
         <motion.div
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="max-w-3xl mx-auto text-center mb-10"
+          className="max-w-3xl mx-auto text-center mb-8 sm:mb-10"
         >
-          <h1 className="text-4xl font-heading font-bold text-primary mb-4">
+          <h1 className="text-3xl sm:text-4xl font-heading font-bold text-primary mb-4">
             Admission is Ongoing
           </h1>
-          <p className="text-lg text-muted-foreground mb-6">
+          <p className="text-base sm:text-lg text-muted-foreground mb-6">
             GOSHEN PRINATH ACADEMY welcomes students from Creche to SS3. Our classes are designed to nurture, inspire, and prepare students for lifelong success.
           </p>
           <div className="w-full max-w-lg mx-auto rounded-xl overflow-hidden shadow-lg mb-6">
             <Image
-              src="/assets/images/student-pic.jpg" // Save your student promo image as student-pic.jpg
+              src="/assets/images/student-pic.jpg"
               alt="GOSHEN PRINATH ACADEMY Students"
               className="w-full h-auto object-cover"
               style={{ maxHeight: '350px' }}
@@ -48,7 +48,7 @@ const Admissions = () => {
           </div>
           <div className="flex flex-col items-center mb-2">
             <Icon name="CheckCircle" size={32} className="text-success mb-2" />
-            <span className="font-semibold text-primary">For Enquiries: 07086326816, 0916781954</span>
+            <span className="font-semibold text-primary text-sm sm:text-base">For Enquiries: 07086326816, 0916781954</span>
           </div>
         </motion.div>
         <motion.div
@@ -57,22 +57,22 @@ const Admissions = () => {
           transition={{ duration: 0.8 }}
           className="max-w-4xl mx-auto"
         >
-          <h2 className="text-2xl font-heading font-bold text-foreground mb-6 text-center">
+          <h2 className="text-xl sm:text-2xl font-heading font-bold text-foreground mb-4 sm:mb-6 text-center">
             Our Classes & Features
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8"> {/* <-- Responsive grid and gap */}
             {classes.map((cls, idx) => (
               <motion.div
                 key={cls.name}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: idx * 0.05 }}
-                className="bg-card border border-border rounded-xl p-6 shadow hover:shadow-lg transition-shadow"
+                className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow hover:shadow-lg transition-shadow"
               >
-                <h3 className="text-lg font-heading font-semibold text-primary mb-2">
+                <h3 className="text-base sm:text-lg font-heading font-semibold text-primary mb-2">
                   {cls.name}
                 </h3>
-                <ul className="list-disc pl-5 text-muted-foreground text-sm space-y-1">
+                <ul className="list-disc pl-4 sm:pl-5 text-muted-foreground text-xs sm:text-sm space-y-1">
                   {cls.features.map((feature, i) => (
                     <li key={i}>{feature}</li>
                   ))}
@@ -87,3 +87,5 @@ const Admissions = () => {
 };
 
 export default Admissions;
+
+// --- Mobile adaptive styles are handled by Tailwind's responsive classes (e.g. px-2, sm:px-4, grid-cols-1, md:grid-cols-2, text-base, sm:text-lg, etc).

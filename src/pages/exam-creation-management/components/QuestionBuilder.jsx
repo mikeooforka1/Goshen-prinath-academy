@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
+import { IoMdAttach } from "react-icons/io";
 
 
 const QuestionBuilder = ({ 
@@ -20,6 +21,7 @@ const QuestionBuilder = ({
     points: 1,
     explanation: ''
   });
+  const [attachedImage, setAttachedImage] = useState(null);
 
   const questionTypes = [
     { value: 'multiple-choice', label: 'Multiple Choice', icon: 'CheckCircle' },
@@ -72,7 +74,7 @@ const QuestionBuilder = ({
       };
       onAddQuestion(questionToSave);
       
-      // Reset form
+      // Reset form for next question, keeping last selected type
       setCurrentQuestion({
         type: activeQuestionType,
         question: '',
@@ -84,21 +86,69 @@ const QuestionBuilder = ({
     }
   };
 
+  // Handle image upload
+  const handleImageAttach = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Convert image to base64 for preview and storage
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAttachedImage(reader.result);
+        handleQuestionChange('image', reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const renderQuestionForm = () => {
     switch (activeQuestionType) {
       case 'multiple-choice':
+      case 'true-false':
+      case 'short-answer':
+      case 'essay':
         return (
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-body font-medium text-foreground mb-2">
                 Question Text
               </label>
-              <textarea
-                className="w-full h-24 px-3 py-2 border border-border rounded-md bg-input text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none"
-                placeholder="Enter your question here..."
-                value={currentQuestion?.question}
-                onChange={(e) => handleQuestionChange('question', e?.target?.value)}
-              />
+              <div className="flex items-center gap-2">
+                <textarea
+                  className="w-full h-24 px-3 py-2 border border-border rounded-md bg-input text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none"
+                  placeholder="Enter your question here..."
+                  value={currentQuestion?.question}
+                  onChange={(e) => handleQuestionChange('question', e?.target?.value)}
+                />
+                <label className="cursor-pointer flex items-center">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleImageAttach}
+                  />
+                  <IoMdAttach size={24} className="text-primary hover:text-accent" title="Attach Image" />
+                </label>
+              </div>
+              {attachedImage && (
+                <div className="mt-2">
+                  <img
+                    src={attachedImage}
+                    alt="Attached"
+                    className="max-w-xs rounded-md border border-border"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setAttachedImage(null);
+                      handleQuestionChange('image', '');
+                    }}
+                    className="mt-2 text-destructive"
+                  >
+                    Remove Image
+                  </Button>
+                </div>
+              )}
             </div>
             <div>
               <div className="flex items-center justify-between mb-3">
@@ -259,25 +309,39 @@ const QuestionBuilder = ({
     }
   };
 
+  // Allow teacher to select question type for each question
+  const handleQuestionTypeChange = (type) => {
+    setActiveQuestionType(type);
+    setCurrentQuestion({
+      type,
+      question: '',
+      options: type === 'multiple-choice' ? ['', '', '', ''] : [],
+      correctAnswer: '',
+      points: 1,
+      explanation: ''
+    });
+  };
+
   return (
     <div className="bg-card border border-border rounded-lg h-full flex flex-col">
       {/* Header */}
       <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <h2 className="font-heading font-semibold text-lg text-foreground">
             Question Builder
           </h2>
-          <div className="flex space-x-2">
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <Button
               variant="outline"
               size="sm"
               onClick={onImportQuestions}
               iconName="Upload"
               iconPosition="left"
+              className="w-full sm:w-auto"
             >
               Import
             </Button>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm text-muted-foreground self-center sm:self-auto">
               {questions?.length} questions
             </span>
           </div>
@@ -288,10 +352,7 @@ const QuestionBuilder = ({
         {questionTypes?.map((type) => (
           <button
             key={type?.value}
-            onClick={() => {
-              setActiveQuestionType(type?.value);
-              setCurrentQuestion(prev => ({ ...prev, type: type?.value }));
-            }}
+            onClick={() => handleQuestionTypeChange(type?.value)}
             className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap ${
               activeQuestionType === type?.value
                 ? 'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -303,7 +364,7 @@ const QuestionBuilder = ({
         ))}
       </div>
       {/* Question Form */}
-      <div className="flex-1 p-4 overflow-y-auto">
+      <div className="flex-1 p-2 sm:p-4 overflow-y-auto">
         <div className="space-y-6">
           {renderQuestionForm()}
 
@@ -335,9 +396,10 @@ const QuestionBuilder = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-3 pt-4 border-t border-border">
+          <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 pt-4 border-t border-border">
             <Button
               variant="outline"
+              className="w-full sm:w-auto"
               onClick={() => setCurrentQuestion({
                 type: activeQuestionType,
                 question: '',
@@ -351,6 +413,7 @@ const QuestionBuilder = ({
             </Button>
             <Button
               variant="default"
+              className="w-full sm:w-auto"
               onClick={saveQuestion}
               iconName="Plus"
               iconPosition="left"
@@ -363,14 +426,14 @@ const QuestionBuilder = ({
       </div>
       {/* Questions List */}
       {questions?.length > 0 && (
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border p-2 sm:p-4">
           <h3 className="font-body font-medium text-foreground mb-3">
             Added Questions ({questions?.length})
           </h3>
           <div className="space-y-2 max-h-40 overflow-y-auto">
             {questions?.map((question, index) => (
-              <div key={question?.id} className="flex items-center justify-between p-2 bg-muted rounded-lg">
-                <div className="flex items-center space-x-3">
+              <div key={question?.id} className="flex flex-col sm:flex-row items-center justify-between p-2 bg-muted rounded-lg gap-2 sm:gap-0 w-full">
+                <div className="flex flex-col sm:flex-row items-center space-x-0 sm:space-x-3 gap-2 sm:gap-0 w-full">
                   <span className="text-sm font-mono text-muted-foreground">
                     Q{index + 1}
                   </span>
@@ -379,6 +442,9 @@ const QuestionBuilder = ({
                   </span>
                   <span className="text-xs text-muted-foreground bg-background px-2 py-1 rounded">
                     {question?.points} pts
+                  </span>
+                  <span className="text-xs text-primary bg-background px-2 py-1 rounded">
+                    {questionTypes.find(qt => qt.value === question.type)?.label}
                   </span>
                 </div>
                 <Button

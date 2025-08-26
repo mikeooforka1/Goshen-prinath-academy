@@ -109,7 +109,7 @@ const LandingPage = () => {
                 onClick={() => handleNavigation('/login-authentication')}
                 className="font-body text-sm"
               >
-                Student Login
+                 Login
               </Button>
               {/* Removed Apply Now button */}
             </div>
@@ -157,7 +157,7 @@ const LandingPage = () => {
                     onClick={() => handleNavigation('/login-authentication')}
                     className="font-body text-sm justify-start"
                   >
-                    Student Login
+                   Login
                   </Button>
                 </div>
               </nav>
@@ -204,7 +204,7 @@ const LandingPage = () => {
                   className="font-body"
                 >
                   <Icon name="LogIn" size={20} className="mr-2" />
-                  Student Portal
+                  Login
                 </Button>
               </div>
 

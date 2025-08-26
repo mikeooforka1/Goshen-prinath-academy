@@ -2,23 +2,44 @@ import React, { useState, useEffect } from 'react';
 import Icon from '../AppIcon';
 import Button from './Button';
 
-const SecureExamInterface = ({ 
-  examTitle = 'Mathematics Final Exam',
-  timeRemaining = 3600, // seconds
-  currentQuestion = 1,
-  totalQuestions = 50,
-  isFullscreen = false,
+/**
+ * SecureExamInterface now expects real exam data via props.
+ * Pass actual examTitle, timeRemaining, currentQuestion, totalQuestions, isFullscreen, etc.
+ * Example usage:
+ * <SecureExamInterface
+ *   examTitle={selectedExam?.title}
+ *   timeRemaining={selectedExam?.duration * 60}
+ *   currentQuestion={currentQuestion}
+ *   totalQuestions={selectedExam?.questions?.length}
+ *   isFullscreen={isFullscreen}
+ *   onExitExam={handleExitExam}
+ *   onSubmitExam={handleSubmitExam}
+ *   onToggleFullscreen={handleToggleFullscreen}
+ * />
+ */
+
+const SecureExamInterface = ({
+  examTitle,
+  timeRemaining,
+  currentQuestion,
+  totalQuestions,
+  isFullscreen,
   onExitExam,
   onSubmitExam,
   onToggleFullscreen,
   className = ''
 }) => {
-  const [timeLeft, setTimeLeft] = useState(timeRemaining);
+  // Use default values if props are missing
+  const [timeLeft, setTimeLeft] = useState(timeRemaining || 3600);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [isWarningTime, setIsWarningTime] = useState(false);
 
   // Timer countdown
+  useEffect(() => {
+    setTimeLeft(timeRemaining || 3600); // Reset timer if exam changes
+  }, [timeRemaining]);
+
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
@@ -32,7 +53,7 @@ const SecureExamInterface = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [onSubmitExam]);
+  }, [onSubmitExam, timeRemaining]);
 
   // Warning time check (last 10 minutes)
   useEffect(() => {
@@ -43,7 +64,6 @@ const SecureExamInterface = ({
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
-    
     if (hours > 0) {
       return `${hours}:${minutes?.toString()?.padStart(2, '0')}:${secs?.toString()?.padStart(2, '0')}`;
     }
@@ -51,31 +71,15 @@ const SecureExamInterface = ({
   };
 
   const getProgressPercentage = () => {
+    if (!totalQuestions || totalQuestions === 0) return 0;
     return Math.round((currentQuestion / totalQuestions) * 100);
   };
 
-  const handleExitAttempt = () => {
-    setShowExitConfirm(true);
-  };
-
-  const handleSubmitAttempt = () => {
-    setShowSubmitConfirm(true);
-  };
-
-  const confirmExit = () => {
-    setShowExitConfirm(false);
-    onExitExam?.();
-  };
-
-  const confirmSubmit = () => {
-    setShowSubmitConfirm(false);
-    onSubmitExam?.();
-  };
-
-  const cancelAction = () => {
-    setShowExitConfirm(false);
-    setShowSubmitConfirm(false);
-  };
+  const handleExitAttempt = () => setShowExitConfirm(true);
+  const handleSubmitAttempt = () => setShowSubmitConfirm(true);
+  const confirmExit = () => { setShowExitConfirm(false); onExitExam?.(); };
+  const confirmSubmit = () => { setShowSubmitConfirm(false); onSubmitExam?.(); };
+  const cancelAction = () => { setShowExitConfirm(false); setShowSubmitConfirm(false); };
 
   return (
     <div className={`fixed top-0 left-0 right-0 bg-card border-b border-border z-1030 ${className}`}>
@@ -88,9 +92,9 @@ const SecureExamInterface = ({
               <Icon name="FileText" size={16} color="white" />
             </div>
             <div>
-              <h2 className="font-heading font-medium text-sm text-foreground">{examTitle}</h2>
+              <h2 className="font-heading font-medium text-sm text-foreground">{examTitle || "Exam"}</h2>
               <p className="font-caption text-xs text-muted-foreground">
-                Question {currentQuestion} of {totalQuestions}
+                Question {currentQuestion || 1} of {totalQuestions || 1}
               </p>
             </div>
           </div>
@@ -217,7 +221,7 @@ const SecureExamInterface = ({
               <div>
                 <h3 className="font-heading font-semibold text-lg text-foreground">Submit Exam?</h3>
                 <p className="font-body text-sm text-muted-foreground">
-                  You have answered {currentQuestion} of {totalQuestions} questions. 
+                  You have answered {currentQuestion || 1} of {totalQuestions || 1} questions. 
                   This action cannot be undone.
                 </p>
               </div>

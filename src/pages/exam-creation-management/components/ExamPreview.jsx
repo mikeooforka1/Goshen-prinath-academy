@@ -2,20 +2,32 @@ import React, { useState } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 
-const ExamPreview = ({ examData, questions = [], onClose }) => {
+const ExamPreview = ({
+  examData,
+  questions = [],
+  onClose,
+  onSave,
+  onEditSchedule // <-- use this prop name
+}) => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState({});
-  const [viewMode, setViewMode] = useState('desktop'); // desktop, tablet, mobile
+  const [viewMode, setViewMode] = useState('desktop');
+  const [editableQuestions, setEditableQuestions] = useState(questions);
 
-  const handleAnswerSelect = (questionId, answer) => {
-    setSelectedAnswers(prev => ({
-      ...prev,
-      [questionId]: answer
-    }));
+  // Local state for editing schedule
+  const [editingSchedule, setEditingSchedule] = useState(false);
+  const [startDate, setStartDate] = useState(examData?.startDate || '');
+  const [endDate, setEndDate] = useState(examData?.endDate || '');
+
+  const handleEditQuestion = (index, field, value) => {
+    const updated = editableQuestions.map((q, i) =>
+      i === index ? { ...q, [field]: value } : q
+    );
+    setEditableQuestions(updated);
   };
 
   const nextQuestion = () => {
-    if (currentQuestionIndex < questions?.length - 1) {
+    if (currentQuestionIndex < editableQuestions?.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     }
   };
@@ -26,104 +38,55 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
     }
   };
 
-  const currentQuestion = questions?.[currentQuestionIndex];
+  const currentQuestion = editableQuestions?.[currentQuestionIndex];
 
-  const renderQuestion = (question) => {
+  const renderQuestion = (question, index) => {
     if (!question) return null;
-
     switch (question?.type) {
       case 'multiple-choice':
         return (
           <div className="space-y-4">
             <div className="p-4 bg-muted rounded-lg">
-              <p className="font-body text-foreground">{question?.question}</p>
+              <input
+                className="w-full font-body text-foreground bg-transparent border-none focus:ring-2 focus:ring-primary"
+                value={question?.question}
+                onChange={e => handleEditQuestion(index, 'question', e.target.value)}
+              />
             </div>
             <div className="space-y-2">
-              {question?.options?.map((option, index) => (
-                <label
-                  key={index}
-                  className="flex items-center space-x-3 p-3 border border-border rounded-lg cursor-pointer hover:bg-muted transition-colors"
-                >
-                  <input
-                    type="radio"
-                    name={`question-${question?.id}`}
-                    value={index}
-                    checked={selectedAnswers?.[question?.id] === index?.toString()}
-                    onChange={() => handleAnswerSelect(question?.id, index?.toString())}
-                    className="w-4 h-4 text-primary bg-input border-border focus:ring-ring focus:ring-2"
-                  />
+              {question?.options?.map((option, optIdx) => (
+                <div key={optIdx} className="flex items-center space-x-3 p-3 border border-border rounded-lg">
                   <span className="font-body text-foreground">
-                    {String.fromCharCode(65 + index)}. {option}
+                    {String.fromCharCode(65 + optIdx)}.
                   </span>
-                </label>
+                  <input
+                    className="w-full bg-transparent border-none focus:ring-2 focus:ring-primary"
+                    value={option}
+                    onChange={e => {
+                      const newOptions = [...question.options];
+                      newOptions[optIdx] = e.target.value;
+                      handleEditQuestion(index, 'options', newOptions);
+                    }}
+                  />
+                </div>
               ))}
             </div>
           </div>
         );
-
       case 'true-false':
-        return (
-          <div className="space-y-4">
-            <div className="p-4 bg-muted rounded-lg">
-              <p className="font-body text-foreground">{question?.question}</p>
-            </div>
-            <div className="flex space-x-4">
-              <label className="flex items-center space-x-3 p-3 border border-border rounded-lg cursor-pointer hover:bg-muted transition-colors flex-1">
-                <input
-                  type="radio"
-                  name={`question-${question?.id}`}
-                  value="true"
-                  checked={selectedAnswers?.[question?.id] === 'true'}
-                  onChange={() => handleAnswerSelect(question?.id, 'true')}
-                  className="w-4 h-4 text-primary bg-input border-border focus:ring-ring focus:ring-2"
-                />
-                <span className="font-body text-foreground">True</span>
-              </label>
-              <label className="flex items-center space-x-3 p-3 border border-border rounded-lg cursor-pointer hover:bg-muted transition-colors flex-1">
-                <input
-                  type="radio"
-                  name={`question-${question?.id}`}
-                  value="false"
-                  checked={selectedAnswers?.[question?.id] === 'false'}
-                  onChange={() => handleAnswerSelect(question?.id, 'false')}
-                  className="w-4 h-4 text-primary bg-input border-border focus:ring-ring focus:ring-2"
-                />
-                <span className="font-body text-foreground">False</span>
-              </label>
-            </div>
-          </div>
-        );
-
       case 'short-answer':
-        return (
-          <div className="space-y-4">
-            <div className="p-4 bg-muted rounded-lg">
-              <p className="font-body text-foreground">{question?.question}</p>
-            </div>
-            <textarea
-              className="w-full h-24 px-3 py-2 border border-border rounded-md bg-input text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none"
-              placeholder="Enter your answer here..."
-              value={selectedAnswers?.[question?.id] || ''}
-              onChange={(e) => handleAnswerSelect(question?.id, e?.target?.value)}
-            />
-          </div>
-        );
-
       case 'essay':
         return (
           <div className="space-y-4">
             <div className="p-4 bg-muted rounded-lg">
-              <p className="font-body text-foreground">{question?.question}</p>
+              <input
+                className="w-full font-body text-foreground bg-transparent border-none focus:ring-2 focus:ring-primary"
+                value={question?.question}
+                onChange={e => handleEditQuestion(index, 'question', e.target.value)}
+              />
             </div>
-            <textarea
-              className="w-full h-40 px-3 py-2 border border-border rounded-md bg-input text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none"
-              placeholder="Write your essay here..."
-              value={selectedAnswers?.[question?.id] || ''}
-              onChange={(e) => handleAnswerSelect(question?.id, e?.target?.value)}
-            />
           </div>
         );
-
       default:
         return null;
     }
@@ -140,9 +103,34 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
     }
   };
 
+  // Save/apply changes to parent state
+  const handleSave = () => {
+    // Pass edited questions and possibly updated schedule
+    if (onSave) onSave(editableQuestions, startDate, endDate);
+    onClose();
+  };
+
+  // Save schedule changes
+  const handleSaveSchedule = () => {
+    if (onEditSchedule) {
+      onEditSchedule({ startDate, endDate });
+    }
+    setEditingSchedule(false);
+  };
+
+  // Format schedule date
+  const formatDate = (dateStr) => {
+    if (!dateStr) return 'Not set';
+    const date = new Date(dateStr);
+    return date.toLocaleString();
+  };
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-1040 p-4">
-      <div className="bg-card border border-border rounded-lg w-full max-w-6xl h-full max-h-[90vh] flex flex-col">
+      <div
+        className="bg-card border border-border rounded-lg w-full max-w-6xl h-full max-h-[90vh] flex flex-col"
+        style={{ marginTop: '64px' }}
+      >
         {/* Header */}
         <div className="p-4 border-b border-border">
           <div className="flex items-center justify-between">
@@ -153,8 +141,70 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
               <p className="text-sm text-muted-foreground">
                 {examData?.title || 'Untitled Exam'}
               </p>
+              {/* Schedule Date Display & Edit */}
+              <div className="mt-2 flex items-center gap-2">
+                {editingSchedule ? (
+                  <>
+                    <input
+                      type="datetime-local"
+                      value={startDate}
+                      onChange={e => setStartDate(e.target.value)}
+                      className="border rounded px-2 py-1 text-xs"
+                    />
+                    <input
+                      type="datetime-local"
+                      value={endDate}
+                      onChange={e => setEndDate(e.target.value)}
+                      className="border rounded px-2 py-1 text-xs"
+                    />
+                    <Button
+                      variant="success"
+                      size="xs"
+                      onClick={handleSaveSchedule}
+                      iconName="Save"
+                      iconPosition="left"
+                      className="ml-2"
+                    >
+                      Save
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={() => {
+                        setEditingSchedule(false);
+                        setStartDate(examData?.startDate || '');
+                        setEndDate(examData?.endDate || '');
+                      }}
+                      iconName="X"
+                      iconPosition="left"
+                      className="ml-2"
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs text-muted-foreground">
+                      <Icon name="Calendar" size={14} className="mr-1" />
+                      <strong>Start:</strong> {formatDate(startDate)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      <strong>End:</strong> {formatDate(endDate)}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setEditingSchedule(true)}
+                      iconName="Edit"
+                      iconPosition="left"
+                      className="ml-2"
+                    >
+                      Edit Schedule
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-            
             <div className="flex items-center space-x-3">
               {/* View Mode Selector */}
               <div className="flex border border-border rounded-lg overflow-hidden">
@@ -184,7 +234,6 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
                   <Icon name="Smartphone" size={16} />
                 </button>
               </div>
-
               <Button variant="ghost" size="icon" onClick={onClose}>
                 <Icon name="X" size={20} />
               </Button>
@@ -222,11 +271,11 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
             )}
 
             {/* Question Navigation */}
-            {questions?.length > 0 && (
+            {editableQuestions?.length > 0 && (
               <div className="bg-card border-x border-border p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-body font-medium text-foreground">
-                    Question {currentQuestionIndex + 1} of {questions?.length}
+                    Question {currentQuestionIndex + 1} of {editableQuestions?.length}
                   </h3>
                   <div className="text-sm text-muted-foreground">
                     {currentQuestion?.points || 1} point{(currentQuestion?.points || 1) !== 1 ? 's' : ''}
@@ -235,15 +284,13 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
 
                 {/* Question Grid */}
                 <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 mb-4">
-                  {questions?.map((_, index) => (
+                  {editableQuestions?.map((_, index) => (
                     <button
                       key={index}
                       onClick={() => setCurrentQuestionIndex(index)}
                       className={`w-8 h-8 text-xs font-mono rounded ${
                         index === currentQuestionIndex
                           ? 'bg-primary text-primary-foreground'
-                          : selectedAnswers?.[questions?.[index]?.id]
-                          ? 'bg-success text-success-foreground'
                           : 'bg-muted text-muted-foreground hover:bg-muted-foreground hover:text-muted'
                       }`}
                     >
@@ -253,7 +300,7 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
                 </div>
 
                 {/* Current Question */}
-                {currentQuestion && renderQuestion(currentQuestion)}
+                {currentQuestion && renderQuestion(currentQuestion, currentQuestionIndex)}
 
                 {/* Navigation Buttons */}
                 <div className="flex justify-between mt-6">
@@ -266,32 +313,28 @@ const ExamPreview = ({ examData, questions = [], onClose }) => {
                   >
                     Previous
                   </Button>
-                  
-                  <div className="flex space-x-2">
-                    <Button variant="outline">
-                      Mark for Review
-                    </Button>
-                    
-                    {currentQuestionIndex === questions?.length - 1 ? (
-                      <Button variant="default" iconName="Send" iconPosition="left">
-                        Submit Exam
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="default"
-                        onClick={nextQuestion}
-                        iconName="ChevronRight"
-                        iconPosition="right"
-                      >
-                        Next
-                      </Button>
-                    )}
-                  </div>
+                  <Button
+                    variant="default"
+                    onClick={nextQuestion}
+                    disabled={currentQuestionIndex === editableQuestions?.length - 1}
+                    iconName="ChevronRight"
+                    iconPosition="right"
+                  >
+                    Next
+                  </Button>
+                  <Button
+                    variant="success"
+                    onClick={handleSave}
+                    iconName="Save"
+                    iconPosition="left"
+                  >
+                    Save Changes
+                  </Button>
                 </div>
               </div>
             )}
 
-            {questions?.length === 0 && (
+            {editableQuestions?.length === 0 && (
               <div className="bg-card border-x border-border p-8 text-center">
                 <Icon name="FileQuestion" size={48} className="mx-auto text-muted-foreground mb-4" />
                 <h3 className="font-heading font-medium text-lg text-foreground mb-2">

@@ -97,12 +97,14 @@ const StudentDashboard = () => {
         isCollapsed={sidebarCollapsed}
       />
       {/* Main Content */}
-      <main className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
-        sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
-      }`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main
+        className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
+          sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6">
           {/* Breadcrumbs */}
-          <ContextualBreadcrumbs 
+          <ContextualBreadcrumbs
             items={[{ label: 'Student Portal', path: '/student-dashboard' }]}
             className="mb-6"
           />
@@ -114,7 +116,7 @@ const StudentDashboard = () => {
             currentGrade={data.grade}
             academicYear={data.academicYear}
             overallGPA={data.gpa}
-            selectedTerm={studentData?.term} // or wherever you store the selected term
+            selectedTerm={studentData?.term}
             className="mb-8"
           />
 
@@ -123,8 +125,6 @@ const StudentDashboard = () => {
             {/* Left Column - Primary Content */}
             <div className="lg:col-span-2 space-y-6">
               <QuickActionButtons />
-              {/* <UpcomingExamsWidget /> */}
-              {/* <RecentGradesDisplay /> */}
               <AnnouncementsCarousel />
             </div>
 
@@ -145,8 +145,6 @@ const StudentDashboard = () => {
                     <p className="text-sm font-body text-muted-foreground">This semester</p>
                   </div>
                 </div>
-
-                {/* You can replace these stats with real data */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-body text-muted-foreground">Attendance</span>
@@ -155,7 +153,6 @@ const StudentDashboard = () => {
                   <div className="w-full bg-muted rounded-full h-2">
                     <div className="bg-success h-2 rounded-full" style={{ width: '0%' }}></div>
                   </div>
-
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-body text-muted-foreground">Assignments</span>
                     <span className="text-sm font-mono font-medium text-primary">{/* assignments count */}</span>
@@ -163,7 +160,6 @@ const StudentDashboard = () => {
                   <div className="w-full bg-muted rounded-full h-2">
                     <div className="bg-primary h-2 rounded-full" style={{ width: '0%' }}></div>
                   </div>
-
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-body text-muted-foreground">Exams Completed</span>
                     <span className="text-sm font-mono font-medium text-secondary">{/* exams count */}</span>
@@ -188,6 +184,10 @@ const StudentDashboard = () => {
           <ResourceLibrarySection />
         </div>
       </main>
+      {/* Mobile sidebar overlay for collapsed navigation */}
+      <div className="lg:hidden">
+        {/* Sidebar overlay for mobile, if needed */}
+      </div>
     </div>
   );
 };

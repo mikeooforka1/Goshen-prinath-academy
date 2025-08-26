@@ -6,7 +6,8 @@ const AcademicTabNavigation = ({
   userRole = 'student',
   activeTab = 'dashboard',
   isCollapsed = false,
-  className = ''
+  className = '',
+  pendingExamsCount = 0
 }) => {
   const [expandedSection, setExpandedSection] = useState(null);
 
@@ -31,7 +32,7 @@ const AcademicTabNavigation = ({
         path: '/computer-based-testing-cbt-platform', 
         icon: 'FileText', 
         roles: ['student'],
-        badge: 2
+        badge: pendingExamsCount
       },
       { 
         id: 'create-exam', 

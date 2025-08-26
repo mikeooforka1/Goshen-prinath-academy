@@ -10,6 +10,7 @@ function Icon({
     strokeWidth = 2,
     ...props
 }) {
+    console.log('Icon name:', name); // Add this in your Icon component to debug
     const IconComponent = LucideIcons?.[name];
 
     if (!IconComponent) {
