@@ -47,20 +47,26 @@ const ComputerBasedTestingPlatform = () => {
     async function fetchCategorizedExams() {
       setIsLoadingExams(true);
       try {
-        const res = await fetch(
-          `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`,
-          {
-            credentials: 'include', // <-- Send cookies/session with request
-          }
-        );
-        if (!res.ok) throw new Error('Failed to fetch categorized exams');
+        const url = `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`;
+        console.log('[CBT] Fetching categorized exams:', url);
+        const res = await fetch(url, {
+          credentials: 'include',
+        });
+        console.log('[CBT] Response status:', res.status);
+        if (!res.ok) {
+          const errorText = await res.text();
+          console.error('[CBT] Fetch failed:', errorText);
+          throw new Error('Failed to fetch categorized exams');
+        }
         const data = await res.json();
+        console.log('[CBT] Fetched exam data:', data);
         setPendingExams(Array.isArray(data.pending) ? data.pending : []);
         setTakenExams(Array.isArray(data.taken) ? data.taken : []);
         setMissedExams(Array.isArray(data.missed) ? data.missed : []);
         setTakenExamIds(Array.isArray(data.taken) ? data.taken.map(exam => exam._id) : []);
         setErrorMsg('');
       } catch (err) {
+        console.error('[CBT] Error fetching exams:', err);
         setPendingExams([]);
         setTakenExams([]);
         setMissedExams([]);
@@ -69,10 +75,11 @@ const ComputerBasedTestingPlatform = () => {
       setIsLoadingExams(false);
     }
 
+    // Fetch instantly when student data is available
     if (studentClass && studentData._id) {
       fetchCategorizedExams();
     }
-  }, []);
+  }, [API_BASE_URL]);
 
   // Timer effect
   useEffect(() => {

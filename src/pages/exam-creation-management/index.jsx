@@ -70,15 +70,20 @@ const ExamCreationManagement = () => {
   const fetchExams = async () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
+    const url = `${API_BASE_URL}/api/exams/teacher?teacherId=${teacherData._id}`;
+    console.log('Fetching exams:', url);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/exams/teacher?teacherId=${teacherData._id}`, {
-        credentials: 'include', // <-- Send cookies/session with request
+      const res = await fetch(url, {
+        credentials: 'include',
       });
-      if (!res.ok) throw new Error('Unable to fetch exams. Please try again later.');
+      console.log('Exams response status:', res.status);
       const data = await res.json();
+      console.log('Exams response data:', data);
+      if (!res.ok) throw new Error(data.error || 'Unable to fetch exams.');
       setExams(data);
       setErrorMsg('');
     } catch (err) {
+      console.error('Error fetching exams:', err);
       setExams([]);
       setErrorMsg('Oops! We couldn\'t load your exams. Please check your internet connection or contact support.');
     }
@@ -258,6 +263,34 @@ const ExamCreationManagement = () => {
     acc[studentId].exams.push(sub);
     return acc;
   }, {});
+
+  // Fetch exams instantly when "My Exams" tab is active
+  useEffect(() => {
+    if (activeView === 'existing') {
+      fetchExams();
+    }
+  }, [activeView]);
+
+  // Fetch submitted exams instantly when "Submitted Exams" tab is active
+  useEffect(() => {
+    if (activeView === 'submitted') {
+      fetchSubmittedExamsByStudent();
+    }
+  }, [activeView]);
+
+  // Optionally, fetch exams when teacherData or currentTerm changes
+  useEffect(() => {
+    if (teacherData && currentTerm) {
+      fetchExams();
+    }
+  }, [teacherData, currentTerm]);
+
+  // Optionally, fetch submissions when exams change (for up-to-date data)
+  useEffect(() => {
+    if (activeView === 'submitted' && exams.length > 0) {
+      fetchAllSubmissions();
+    }
+  }, [activeView, exams]);
 
   return (
     <div className="min-h-screen bg-background">
