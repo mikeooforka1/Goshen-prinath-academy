@@ -19,7 +19,7 @@ const LoginAuthentication = () => {
       const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // <-- Send cookies/session with request
+        credentials: 'include',
         body: JSON.stringify({
           name: credentials.name.trim(),
           className: credentials.className.trim(),
@@ -37,37 +37,48 @@ const LoginAuthentication = () => {
         return;
       }
 
+      // Ensure _id exists before storing
+      if (!result.user || !result.user._id) {
+        setErrorMsg('Login failed: Missing user ID.');
+        setIsLoading(false);
+        return;
+      }
+
       // Store user data in localStorage for global access
       localStorage.setItem('user', JSON.stringify({
         name: result.user.name,
         role: result.user.role,
         className: result.user.className,
         term: result.user.term,
+        _id: result.user._id,
         isAuthenticated: true,
         loginTime: new Date().toISOString()
       }));
 
-      // Store userName for header dropdown
-      const userName = result.user.name;
-      localStorage.setItem('userName', userName);
+      localStorage.setItem('userName', result.user.name);
 
-      // Teacher-specific navigation
+      // Teacher-specific navigation and storage
       if (result.user.role === 'teacher') {
-        localStorage.setItem('teacherData', JSON.stringify(result.user));
+        localStorage.setItem('teacherData', JSON.stringify({
+          ...result.user,
+          _id: result.user._id // Ensure _id is present
+        }));
         window.location.replace('/teacher-portal');
         setIsLoading(false);
         return;
       }
 
-      // Student-specific navigation
+      // Student-specific navigation and storage
       if (result.user.role === 'student') {
-        localStorage.setItem('studentData', JSON.stringify(result.user));
+        localStorage.setItem('studentData', JSON.stringify({
+          ...result.user,
+          _id: result.user._id // Ensure _id is present
+        }));
         window.location.replace('/student-dashboard');
         setIsLoading(false);
         return;
       }
 
-      // Fallback
       navigate('/');
     } catch (error) {
       setErrorMsg('Network error. Please try again.');

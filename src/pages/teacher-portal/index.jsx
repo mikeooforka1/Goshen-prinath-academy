@@ -11,18 +11,26 @@ const TeacherPortal = () => {
 
   useEffect(() => {
     const storedData = localStorage.getItem('teacherData');
+    let parsedData = {};
     if (storedData) {
-      setTeacherData(JSON.parse(storedData));
+      parsedData = JSON.parse(storedData);
+      setTeacherData(parsedData);
     }
-  }, []);
+    // Best practice: Check for valid _id before proceeding
+    if (!parsedData._id) {
+      // Handle missing ID: show error and redirect to login
+      alert('Session expired or invalid. Please log in again.');
+      navigate('/login-authentication');
+    }
+  }, [navigate]);
 
   useEffect(() => {
-    if (teacherData?.className) {
+    if (teacherData?.className && teacherData?._id) {
       const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
       fetch(
         `${API_BASE_URL}/api/user/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(teacherData.term)}/students`,
         {
-          credentials: 'include', // <-- Send cookies/session with request
+          credentials: 'include',
         }
       )
         .then(res => res.json())
@@ -41,10 +49,12 @@ const TeacherPortal = () => {
     }
   }, [teacherData]);
 
-  if (!teacherData) {
+  if (!teacherData || !teacherData._id) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <span className="text-lg font-semibold">Loading teacher details...</span>
+        <span className="text-lg font-semibold text-destructive">
+          Unable to load teacher details. Please log in again.
+        </span>
       </div>
     );
   }

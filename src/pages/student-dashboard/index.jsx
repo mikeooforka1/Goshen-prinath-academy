@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import RoleBasedHeader from '../../components/ui/RoleBasedHeader';
 import AcademicTabNavigation from '../../components/ui/AcademicTabNavigation';
 import ContextualBreadcrumbs from '../../components/ui/ContextualBreadcrumbs';
@@ -11,14 +12,22 @@ import ResourceLibrarySection from './components/ResourceLibrarySection';
 const StudentDashboard = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [studentData, setStudentData] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     // Get student data from localStorage
     const storedData = localStorage.getItem('studentData');
+    let parsedData = {};
     if (storedData) {
-      setStudentData(JSON.parse(storedData));
+      parsedData = JSON.parse(storedData);
+      setStudentData(parsedData);
     }
-  }, []);
+    // Best practice: Check for valid _id before proceeding
+    if (!parsedData._id) {
+      alert('Session expired or invalid. Please log in again.');
+      navigate('/login-authentication');
+    }
+  }, [navigate]);
 
   useEffect(() => {
     // Example: Fetch pending exams using API base URL from .env

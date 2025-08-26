@@ -36,6 +36,11 @@ const ComputerBasedTestingPlatform = () => {
   const [currentTerm, setCurrentTerm] = useState('');
   const [isLoadingExams, setIsLoadingExams] = useState(false); // <-- Spinner state
 
+  // Spinner state for each tab
+  const [isLoadingPending, setIsLoadingPending] = useState(false);
+  const [isLoadingTaken, setIsLoadingTaken] = useState(false);
+  const [isLoadingMissed, setIsLoadingMissed] = useState(false);
+
   useEffect(() => {
     const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
     setStudent(studentData);
@@ -45,8 +50,17 @@ const ComputerBasedTestingPlatform = () => {
     const studentTerm = studentData.term;
 
     async function fetchCategorizedExams() {
-      setIsLoadingExams(true);
+      setIsLoadingPending(true);
+      setIsLoadingTaken(true);
+      setIsLoadingMissed(true);
       try {
+        if (!studentClass || !studentData._id) {
+          setErrorMsg('Student information missing. Please log in again.');
+          setIsLoadingPending(false);
+          setIsLoadingTaken(false);
+          setIsLoadingMissed(false);
+          return;
+        }
         const url = `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`;
         console.log('[CBT] Fetching categorized exams:', url);
         const res = await fetch(url, {
@@ -72,14 +86,16 @@ const ComputerBasedTestingPlatform = () => {
         setMissedExams([]);
         setErrorMsg('Unable to load exams. Please check your connection or contact your teacher.');
       }
-      setIsLoadingExams(false);
+      setIsLoadingPending(false);
+      setIsLoadingTaken(false);
+      setIsLoadingMissed(false);
     }
 
     // Fetch instantly when student data is available
     if (studentClass && studentData._id) {
       fetchCategorizedExams();
     }
-  }, [API_BASE_URL]);
+  }, [API_BASE_URL, activeTab]);
 
   // Timer effect
   useEffect(() => {
@@ -397,131 +413,137 @@ const ComputerBasedTestingPlatform = () => {
               {activeTab === 'taken' && 'Already Taken Exams'}
               {activeTab === 'missed' && 'Missed Exams'}
             </h3>
-            {isLoadingExams ? (
+            {activeTab === 'pending' && isLoadingPending ? (
               <div className="flex flex-col items-center justify-center py-12">
                 <TbFidgetSpinner className="animate-spin text-5xl text-primary mb-2" />
-                <span className="text-primary font-medium">Loading exams...</span>
+                <span className="text-primary font-medium">Loading pending exams...</span>
               </div>
-            ) : (
-              <>
-                {activeTab === 'pending' && (
-                  filteredPendingExams.length === 0 ? (
-                    <div className="text-gray-600">No pending exams available for this term.</div>
-                  ) : (
-                    <div className="space-y-4">
-                      {filteredPendingExams.map((exam, idx) => {
-                        const startDate = new Date(exam.startDate);
-                        const endDate = new Date(exam.endDate);
-                        const canStart = new Date() >= startDate && new Date() <= endDate;
-                        return (
-                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
-                            <div className="flex justify-between items-center">
-                              <div>
-                                <h4 className="font-semibold text-lg">{exam.title}</h4>
-                                <div className="text-sm text-gray-700">
-                                  <span>Subject: {exam.subject}</span>
-                                  <span className="ml-4">Term: {exam.term}</span>
-                                  <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
-                                </div>
-                                <div className="text-xs text-muted-foreground mt-1">
-                                  <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
-                                </div>
-                              </div>
-                              <button
-                                className={`ml-4 px-4 py-2 rounded-lg font-medium transition-colors ${
-                                  canStart
-                                    ? 'bg-green-600 text-white hover:bg-green-700'
-                                    : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                                }`}
-                                disabled={!canStart}
-                                onClick={() => canStart && handleStartExam(exam)}
-                              >
-                                Start Now
-                              </button>
+            ) : activeTab === 'pending' ? (
+              filteredPendingExams.length === 0 ? (
+                <div className="text-gray-600">No pending exams available for this term.</div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredPendingExams.map((exam, idx) => {
+                    const startDate = new Date(exam.startDate);
+                    const endDate = new Date(exam.endDate);
+                    const canStart = new Date() >= startDate && new Date() <= endDate;
+                    return (
+                      <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <h4 className="font-semibold text-lg">{exam.title}</h4>
+                            <div className="text-sm text-gray-700">
+                              <span>Subject: {exam.subject}</span>
+                              <span className="ml-4">Term: {exam.term}</span>
+                              <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
                             </div>
-                            {new Date() < startDate && (
-                              <div className="mt-2 text-xs text-orange-600">
-                                Exam will be available on {startDate.toLocaleString()}
-                              </div>
-                            )}
-                            {new Date() > endDate && (
-                              <div className="mt-2 text-xs text-red-600">
-                                Exam period has ended.
-                              </div>
-                            )}
-                            {exam?.questions?.length === 0 && (
-                              <div className="mt-2 text-xs text-red-600">
-                                This exam has no questions. Please contact your teacher.
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )
-                )}
-                {activeTab === 'taken' && (
-                  filteredTakenExams.length === 0 ? (
-                    <div className="text-gray-600">No exams have been taken yet for this term.</div>
-                  ) : (
-                    <div className="space-y-4">
-                      {filteredTakenExams.map((exam, idx) => {
-                        const startDate = new Date(exam.startDate);
-                        const endDate = new Date(exam.endDate);
-                        return (
-                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-blue-50">
-                            <div>
-                              <h4 className="font-semibold text-lg">{exam.title}</h4>
-                              <div className="text-sm text-gray-700">
-                                <span>Subject: {exam.subject}</span>
-                                <span className="ml-4">Term: {exam.term}</span>
-                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
-                              </div>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
-                              </div>
-                              <div className="mt-2 text-xs text-blue-600">
-                                You have already taken this exam.
-                              </div>
+                            <div className="text-xs text-muted-foreground mt-1">
+                              <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )
-                )}
-                {activeTab === 'missed' && (
-                  filteredMissedExams.length === 0 ? (
-                    <div className="text-gray-600">No missed exams for this term.</div>
-                  ) : (
-                    <div className="space-y-4">
-                      {filteredMissedExams.map((exam, idx) => {
-                        const startDate = new Date(exam.startDate);
-                        const endDate = new Date(exam.endDate);
-                        return (
-                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-red-50">
-                            <div>
-                              <h4 className="font-semibold text-lg">{exam.title}</h4>
-                              <div className="text-sm text-gray-700">
-                                <span>Subject: {exam.subject}</span>
-                                <span className="ml-4">Term: {exam.term}</span>
-                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
-                              </div>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
-                              </div>
-                              <div className="mt-2 text-xs text-red-600">
-                                You missed this exam.
-                              </div>
-                            </div>
+                          <button
+                            className={`ml-4 px-4 py-2 rounded-lg font-medium transition-colors ${
+                              canStart
+                                ? 'bg-green-600 text-white hover:bg-green-700'
+                                : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                            }`}
+                            disabled={!canStart}
+                            onClick={() => canStart && handleStartExam(exam)}
+                          >
+                            Start Now
+                          </button>
+                        </div>
+                        {new Date() < startDate && (
+                          <div className="mt-2 text-xs text-orange-600">
+                            Exam will be available on {startDate.toLocaleString()}
                           </div>
-                        );
-                      })}
-                    </div>
-                  )
-                )}
-              </>
-            )}
+                        )}
+                        {new Date() > endDate && (
+                          <div className="mt-2 text-xs text-red-600">
+                            Exam period has ended.
+                          </div>
+                        )}
+                        {exam?.questions?.length === 0 && (
+                          <div className="mt-2 text-xs text-red-600">
+                            This exam has no questions. Please contact your teacher.
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )
+            ) : null}
+            {activeTab === 'taken' && isLoadingTaken ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <TbFidgetSpinner className="animate-spin text-5xl text-blue-600 mb-2" />
+                <span className="text-blue-600 font-medium">Loading taken exams...</span>
+              </div>
+            ) : activeTab === 'taken' ? (
+              filteredTakenExams.length === 0 ? (
+                <div className="text-gray-600">No exams have been taken yet for this term.</div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredTakenExams.map((exam, idx) => {
+                    const startDate = new Date(exam.startDate);
+                    const endDate = new Date(exam.endDate);
+                    return (
+                      <div key={exam._id || idx} className="border rounded-lg p-4 bg-blue-50">
+                        <div>
+                          <h4 className="font-semibold text-lg">{exam.title}</h4>
+                          <div className="text-sm text-gray-700">
+                            <span>Subject: {exam.subject}</span>
+                            <span className="ml-4">Term: {exam.term}</span>
+                            <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                          </div>
+                          <div className="mt-2 text-xs text-blue-600">
+                            You have already taken this exam.
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )
+            ) : null}
+            {activeTab === 'missed' && isLoadingMissed ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <TbFidgetSpinner className="animate-spin text-5xl text-red-600 mb-2" />
+                <span className="text-red-600 font-medium">Loading missed exams...</span>
+              </div>
+            ) : activeTab === 'missed' ? (
+              filteredMissedExams.length === 0 ? (
+                <div className="text-gray-600">No missed exams for this term.</div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredMissedExams.map((exam, idx) => {
+                    const startDate = new Date(exam.startDate);
+                    const endDate = new Date(exam.endDate);
+                    return (
+                      <div key={exam._id || idx} className="border rounded-lg p-4 bg-red-50">
+                        <div>
+                          <h4 className="font-semibold text-lg">{exam.title}</h4>
+                          <div className="text-sm text-gray-700">
+                            <span>Subject: {exam.subject}</span>
+                            <span className="ml-4">Term: {exam.term}</span>
+                            <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                          </div>
+                          <div className="mt-2 text-xs text-red-600">
+                            You missed this exam.
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )
+            ) : null}
           </div>
           {/* Current Term Display */}
           <div className="mb-4 text-lg font-semibold text-green-700">

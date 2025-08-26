@@ -66,10 +66,16 @@ const ExamCreationManagement = () => {
 
   const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
 
-  // Mock existing exams data
+  // Exam fetch with teacherId validation
   const fetchExams = async () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
+    if (!teacherData || !teacherData._id) {
+      setErrorMsg('No teacher ID found. Please log in again.');
+      setIsLoading(false);
+      console.error('Fetch aborted: teacherData or teacherData._id missing', teacherData);
+      return;
+    }
     const url = `${API_BASE_URL}/api/exams/teacher?teacherId=${teacherData._id}`;
     console.log('Fetching exams:', url);
     try {
@@ -79,7 +85,7 @@ const ExamCreationManagement = () => {
       console.log('Exams response status:', res.status);
       const data = await res.json();
       console.log('Exams response data:', data);
-      if (!res.ok) throw new Error(data.error || 'Unable to fetch exams.');
+      if (!res.ok || !Array.isArray(data)) throw new Error(data.error || 'Unable to fetch exams.');
       setExams(data);
       setErrorMsg('');
     } catch (err) {
@@ -94,16 +100,24 @@ const ExamCreationManagement = () => {
   const fetchSubmittedExamsByStudent = async () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
+    if (!teacherData || !teacherData._id) {
+      setErrorMsg('No teacher ID found. Please log in again.');
+      setIsLoading(false);
+      console.error('Fetch aborted: teacherData or teacherData._id missing', teacherData);
+      return;
+    }
     try {
       const res = await fetch(`${API_BASE_URL}/api/exams/submitted-by-student?teacherId=${teacherData._id}`, {
-        credentials: 'include', // <-- Send cookies/session with request
+        credentials: 'include',
       });
-      if (!res.ok) throw new Error('Unable to fetch submitted exams.');
+      console.log('Submitted exams response status:', res.status);
       const data = await res.json();
-      // data is array of { student, exams: [submissions] }
+      console.log('Submitted exams response data:', data);
+      if (!res.ok || !Array.isArray(data)) throw new Error(data.error || 'Unable to fetch submitted exams.');
       setSubmissions(data);
       setErrorMsg('');
     } catch (err) {
+      console.error('Error fetching submitted exams:', err);
       setSubmissions([]);
       setErrorMsg('Sorry, we couldn\'t load student submissions. Please try again or contact support.');
     }

@@ -32,6 +32,10 @@ const ResultsAnalyticsPortal = () => {
   const [selectedTerm, setSelectedTerm] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
 
+  // Add these two states at the top
+  const [subjects, setSubjects] = useState([]);
+  const [examTypes, setExamTypes] = useState([]);
+
   useEffect(() => {
     const storedData = localStorage.getItem('studentData');
     if (storedData) {
@@ -41,17 +45,21 @@ const ResultsAnalyticsPortal = () => {
       setCurrentTerm(student.term || student.currentTerm || '');
       setSelectedTerm(student.term || student.currentTerm || '');
       setSelectedClass(student.className || '');
+      // Check for valid _id before proceeding
+      if (!student._id) {
+        alert('Session expired or invalid. Please log in again.');
+        window.location.replace('/login-authentication');
+      }
     } else {
       setUserName('John Doe');
     }
   }, []);
 
-  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Add this
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
   // Fetch real subjects and exam types from backend
-  const [subjects, setSubjects] = useState([]);
-  const [examTypes, setExamTypes] = useState([]);
   useEffect(() => {
+    if (!studentData?._id) return;
     async function fetchStudentMeta() {
       try {
         const subjectsRes = await fetch(`${API_BASE_URL}/api/student/subjects`);
@@ -66,10 +74,11 @@ const ResultsAnalyticsPortal = () => {
       }
     }
     fetchStudentMeta();
-  }, [API_BASE_URL]);
+  }, [API_BASE_URL, studentData]);
 
   // Fetch results pushed by teacher for this student and term
   const [examResults, setExamResults] = useState([]);
+
   useEffect(() => {
     if (studentData?._id && selectedTerm && selectedClass) {
       fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
@@ -95,14 +104,7 @@ const ResultsAnalyticsPortal = () => {
   }, [studentData, selectedTerm, selectedClass, API_BASE_URL]);
 
   // Fetch achievements if you have a backend endpoint for them
-  const [achievements, setAchievements] = useState([]);
-  useEffect(() => {
-    if (studentData?._id) {
-      fetch(`${API_BASE_URL}/api/student/${studentData._id}/achievements`)
-        .then(res => res.json())
-        .then(data => setAchievements(Array.isArray(data) ? data : []));
-    }
-  }, [studentData, API_BASE_URL]);
+
 
   // Fetch detailed exam data if you have a backend endpoint for it
   const [detailedExamData, setDetailedExamData] = useState({});
