@@ -18,9 +18,13 @@ const TeacherPortal = () => {
 
   useEffect(() => {
     if (teacherData?.className) {
-      // Use API base URL from .env
       const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-      fetch(`${API_BASE_URL}/api/user/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(teacherData.term)}/students`)
+      fetch(
+        `${API_BASE_URL}/api/user/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(teacherData.term)}/students`,
+        {
+          credentials: 'include', // <-- Send cookies/session with request
+        }
+      )
         .then(res => res.json())
         .then(data => {
           setStudentsList(

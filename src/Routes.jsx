@@ -34,11 +34,14 @@ const AppWrapper = ({ children }) => {
       window.location.pathname.startsWith("/admin-dashboard") ||
       window.location.pathname.startsWith("/parent-dashboard");
 
+    // If not authenticated or not on dashboard, do not set timer or listeners
     if (!isAuthenticated || !isDashboard) return;
 
-    let timer;
+    let timer = null;
+
+    // Use a stable reference for the resetTimer function
     const resetTimer = () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         localStorage.removeItem("user");
         alert("Session expired due to inactivity.");
@@ -46,19 +49,22 @@ const AppWrapper = ({ children }) => {
       }, 30 * 60 * 1000); // 30 minutes
     };
 
+    // Attach listeners only once per mount
     window.addEventListener("mousemove", resetTimer);
     window.addEventListener("keydown", resetTimer);
     window.addEventListener("click", resetTimer);
 
+    // Start timer on mount
     resetTimer();
 
+    // Clean up listeners and timer on unmount
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       window.removeEventListener("mousemove", resetTimer);
       window.removeEventListener("keydown", resetTimer);
       window.removeEventListener("click", resetTimer);
     };
-  }, [navigate]);
+  }, []); // <-- Remove navigate from deps to avoid remounts
 
   return (
     <>

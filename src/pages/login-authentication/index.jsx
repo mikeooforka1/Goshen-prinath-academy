@@ -16,9 +16,10 @@ const LoginAuthentication = () => {
     setErrorMsg('');
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/login`, { // <-- Use env variable here
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // <-- Send cookies/session with request
         body: JSON.stringify({
           name: credentials.name.trim(),
           className: credentials.className.trim(),

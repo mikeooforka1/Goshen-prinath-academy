@@ -24,7 +24,12 @@ const StudentDashboard = () => {
     // Example: Fetch pending exams using API base URL from .env
     if (studentData?.className && studentData?.term && studentData?._id) {
       const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-      fetch(`${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentData.className)}&term=${encodeURIComponent(studentData.term)}&studentId=${studentData._id}`)
+      fetch(
+        `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentData.className)}&term=${encodeURIComponent(studentData.term)}&studentId=${studentData._id}`,
+        {
+          credentials: 'include', // <-- Send cookies/session with request
+        }
+      )
         .then(res => res.json())
         .then(data => {
           // handle data (e.g., setPendingExamsCount(data.pending.length))

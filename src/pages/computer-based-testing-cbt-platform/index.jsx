@@ -39,16 +39,19 @@ const ComputerBasedTestingPlatform = () => {
   useEffect(() => {
     const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
     setStudent(studentData);
-    setCurrentTerm(studentData.term || ''); // <-- detect current term
+    setCurrentTerm(studentData.term || '');
 
     const studentClass = studentData.className || studentData.class;
     const studentTerm = studentData.term;
 
     async function fetchCategorizedExams() {
-      setIsLoadingExams(true); // <-- Start spinner
+      setIsLoadingExams(true);
       try {
         const res = await fetch(
-          `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`
+          `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`,
+          {
+            credentials: 'include', // <-- Send cookies/session with request
+          }
         );
         if (!res.ok) throw new Error('Failed to fetch categorized exams');
         const data = await res.json();
@@ -63,7 +66,7 @@ const ComputerBasedTestingPlatform = () => {
         setMissedExams([]);
         setErrorMsg('Unable to load exams. Please check your connection or contact your teacher.');
       }
-      setIsLoadingExams(false); // <-- End spinner
+      setIsLoadingExams(false);
     }
 
     if (studentClass && studentData._id) {
@@ -208,16 +211,19 @@ const ComputerBasedTestingPlatform = () => {
       return;
     }
     try {
-      await fetch(`${API_BASE_URL}/api/exams/submit`, { // <-- Use env variable here
+      await fetch(`${API_BASE_URL}/api/exams/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // <-- Send cookies/session with request
         body: JSON.stringify(examResults)
       });
 
       // Refetch taken exams after submission
       async function fetchTakenExams() {
         try {
-          const res = await fetch(`${API_BASE_URL}/api/exams/student-submissions?studentId=${student._id}`); // <-- Use env variable here
+          const res = await fetch(`${API_BASE_URL}/api/exams/student-submissions?studentId=${student._id}`, {
+            credentials: 'include', // <-- Send cookies/session with request
+          });
           if (!res.ok) throw new Error('Failed to fetch taken exams');
           const data = await res.json();
           setTakenExamIds(Array.isArray(data) ? data.map(sub => sub.examId) : []);

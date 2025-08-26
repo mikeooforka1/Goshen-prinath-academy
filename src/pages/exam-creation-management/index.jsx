@@ -71,7 +71,9 @@ const ExamCreationManagement = () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/exams/teacher?teacherId=${teacherData._id}`);
+      const res = await fetch(`${API_BASE_URL}/api/exams/teacher?teacherId=${teacherData._id}`, {
+        credentials: 'include', // <-- Send cookies/session with request
+      });
       if (!res.ok) throw new Error('Unable to fetch exams. Please try again later.');
       const data = await res.json();
       setExams(data);
@@ -88,7 +90,9 @@ const ExamCreationManagement = () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/exams/submitted-by-student?teacherId=${teacherData._id}`);
+      const res = await fetch(`${API_BASE_URL}/api/exams/submitted-by-student?teacherId=${teacherData._id}`, {
+        credentials: 'include', // <-- Send cookies/session with request
+      });
       if (!res.ok) throw new Error('Unable to fetch submitted exams.');
       const data = await res.json();
       // data is array of { student, exams: [submissions] }
@@ -108,7 +112,9 @@ const ExamCreationManagement = () => {
     try {
       const allSubmissions = [];
       for (const exam of exams) {
-        const res = await fetch(`${API_BASE_URL}/api/exams/submissions?examId=${exam._id}`);
+        const res = await fetch(`${API_BASE_URL}/api/exams/submissions?examId=${exam._id}`, {
+          credentials: 'include', // <-- Send cookies/session with request
+        });
         if (!res.ok) throw new Error('Unable to fetch submissions.');
         const data = await res.json();
         if (Array.isArray(data)) {

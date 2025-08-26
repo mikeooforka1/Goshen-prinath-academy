@@ -14,7 +14,9 @@ const AnnouncementsCarousel = ({ className = '' }) => {
   useEffect(() => {
     async function fetchAnnouncements() {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/announcements`);
+        const res = await fetch(`${API_BASE_URL}/api/announcements`, {
+          credentials: 'include', // <-- Send cookies/session with request
+        });
         const data = await res.json();
         setAnnouncements(Array.isArray(data) ? data : []);
       } catch (err) {
@@ -29,7 +31,9 @@ const AnnouncementsCarousel = ({ className = '' }) => {
     async function fetchComments(announcementId) {
       if (!announcementId) return;
       try {
-        const res = await fetch(`${API_BASE_URL}/api/announcements/${announcementId}/comments`);
+        const res = await fetch(`${API_BASE_URL}/api/announcements/${announcementId}/comments`, {
+          credentials: 'include', // <-- Send cookies/session with request
+        });
         const data = await res.json();
         setComments(prev => ({ ...prev, [announcementId]: Array.isArray(data) ? data : [] }));
       } catch (err) {
