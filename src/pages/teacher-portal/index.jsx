@@ -18,8 +18,9 @@ const TeacherPortal = () => {
 
   useEffect(() => {
     if (teacherData?.className) {
-      // Fetch students registered to the teacher's class and term
-      fetch(`/api/user/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(teacherData.term)}/students`)
+      // Use API base URL from .env
+      const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+      fetch(`${API_BASE_URL}/api/user/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(teacherData.term)}/students`)
         .then(res => res.json())
         .then(data => {
           setStudentsList(

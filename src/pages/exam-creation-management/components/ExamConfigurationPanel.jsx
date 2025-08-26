@@ -53,6 +53,7 @@ const ExamConfigurationPanel = ({
   const [selectedExamId, setSelectedExamId] = useState(null);
   const [submissions, setSubmissions] = useState([]);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
 
   // Fetch teacher data from localStorage (same as DashboardWidgets)
   useEffect(() => {
@@ -177,7 +178,6 @@ const ExamConfigurationPanel = ({
   const handleFinalPublish = async (questions, startDate, endDate) => {
     setShowPreview(false);
     setPublishError('');
-    // Update examData with possibly edited questions and schedule
     const updatedExamData = {
       ...examData,
       questions,
@@ -186,7 +186,7 @@ const ExamConfigurationPanel = ({
       status: 'published',
     };
     try {
-      const res = await fetch('/api/exams/publish', {
+      const res = await fetch(`${API_BASE_URL}/api/exams/publish`, { // <-- Use env variable here
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedExamData),
@@ -222,7 +222,7 @@ const ExamConfigurationPanel = ({
       status: 'draft',
     };
     try {
-      const res = await fetch('/api/exams/save-draft', {
+      const res = await fetch(`${API_BASE_URL}/api/exams/save-draft`, { // <-- Use env variable here
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(draftExamData),
@@ -258,7 +258,7 @@ const ExamConfigurationPanel = ({
   // Fetch submissions for the selected exam
   const fetchSubmissions = async (examId) => {
     setLoadingSubmissions(true);
-    const res = await fetch(`/api/exams/submissions?examId=${examId}`);
+    const res = await fetch(`${API_BASE_URL}/api/exams/submissions?examId=${examId}`); // <-- Use env variable here
     const data = await res.json();
     setSubmissions(Array.isArray(data) ? data : []);
     setLoadingSubmissions(false);

@@ -11,6 +11,7 @@ import BrowserLockdown from './components/BrowserLockdown';
 
 const ComputerBasedTestingPlatform = () => {
   const navigate = useNavigate();
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
 
   const [exams, setExams] = useState([]); // All exams (not used directly now)
   const [student, setStudent] = useState(null);
@@ -47,7 +48,7 @@ const ComputerBasedTestingPlatform = () => {
       setIsLoadingExams(true); // <-- Start spinner
       try {
         const res = await fetch(
-          `/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`
+          `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`
         );
         if (!res.ok) throw new Error('Failed to fetch categorized exams');
         const data = await res.json();
@@ -207,7 +208,7 @@ const ComputerBasedTestingPlatform = () => {
       return;
     }
     try {
-      await fetch('/api/exams/submit', {
+      await fetch(`${API_BASE_URL}/api/exams/submit`, { // <-- Use env variable here
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(examResults)
@@ -216,7 +217,7 @@ const ComputerBasedTestingPlatform = () => {
       // Refetch taken exams after submission
       async function fetchTakenExams() {
         try {
-          const res = await fetch(`/api/exams/student-submissions?studentId=${student._id}`);
+          const res = await fetch(`${API_BASE_URL}/api/exams/student-submissions?studentId=${student._id}`); // <-- Use env variable here
           if (!res.ok) throw new Error('Failed to fetch taken exams');
           const data = await res.json();
           setTakenExamIds(Array.isArray(data) ? data.map(sub => sub.examId) : []);
@@ -235,7 +236,7 @@ const ComputerBasedTestingPlatform = () => {
     } catch (err) {
       showFriendlyError('Submission failed. Please try again.');
     }
-  }, [answers, flaggedQuestions, timeRemaining, violations, navigate, selectedExam, student]);
+  }, [answers, flaggedQuestions, timeRemaining, violations, navigate, selectedExam, student, API_BASE_URL]);
 
   const handleAutoSubmit = useCallback(() => {
     handleSubmitExam();

@@ -46,14 +46,16 @@ const ResultsAnalyticsPortal = () => {
     }
   }, []);
 
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Add this
+
   // Fetch real subjects and exam types from backend
   const [subjects, setSubjects] = useState([]);
   const [examTypes, setExamTypes] = useState([]);
   useEffect(() => {
     async function fetchStudentMeta() {
       try {
-        const subjectsRes = await fetch('/api/student/subjects');
-        const examTypesRes = await fetch('/api/student/exam-types');
+        const subjectsRes = await fetch(`${API_BASE_URL}/api/student/subjects`);
+        const examTypesRes = await fetch(`${API_BASE_URL}/api/student/exam-types`);
         const subjectsData = await subjectsRes.json();
         const examTypesData = await examTypesRes.json();
         setSubjects(subjectsData || []);
@@ -64,13 +66,13 @@ const ResultsAnalyticsPortal = () => {
       }
     }
     fetchStudentMeta();
-  }, []);
+  }, [API_BASE_URL]);
 
   // Fetch results pushed by teacher for this student and term
   const [examResults, setExamResults] = useState([]);
   useEffect(() => {
     if (studentData?._id && selectedTerm && selectedClass) {
-      fetch(`/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
+      fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
         .then(res => res.json())
         .then(data => {
           const formattedResults = data.map((result, idx) => ({
@@ -90,22 +92,21 @@ const ResultsAnalyticsPortal = () => {
           setExamResults(formattedResults);
         });
     }
-  }, [studentData, selectedTerm, selectedClass]);
+  }, [studentData, selectedTerm, selectedClass, API_BASE_URL]);
 
   // Fetch achievements if you have a backend endpoint for them
   const [achievements, setAchievements] = useState([]);
   useEffect(() => {
     if (studentData?._id) {
-      fetch(`/api/student/${studentData._id}/achievements`)
+      fetch(`${API_BASE_URL}/api/student/${studentData._id}/achievements`)
         .then(res => res.json())
         .then(data => setAchievements(Array.isArray(data) ? data : []));
     }
-  }, [studentData]);
+  }, [studentData, API_BASE_URL]);
 
   // Fetch detailed exam data if you have a backend endpoint for it
   const [detailedExamData, setDetailedExamData] = useState({});
   const handleExamDetails = (examId) => {
-    // Fetch details from backend if needed
     setSelectedExam(detailedExamData?.[examId]);
     setIsModalOpen(true);
   };
@@ -114,9 +115,8 @@ const ResultsAnalyticsPortal = () => {
   const [publishedExamModalOpen, setPublishedExamModalOpen] = useState(false);
   const [publishedExamQuestions, setPublishedExamQuestions] = useState(null);
   const handleViewPublishedExam = async (examId) => {
-    // Fetch exam details (including questions) from backend
     try {
-      const res = await fetch(`/api/exams/${examId}`);
+      const res = await fetch(`${API_BASE_URL}/api/exams/${examId}`);
       const exam = await res.json();
       setPublishedExamQuestions(exam);
       setPublishedExamModalOpen(true);

@@ -9,12 +9,14 @@ const LoginAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
+
   const handleLogin = async (credentials) => {
     setIsLoading(true);
     setErrorMsg('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, { // <-- Use env variable here
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

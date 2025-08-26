@@ -11,7 +11,7 @@ const QuickActionButtons = ({ className = '' }) => {
       icon: 'Play',
       color: 'bg-primary text-primary-foreground',
       path: '/computer-based-testing-cbt-platform',
-      badge: 2
+      badge: null
     },
     {
       id: 'view-results',

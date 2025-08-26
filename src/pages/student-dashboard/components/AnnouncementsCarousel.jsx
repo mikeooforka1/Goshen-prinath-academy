@@ -8,11 +8,13 @@ const AnnouncementsCarousel = ({ className = '' }) => {
   const [announcements, setAnnouncements] = useState([]);
   const [comments, setComments] = useState({}); // Store comments keyed by announcement ID
 
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+
   // Fetch announcements from backend
   useEffect(() => {
     async function fetchAnnouncements() {
       try {
-        const res = await fetch('/api/announcements');
+        const res = await fetch(`${API_BASE_URL}/api/announcements`);
         const data = await res.json();
         setAnnouncements(Array.isArray(data) ? data : []);
       } catch (err) {
@@ -20,14 +22,14 @@ const AnnouncementsCarousel = ({ className = '' }) => {
       }
     }
     fetchAnnouncements();
-  }, []);
+  }, [API_BASE_URL]);
 
   // Fetch comments for current announcement from backend
   useEffect(() => {
     async function fetchComments(announcementId) {
       if (!announcementId) return;
       try {
-        const res = await fetch(`/api/announcements/${announcementId}/comments`);
+        const res = await fetch(`${API_BASE_URL}/api/announcements/${announcementId}/comments`);
         const data = await res.json();
         setComments(prev => ({ ...prev, [announcementId]: Array.isArray(data) ? data : [] }));
       } catch (err) {
@@ -40,7 +42,7 @@ const AnnouncementsCarousel = ({ className = '' }) => {
         fetchComments(currentAnnouncementId);
       }
     }
-  }, [announcements, currentIndex, comments]);
+  }, [announcements, currentIndex, comments, API_BASE_URL]);
 
   useEffect(() => {
     if (!isAutoPlaying || announcements.length === 0) return;

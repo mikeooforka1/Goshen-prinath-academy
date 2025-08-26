@@ -64,12 +64,14 @@ const ExamCreationManagement = () => {
 
   const [questions, setQuestions] = useState([]);
 
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
+
   // Mock existing exams data
   const fetchExams = async () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
     try {
-      const res = await fetch(`/api/exams/teacher?teacherId=${teacherData._id}`);
+      const res = await fetch(`${API_BASE_URL}/api/exams/teacher?teacherId=${teacherData._id}`);
       if (!res.ok) throw new Error('Unable to fetch exams. Please try again later.');
       const data = await res.json();
       setExams(data);
@@ -86,7 +88,7 @@ const ExamCreationManagement = () => {
     setIsLoading(true);
     const teacherData = JSON.parse(localStorage.getItem('teacherData') || '{}');
     try {
-      const res = await fetch(`/api/exams/submitted-by-student?teacherId=${teacherData._id}`);
+      const res = await fetch(`${API_BASE_URL}/api/exams/submitted-by-student?teacherId=${teacherData._id}`);
       if (!res.ok) throw new Error('Unable to fetch submitted exams.');
       const data = await res.json();
       // data is array of { student, exams: [submissions] }
@@ -99,14 +101,6 @@ const ExamCreationManagement = () => {
     setIsLoading(false);
   };
 
-  useEffect(() => {
-    fetchExams();
-  }, []);
-
-  useEffect(() => {
-    fetchSubmittedExamsByStudent();
-  }, [exams]);
-
   // Fetch all submissions for teacher's exams
   const fetchAllSubmissions = async () => {
     if (!exams.length) return;
@@ -114,7 +108,7 @@ const ExamCreationManagement = () => {
     try {
       const allSubmissions = [];
       for (const exam of exams) {
-        const res = await fetch(`/api/exams/submissions?examId=${exam._id}`);
+        const res = await fetch(`${API_BASE_URL}/api/exams/submissions?examId=${exam._id}`);
         if (!res.ok) throw new Error('Unable to fetch submissions.');
         const data = await res.json();
         if (Array.isArray(data)) {
@@ -186,7 +180,7 @@ const ExamCreationManagement = () => {
         endDate: examData.endDate,
         photo: '',
       };
-      const res = await fetch('/api/exams/publish', {
+      const res = await fetch(`${API_BASE_URL}/api/exams/publish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
