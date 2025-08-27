@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import Image from '../../components/AppImage';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
+import { MdMenu } from "react-icons/md"; // <-- Import the menu icon
 
 const LandingPage = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -30,13 +31,13 @@ const LandingPage = () => {
 
   const testimonials = [
     {
-      name: 'Sarah emmanuel',
+      name: 'cynthia amaka',
       role: 'Parent',
       content: 'GOSHEN PRINATH ACADEMY has truly transformed my child\'s learning journey. The dedicated teachers and excellent facilities make it outstanding.',
       rating: 5
     },
     {
-      name: 'Michael Chris',
+      name: 'Michael chibueze',
       role: 'Alumni',
       content: 'The foundation I received here prepared me for university and beyond. The emphasis on life-long learning is remarkable.',
       rating: 5
@@ -49,11 +50,15 @@ const LandingPage = () => {
     }
   ];
 
-  const upcomingEvents = [
-    { date: '15 Jan', event: 'New Student Orientation', time: '9:00 AM' },
-    { date: '22 Jan', event: 'Parent-Teacher Conference', time: '10:00 AM' },
-    { date: '28 Jan', event: 'Science Exhibition', time: '2:00 PM' }
-  ];
+  
+
+  const founder = {
+    name: "Mr. Nnamdi Nkaru",
+    title: "Founder & Visionary Leader",
+    image: "/assets/images/founder.jpg",
+    bio: "Mr. Nnamdi Nkaru is a passionate educator and visionary leader whose commitment to excellence and character development has shaped the culture of Goshen Prinath Academy. With decades of experience, he inspires both staff and students to pursue greatness, embrace lifelong learning, and make a positive impact in society.",
+    quote: "Education is not just about imparting knowledge, but about nurturing minds and building character for a brighter future."
+  };
 
   const handleNavigation = (path) => {
     window.location.href = path;
@@ -111,18 +116,16 @@ const LandingPage = () => {
               >
                  Login
               </Button>
-              {/* Removed Apply Now button */}
             </div>
 
-            {/* Mobile Menu Toggle */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
+            {/* Mobile Menu Toggle - use MdMenu for mobile */}
+            <button
+              className="md:hidden p-2 rounded-lg focus:outline-none"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label="Open menu"
             >
-              <Icon name="Menu" size={20} />
-            </Button>
+              <MdMenu size={28} className="menu-icon" />
+            </button>
           </div>
 
           {/* Mobile Menu */}
@@ -262,22 +265,67 @@ const LandingPage = () => {
       </section>
       {/* School Promo Image Section */}
       <section className="py-12 bg-muted/10">
+        <div className="container mx-auto px-0 lg:px-0">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="flex flex-col items-center justify-center w-full"
+          >
+            <div className="w-full h-[300px] sm:h-[400px] md:h-[500px] lg:h-[600px] xl:h-[700px] 2xl:h-[800px] rounded-xl overflow-hidden shadow-lg">
+              <Image
+                src="/assets/images/student-pic.jpg"
+                alt="GOSHEN PRINATH ACADEMY Promo"
+                className="w-full h-full object-cover"
+                style={{ width: '100%', height: '100%' }}
+              />
+            </div>
+          </motion.div>
+        </div>
+      </section>
+      {/* Founder Section (increase card and icon size for fuller look) */}
+      <section className="py-20 bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <div className="container mx-auto px-4 lg:px-6">
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
-            className="flex flex-col items-center justify-center"
+            className="max-w-3xl mx-auto mb-16 text-center"
           >
-            <div className="w-full max-w-3xl rounded-xl overflow-hidden shadow-lg">
-              <Image
-                src="/assets/images/student-pic.jpg" // Save your uploaded image as goshen_promo.jpg in public/assets/images
-                alt="GOSHEN PRINATH ACADEMY Promo"
-                className="w-full h-auto object-cover"
-                style={{ maxHeight: '400px' }}
-              />
-            </div>
+            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-foreground mb-4">
+              Founder
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              The driving force behind our vision and values.
+            </p>
           </motion.div>
+          <div className="flex flex-col items-center justify-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.7 }}
+              className="bg-card border border-border rounded-2xl shadow-2xl p-12 w-full max-w-xl flex flex-col items-center"
+            >
+              <div
+                className="w-72 h-72 rounded-full overflow-hidden mb-8 border-4 border-primary/30 shadow-xl flex items-center justify-center"
+                style={{ boxShadow: '0 0 48px #2563eb33', background: '#fff' }}
+              >
+                <img
+                  src={founder.image}
+                  alt={founder.name}
+                  className="w-full h-full object-cover object-top"
+                  style={{ objectPosition: 'top center' }}
+                />
+              </div>
+              <Icon name="Award" size={48} className="text-primary mb-4" />
+              <h3 className="text-3xl font-heading font-bold text-primary mb-2">{founder.name}</h3>
+              <p className="text-xl font-semibold text-muted-foreground mb-4">{founder.title}</p>
+              <p className="text-lg text-foreground mb-8">{founder.bio}</p>
+              <blockquote className="italic text-primary border-l-4 border-primary pl-4 mb-2 text-lg">
+                "{founder.quote}"
+              </blockquote>
+            </motion.div>
+          </div>
         </div>
       </section>
       {/* Achievements Section */}
@@ -320,6 +368,175 @@ const LandingPage = () => {
                 </div>
               </motion.div>
             ))}
+          </div>
+        </div>
+      </section>
+      {/* Value Proposition Section */}
+      <section className="py-20 bg-gradient-to-br from-accent/10 via-background to-primary/10">
+        <div className="container mx-auto px-4 lg:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="max-w-2xl mx-auto mb-16 text-center"
+          >
+            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-primary mb-4">
+              Our Promise to Every Student
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              At Goshen Prinath Academy, we believe every child deserves a nurturing environment, innovative learning, and opportunities to shine.
+            </p>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.1 }}
+              className="bg-card border border-primary/20 rounded-xl p-6 text-center shadow hover:shadow-lg transition-shadow"
+            >
+              <Icon name="Heart" size={32} className="text-primary mx-auto mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Caring Community</h3>
+              <p className="text-muted-foreground font-body">
+                Supportive teachers and staff who care about every student’s growth and well-being.
+              </p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+              className="bg-card border border-primary/20 rounded-xl p-6 text-center shadow hover:shadow-lg transition-shadow"
+            >
+              <Icon name="Lightbulb" size={32} className="text-primary mx-auto mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Innovative Learning</h3>
+              <p className="text-muted-foreground font-body">
+                Modern teaching methods and technology to spark curiosity and creativity.
+              </p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.3 }}
+              className="bg-card border border-primary/20 rounded-xl p-6 text-center shadow hover:shadow-lg transition-shadow"
+            >
+              <Icon name="Trophy" size={32} className="text-primary mx-auto mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Opportunities to Shine</h3>
+              <p className="text-muted-foreground font-body">
+                Clubs, competitions, and leadership programs to help students discover and develop their talents.
+              </p>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+      {/* Activities & Clubs Section */}
+      <section className="py-20 bg-gradient-to-br from-primary/10 via-background to-accent/10">
+        <div className="container mx-auto px-4 lg:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="max-w-2xl mx-auto mb-16 text-center"
+          >
+            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-primary mb-4">
+              Life Beyond the Classroom
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              Our students enjoy a rich variety of clubs, sports, and creative activities that build confidence and friendships.
+            </p>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7 }}
+              className="bg-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center"
+            >
+              <Icon name="Football" size={36} className="text-accent mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Sports & Fitness</h3>
+              <p className="text-muted-foreground font-body">
+                Football, basketball, athletics and more—our sports programs encourage teamwork and healthy living.
+              </p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.1 }}
+              className="bg-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center"
+            >
+              <Icon name="Music" size={36} className="text-accent mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Music & Arts</h3>
+              <p className="text-muted-foreground font-body">
+                Choir, drama, and art clubs help students express themselves and discover new talents.
+              </p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2 }}
+              className="bg-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center"
+            >
+              <Icon name="Code" size={36} className="text-accent mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">STEM & Innovation</h3>
+              <p className="text-muted-foreground font-body">
+                Science, coding, and robotics clubs prepare students for the future and foster curiosity.
+              </p>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Core Values Section */}
+      <section className="py-20 bg-gradient-to-br from-primary/10 via-background to-accent/10">
+        <div className="container mx-auto px-4 lg:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="max-w-2xl mx-auto mb-16 text-center"
+          >
+            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-primary mb-4">
+              Our Core Values
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              The foundation of Goshen Prinath Academy is built on values that shape our students for life.
+            </p>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7 }}
+              className="bg-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center"
+            >
+              <Icon name="ShieldCheck" size={36} className="text-primary mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Integrity</h3>
+              <p className="text-muted-foreground font-body">
+                We instill honesty, responsibility, and strong moral principles in every student.
+              </p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.1 }}
+              className="bg-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center"
+            >
+              <Icon name="Users" size={36} className="text-primary mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Respect</h3>
+              <p className="text-muted-foreground font-body">
+                We celebrate diversity and foster a culture of respect for self and others.
+              </p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2 }}
+              className="bg-card rounded-xl shadow-lg p-6 flex flex-col items-center text-center"
+            >
+              <Icon name="TrendingUp" size={36} className="text-primary mb-4" />
+              <h3 className="text-xl font-heading font-semibold text-primary mb-2">Excellence</h3>
+              <p className="text-muted-foreground font-body">
+                We encourage our students to strive for their best in academics, character, and leadership.
+              </p>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -366,43 +583,31 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
-      {/* Upcoming Events */}
-      <section className="py-20 bg-muted/30">
-        <div className="container mx-auto px-4 lg:px-6">
-          <motion.div 
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-16"
+      {/* Call to Action Section */}
+      <section className="py-16 bg-primary/5">
+        <div className="container mx-auto px-4 lg:px-6 flex flex-col items-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.7 }}
+            className="bg-card border border-primary/20 rounded-xl shadow-lg p-8 w-full max-w-2xl text-center"
           >
-            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-foreground mb-4">
-              Upcoming Events
+            <h2 className="text-2xl lg:text-3xl font-heading font-bold text-primary mb-4">
+              Ready to Join Our Family?
             </h2>
-            <p className="text-lg text-muted-foreground">
-              Stay updated with our latest events and activities.
+            <p className="text-lg text-muted-foreground mb-6">
+              Discover the difference at Goshen Prinath Academy. Start your journey today!
             </p>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => window.location.href = '/admissions'}
+              className="font-body"
+            >
+              <Icon name="ArrowRightCircle" size={20} className="mr-2" />
+              Apply Now
+            </Button>
           </motion.div>
-
-          <div className="max-w-2xl mx-auto space-y-4">
-            {upcomingEvents?.map((event, index) => (
-              <motion.div
-                key={event?.event}
-                initial={{ opacity: 0, x: -50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.8, delay: index * 0.1 }}
-                className="bg-card border border-border rounded-lg p-4 flex items-center space-x-4"
-              >
-                <div className="w-16 h-16 bg-primary/10 rounded-lg flex flex-col items-center justify-center">
-                  <span className="text-xs font-caption text-primary">{event?.date}</span>
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-heading font-semibold text-foreground">{event?.event}</h4>
-                  <p className="text-sm text-muted-foreground">{event?.time}</p>
-                </div>
-                <Icon name="Calendar" size={20} className="text-muted-foreground" />
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
       {/* Footer */}
@@ -481,7 +686,7 @@ const LandingPage = () => {
 
           <div className="border-t border-border mt-8 pt-8 text-center">
             <p className="text-sm font-body text-muted-foreground">
-              © 2024 GOSHEN PRINATH ACADEMY. All rights reserved. | Raising Life-Long Learners
+              © 2025 GOSHEN PRINATH ACADEMY. All rights reserved. | Raising Life-Long Learners
             </p>
           </div>
         </div>

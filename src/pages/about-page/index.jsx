@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import Image from '../../components/AppImage';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
+import { MdMenu } from "react-icons/md"; // <-- Import the menu icon
 
 const AboutPage = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -176,20 +177,18 @@ const AboutPage = () => {
                 onClick={() => handleNavigation('/login-authentication')}
                 className="font-body text-sm"
               >
-              Login
+                Login
               </Button>
-              {/* Removed Apply Now button */}
             </div>
 
-            {/* Mobile Menu Toggle */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
+            {/* Mobile Menu Toggle - use MdMenu for mobile */}
+            <button
+              className="md:hidden p-2 rounded-lg focus:outline-none"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label="Open menu"
             >
-              <Icon name="Menu" size={20} />
-            </Button>
+              <MdMenu size={28} className="menu-icon" />
+            </button>
           </div>
 
           {/* Mobile Menu */}
@@ -255,57 +254,70 @@ const AboutPage = () => {
         </div>
       </section>
 
-      {/* GPA Slogan, Motto, Mission & Vision - NEW SECTION */}
-      <section className="pt-8 pb-8 bg-muted/10">
+      {/* Modern & Professional GPA Slogan, Motto, Mission & Vision Section */}
+      <section className="pt-12 pb-12 bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <div className="container mx-auto px-4 lg:px-6">
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
-            className="max-w-3xl mx-auto text-center mb-12"
+            className="max-w-4xl mx-auto text-center mb-12"
           >
-            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-primary mb-4">
+            <h2 className="text-4xl lg:text-5xl font-heading font-extrabold text-primary mb-6 tracking-tight">
               GPA Slogan
             </h2>
-            <p className="text-xl font-body text-muted-foreground mb-6">
-              <span className="font-semibold">Hand - in - Hand We Learn</span>
-            </p>
-            <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
-              Motto
-            </h3>
-            <p className="text-lg font-body text-primary mb-6">
-              Raising Life-Long Learners
-            </p>
-            <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
-              Mission Statement
-            </h3>
-            <p className="text-lg font-body text-muted-foreground mb-4">
-              Our Mission statement is inspired by our acronym <span className="font-bold text-primary">"PRINATH"</span>
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left mb-8">
-              <ul className="space-y-2 font-body text-base text-muted-foreground">
-                <li><span className="font-bold text-primary">P</span> = Partnering with family and community.</li>
-                <li><span className="font-bold text-primary">R</span> = Revamping the teaching profession.</li>
-                <li><span className="font-bold text-primary">I</span> = Integrating excellence.</li>
-                <li><span className="font-bold text-primary">N</span> = Nurturing a love for learning.</li>
-              </ul>
-              <ul className="space-y-2 font-body text-base text-muted-foreground">
-                <li><span className="font-bold text-primary">A</span> = Actively making learning individualistic and innovative.</li>
-                <li><span className="font-bold text-primary">T</span> = Teaching our children a contextual body of organized knowledge.</li>
-                <li><span className="font-bold text-primary">H</span> = Hand - in -hand learning</li>
-              </ul>
+            <div className="flex flex-col items-center justify-center mb-8">
+              <Icon name="Handshake" size={48} className="text-accent mb-2" />
+              <p className="text-2xl lg:text-3xl font-body font-semibold text-muted-foreground bg-card px-6 py-3 rounded-xl shadow inline-block">
+                Hand-in-Hand We Learn
+              </p>
             </div>
-            <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
-              Vision Statement
-            </h3>
-            <p className="text-lg font-body text-muted-foreground">
-              GPA envisions being an educational environment that produces self-directed and stimulated minds that demonstrate high value and excellence for global citizenship.
-            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+              <div>
+                <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
+                  Motto
+                </h3>
+                <p className="text-xl font-body text-primary mb-4 bg-card px-4 py-2 rounded-lg shadow">
+                  Raising Life-Long Learners
+                </p>
+              </div>
+              <div>
+                <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
+                  Mission Statement
+                </h3>
+                <p className="text-lg font-body text-muted-foreground mb-2">
+                  Inspired by our acronym <span className="font-bold text-primary">"PRINATH"</span>
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left mt-2">
+                  <ul className="space-y-2 font-body text-base text-muted-foreground">
+                    <li><span className="font-bold text-primary">P</span> — Partnering with family and community.</li>
+                    <li><span className="font-bold text-primary">R</span> — Revamping the teaching profession.</li>
+                    <li><span className="font-bold text-primary">I</span> — Integrating excellence.</li>
+                    <li><span className="font-bold text-primary">N</span> — Nurturing a love for learning.</li>
+                  </ul>
+                  <ul className="space-y-2 font-body text-base text-muted-foreground">
+                    <li><span className="font-bold text-primary">A</span> — Actively making learning individualistic and innovative.</li>
+                    <li><span className="font-bold text-primary">T</span> — Teaching our children a contextual body of organized knowledge.</li>
+                    <li><span className="font-bold text-primary">H</span> — Hand-in-Hand learning.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div className="mt-8">
+              <h3 className="text-2xl font-heading font-bold text-foreground mb-2">
+                Vision Statement
+              </h3>
+              <div className="bg-card px-6 py-4 rounded-xl shadow-lg inline-block">
+                <p className="text-lg font-body text-muted-foreground">
+                  GPA envisions being an educational environment that produces self-directed and stimulated minds that demonstrate high value and excellence for global citizenship.
+                </p>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Welcome Back Image Section */}
+      {/* Welcome Back Image Section - Enlarged and with Card Text, fully responsive */}
       <section className="py-8 bg-muted/5">
         <div className="container mx-auto px-4 lg:px-6">
           <motion.div
@@ -314,13 +326,23 @@ const AboutPage = () => {
             transition={{ duration: 0.8 }}
             className="flex flex-col items-center justify-center"
           >
-            <div className="w-full max-w-2xl rounded-xl overflow-hidden shadow-lg">
+            <div className="relative w-full max-w-4xl rounded-2xl overflow-hidden shadow-xl mx-auto">
               <Image
-                src="/assets/images/happy_students.jpg" // Save your uploaded image as happy_students.jpg in public/assets/images
+                src="/assets/images/happy_students.jpg"
                 alt="Welcome Back to School"
-                className="w-full h-auto object-cover"
-                style={{ maxHeight: '400px' }}
+                className="w-full h-[220px] sm:h-[320px] md:h-[400px] lg:h-[550px] object-cover"
+                style={{ minHeight: '180px', maxHeight: '60vh' }}
               />
+              <div className="absolute bottom-4 left-4 right-4 md:bottom-8 md:left-8 md:right-8 bg-white/80 backdrop-blur-lg rounded-xl shadow-lg p-4 md:p-6 flex flex-col items-start max-w-xl mx-auto"
+                style={{ zIndex: 2 }}
+              >
+                <h3 className="text-xl md:text-2xl font-heading font-bold text-primary mb-2">
+                  Joyful Learning Environment
+                </h3>
+                <p className="text-base md:text-lg text-muted-foreground font-body">
+                  At Goshen Prinath Academy, students thrive in a vibrant, supportive atmosphere that encourages curiosity, teamwork, and lifelong friendships.
+                </p>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -433,13 +455,13 @@ const AboutPage = () => {
             </p>
           </motion.div>
 
-          {/* Founder Card Centered */}
+          {/* Founder Card Centered - enlarged card and icon */}
           <div className="flex justify-center">
             <motion.div
               initial={{ opacity: 0, y: 50 }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
-              className="bg-card border border-border rounded-xl p-8 text-center hover:shadow-lg transition-shadow relative overflow-hidden max-w-xs w-full"
+              className="bg-card border border-border rounded-2xl shadow-2xl p-12 text-center hover:shadow-lg transition-shadow relative overflow-hidden max-w-xl w-full flex flex-col items-center"
             >
               <div 
                 className="absolute top-2 right-2 w-10 h-10 opacity-5 rounded-full"
@@ -449,17 +471,19 @@ const AboutPage = () => {
                   backgroundPosition: 'center'
                 }}
               ></div>
-              <div className="w-24 h-24 rounded-full overflow-hidden mx-auto mb-6 border-4 border-primary/10">
+              <div className="w-44 h-44 rounded-full overflow-hidden mx-auto mb-8 border-4 border-primary/10 flex items-center justify-center" style={{ boxShadow: '0 0 32px #2563eb33', background: '#fff' }}>
                 <Image 
                   src={facultyMembers[0]?.photo}
                   alt={facultyMembers[0]?.name || 'Founder'}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
+                  style={{ objectPosition: 'top center' }}
                 />
               </div>
-              <h3 className="text-lg font-heading font-semibold text-foreground mb-2 min-h-[1.5em]">
+              <Icon name="Award" size={48} className="text-primary mb-4" />
+              <h3 className="text-3xl font-heading font-bold text-primary mb-2 min-h-[1.5em]">
                 {facultyMembers[0]?.name || <span className="text-muted-foreground italic">[Founder Name]</span>}
               </h3>
-              <p className="text-primary font-body font-medium text-base mb-2">
+              <p className="text-xl font-semibold text-muted-foreground mb-2">
                 {facultyMembers[0]?.position}
               </p>
             </motion.div>
@@ -649,7 +673,6 @@ const AboutPage = () => {
             <p className="text-xl mb-8 text-primary-foreground/80">
               Take the first step towards an exceptional educational journey at GOSHEN PRINATH ACADEMY
             </p>
-            {/* Removed Apply Now and Schedule Visit buttons */}
           </motion.div>
         </div>
       </section>

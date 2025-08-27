@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import Icon from '../../../components/AppIcon';
 
-const BrowserLockdown = ({ isActive, onViolation }) => {
+const ALLOWED_IPS = [
+  "192.168.0.200",
+  "192.168.0.1",
+];
+
+const BrowserLockdown = ({ isActive, onViolation, children }) => {
   const [violations, setViolations] = useState([]);
   const [showWarning, setShowWarning] = useState(false);
+  const [tabActive, setTabActive] = useState(true);
+  const [ipAllowed, setIpAllowed] = useState(null);
 
   useEffect(() => {
     if (!isActive) return;
@@ -15,12 +22,13 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
       return false;
     };
 
-    // Disable common keyboard shortcuts
+    // Disable common keyboard shortcuts and copy/paste
     const handleKeyDown = (e) => {
       const forbiddenKeys = [
         'F12', // Developer tools
         'F5',  // Refresh
         'F11', // Fullscreen toggle
+        'PrintScreen', // Screenshot
       ];
 
       const forbiddenCombos = [
@@ -36,6 +44,9 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
         { ctrl: true, shift: true, key: 'j' }, // Console
         { ctrl: true, shift: true, key: 'c' }, // Developer tools
         { alt: true, key: 'Tab' }, // Alt+Tab
+        { ctrl: true, key: 'c' }, // Copy
+        { ctrl: true, key: 'v' }, // Paste
+        { ctrl: true, key: 'x' }, // Cut
       ];
 
       if (forbiddenKeys?.includes(e?.key)) {
@@ -57,10 +68,30 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
       }
     };
 
+    // Block copy, cut, paste events
+    const handleCopy = (e) => {
+      e?.preventDefault();
+      recordViolation('Copy attempted');
+      return false;
+    };
+    const handleCut = (e) => {
+      e?.preventDefault();
+      recordViolation('Cut attempted');
+      return false;
+    };
+    const handlePaste = (e) => {
+      e?.preventDefault();
+      recordViolation('Paste attempted');
+      return false;
+    };
+
     // Detect tab switching/window blur
     const handleVisibilityChange = () => {
       if (document.hidden) {
+        setTabActive(false);
         recordViolation('Tab switched or window minimized');
+      } else {
+        setTabActive(true);
       }
     };
 
@@ -76,9 +107,33 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
       }
     };
 
+    // Try to block camera/mic access (will only work if you control those APIs)
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      const originalGetUserMedia = navigator.mediaDevices.getUserMedia;
+      navigator.mediaDevices.getUserMedia = function() {
+        recordViolation('Attempt to access camera/microphone');
+        return Promise.reject(new Error('Camera/microphone access blocked during exam'));
+      };
+      // Restore on cleanup
+      return () => {
+        navigator.mediaDevices.getUserMedia = originalGetUserMedia;
+        document.removeEventListener('contextmenu', handleContextMenu);
+        document.removeEventListener('keydown', handleKeyDown);
+        document.removeEventListener('copy', handleCopy);
+        document.removeEventListener('cut', handleCut);
+        document.removeEventListener('paste', handlePaste);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        window.removeEventListener('blur', handleWindowBlur);
+        document.removeEventListener('selectstart', handleSelectStart);
+      };
+    }
+
     // Add event listeners
     document.addEventListener('contextmenu', handleContextMenu);
     document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('copy', handleCopy);
+    document.addEventListener('cut', handleCut);
+    document.addEventListener('paste', handlePaste);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('blur', handleWindowBlur);
     document.addEventListener('selectstart', handleSelectStart);
@@ -87,11 +142,28 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu);
       document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('copy', handleCopy);
+      document.removeEventListener('cut', handleCut);
+      document.removeEventListener('paste', handlePaste);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleWindowBlur);
       document.removeEventListener('selectstart', handleSelectStart);
     };
   }, [isActive]);
+
+  useEffect(() => {
+    // Get client IP using a public API
+    fetch("https://api.ipify.org?format=json")
+      .then(res => res.json())
+      .then(data => {
+        if (ALLOWED_IPS.includes(data.ip)) {
+          setIpAllowed(true);
+        } else {
+          setIpAllowed(false);
+        }
+      })
+      .catch(() => setIpAllowed(false));
+  }, []);
 
   const recordViolation = (type) => {
     const violation = {
@@ -102,15 +174,36 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
 
     setViolations(prev => [...prev, violation]);
     setShowWarning(true);
-    
+
     // Auto-hide warning after 3 seconds
     setTimeout(() => setShowWarning(false), 3000);
-    
     // Notify parent component
     onViolation?.(violation);
   };
 
   if (!isActive) return null;
+
+  if (ipAllowed === null) {
+    // Still checking IP
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-white z-50">
+        <span className="text-lg font-bold">Checking network access...</span>
+      </div>
+    );
+  }
+
+  if (!ipAllowed) {
+    // Block UI if IP not allowed
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-90 flex flex-col items-center justify-center z-[100]">
+        <span className="text-white text-2xl font-bold mb-4">Access Denied</span>
+        <span className="text-white text-base">
+          This exam can only be accessed from authorized school computers.<br />
+          Please contact your administrator.
+        </span>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -125,8 +218,20 @@ const BrowserLockdown = ({ isActive, onViolation }) => {
           </div>
         </div>
       )}
-     
-      {/* Violation Counter (for debugging/monitoring) */}
+
+      {/* Tab switch blocking overlay */}
+      {!tabActive && (
+        <div className="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center z-[100]">
+          <Icon name="AlertTriangle" size={48} className="mb-4 text-yellow-400" />
+          <div className="text-white text-xl font-bold mb-2">Exam Locked</div>
+          <div className="text-white text-base mb-4">
+            You switched tabs or minimized the window.<br />
+            Please return to this tab to continue your exam.
+          </div>
+        </div>
+      )}
+
+      {/* Violation Counter */}
       {violations?.length > 0 && (
         <div className="fixed bottom-4 left-4 z-50">
           <div className="bg-yellow-600 text-white px-3 py-2 rounded-lg shadow-lg flex items-center space-x-2">

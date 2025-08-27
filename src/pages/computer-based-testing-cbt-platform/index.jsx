@@ -7,7 +7,19 @@ import QuestionNavigation from './components/QuestionNavigation';
 import ExamControls from './components/ExamControls';
 import BrowserLockdown from './components/BrowserLockdown';
 
+const POLLING_INTERVAL = 30000; // 30 seconds
 
+// Countdown utility
+function getCountdownString(targetDate) {
+  const now = new Date();
+  const diff = new Date(targetDate) - now;
+  if (diff <= 0) return '';
+  const totalSeconds = Math.floor(diff / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${hours}h ${minutes}m ${seconds}s`;
+}
 
 const ComputerBasedTestingPlatform = () => {
   const navigate = useNavigate();
@@ -41,6 +53,9 @@ const ComputerBasedTestingPlatform = () => {
   const [isLoadingTaken, setIsLoadingTaken] = useState(false);
   const [isLoadingMissed, setIsLoadingMissed] = useState(false);
 
+  // Add countdown state for pending exams
+  const [pendingCountdowns, setPendingCountdowns] = useState({});
+
   useEffect(() => {
     const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
     setStudent(studentData);
@@ -48,6 +63,8 @@ const ComputerBasedTestingPlatform = () => {
 
     const studentClass = studentData.className || studentData.class;
     const studentTerm = studentData.term;
+
+    let pollingTimer;
 
     async function fetchCategorizedExams() {
       setIsLoadingPending(true);
@@ -62,25 +79,20 @@ const ComputerBasedTestingPlatform = () => {
           return;
         }
         const url = `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`;
-        console.log('[CBT] Fetching categorized exams:', url);
         const res = await fetch(url, {
           credentials: 'include',
         });
-        console.log('[CBT] Response status:', res.status);
         if (!res.ok) {
           const errorText = await res.text();
-          console.error('[CBT] Fetch failed:', errorText);
-          throw new Error('Failed to fetch categorized exams');
+          throw new Error(errorText || 'Failed to fetch categorized exams');
         }
         const data = await res.json();
-        console.log('[CBT] Fetched exam data:', data);
         setPendingExams(Array.isArray(data.pending) ? data.pending : []);
         setTakenExams(Array.isArray(data.taken) ? data.taken : []);
         setMissedExams(Array.isArray(data.missed) ? data.missed : []);
         setTakenExamIds(Array.isArray(data.taken) ? data.taken.map(exam => exam._id) : []);
         setErrorMsg('');
       } catch (err) {
-        console.error('[CBT] Error fetching exams:', err);
         setPendingExams([]);
         setTakenExams([]);
         setMissedExams([]);
@@ -91,10 +103,18 @@ const ComputerBasedTestingPlatform = () => {
       setIsLoadingMissed(false);
     }
 
-    // Fetch instantly when student data is available
+    // Initial fetch
     if (studentClass && studentData._id) {
       fetchCategorizedExams();
+      // Polling setup
+      pollingTimer = setInterval(() => {
+        fetchCategorizedExams();
+      }, POLLING_INTERVAL);
     }
+
+    return () => {
+      if (pollingTimer) clearInterval(pollingTimer);
+    };
   }, [API_BASE_URL, activeTab]);
 
   // Timer effect
@@ -426,7 +446,7 @@ const ComputerBasedTestingPlatform = () => {
                   {filteredPendingExams.map((exam, idx) => {
                     const startDate = new Date(exam.startDate);
                     const endDate = new Date(exam.endDate);
-                    const canStart = new Date() >= startDate && new Date() <= endDate;
+                    const canStart = new Date() >= new Date(exam.startDate) && new Date() <= new Date(exam.endDate);
                     return (
                       <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
                         <div className="flex justify-between items-center">
@@ -453,9 +473,14 @@ const ComputerBasedTestingPlatform = () => {
                             Start Now
                           </button>
                         </div>
-                        {new Date() < startDate && (
+                        {!canStart && (
                           <div className="mt-2 text-xs text-orange-600">
                             Exam will be available on {startDate.toLocaleString()}
+                            {pendingCountdowns[exam._id] && (
+                              <span className="ml-2 text-gray-700 font-semibold">
+                                (Starts in {pendingCountdowns[exam._id]})
+                              </span>
+                            )}
                           </div>
                         )}
                         {new Date() > endDate && (

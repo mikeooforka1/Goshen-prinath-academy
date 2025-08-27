@@ -87,9 +87,8 @@ const LoginForm = ({ onLogin, isLoading }) => {
             onChange={e => setToken(e.target.value)}
             required
           />
-          <button
-            type="button"
-            className="absolute right-2 top-2 text-muted-foreground"
+          <span
+            className="absolute right-3 top-1/2 -translate-y-2 cursor-pointer"
             onClick={() => setShowToken(!showToken)}
             tabIndex={-1}
           >
@@ -103,7 +102,7 @@ const LoginForm = ({ onLogin, isLoading }) => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.54-4.362M6.634 6.634A9.958 9.958 0 0112 5c4.477 0 8.268 2.943 9.542 7-.274.832-.642 1.624-1.104 2.354M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             )}
-          </button>
+          </span>
         </div>
       </div>
       <button

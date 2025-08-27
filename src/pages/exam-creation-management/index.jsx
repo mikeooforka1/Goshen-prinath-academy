@@ -32,6 +32,8 @@ const initialExamData = {
   maxTabSwitchWarnings: 3
 };
 
+const POLLING_INTERVAL = 30000; // 30 seconds
+
 const ExamCreationManagement = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeView, setActiveView] = useState('configuration'); // 'configuration', 'questions', 'existing', 'submitted'
@@ -305,6 +307,34 @@ const ExamCreationManagement = () => {
       fetchAllSubmissions();
     }
   }, [activeView, exams]);
+
+  // Polling for "My Exams" tab
+  useEffect(() => {
+    let examsPollingTimer;
+    if (activeView === 'existing') {
+      fetchExams();
+      examsPollingTimer = setInterval(() => {
+        fetchExams();
+      }, POLLING_INTERVAL);
+    }
+    return () => {
+      if (examsPollingTimer) clearInterval(examsPollingTimer);
+    };
+  }, [activeView, teacherData, currentTerm]);
+
+  // Polling for "Submitted Exams" tab
+  useEffect(() => {
+    let submittedPollingTimer;
+    if (activeView === 'submitted') {
+      fetchSubmittedExamsByStudent();
+      submittedPollingTimer = setInterval(() => {
+        fetchSubmittedExamsByStudent();
+      }, POLLING_INTERVAL);
+    }
+    return () => {
+      if (submittedPollingTimer) clearInterval(submittedPollingTimer);
+    };
+  }, [activeView, teacherData, currentTerm]);
 
   return (
     <div className="min-h-screen bg-background">

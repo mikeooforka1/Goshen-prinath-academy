@@ -1,9 +1,10 @@
-import React, { Suspense } from "react";
-import { BrowserRouter, Routes as RouterRoutes, Route } from "react-router-dom";
+import React, { Suspense, useState, useEffect } from "react";
+import { BrowserRouter, Routes as RouterRoutes, Route, useLocation } from "react-router-dom";
 import ScrollToTop from "components/ScrollToTop";
 import ErrorBoundary from "components/ErrorBoundary";
 import NetworkStatusBanner from "components/NetworkStatusBanner";
-import Spinner from "components/spinner"; // <-- Import Spinner
+import Spinner from "components/spinner";
+import Loader from "components/loader"; // <-- Import Loader
 import { useNavigate } from "react-router-dom";
 import NotFound from "pages/NotFound";
 import LandingPage from './pages/landing-page';
@@ -74,32 +75,84 @@ const AppWrapper = ({ children }) => {
   );
 };
 
+// Loader logic for entrance/exit transitions
+const PageTransitionWrapper = ({ children }) => {
+  const location = useLocation();
+  const [showLoader, setShowLoader] = useState(false);
+  const [showSpinner, setShowSpinner] = useState(true); // Spinner always shows first
+  const prevPath = React.useRef(location.pathname);
+
+  useEffect(() => {
+    // Show loader only on landing page
+    if (
+      location.pathname === "/" ||
+      location.pathname === "/landing-page"
+    ) {
+      setShowLoader(true);
+      setShowSpinner(false);
+      const timer = setTimeout(() => setShowLoader(false), 1200); // Loader duration
+      prevPath.current = location.pathname;
+      return () => clearTimeout(timer);
+    } else {
+      // Show spinner for all other routes
+      setShowSpinner(true);
+      setShowLoader(false);
+      const timer = setTimeout(() => setShowSpinner(false), 600); // Spinner duration
+      prevPath.current = location.pathname;
+      return () => clearTimeout(timer);
+    }
+  }, [location.pathname]);
+
+  if (showLoader) return <Loader />;
+  if (showSpinner)
+    return (
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 50,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "rgba(255,255,255,0.8)",
+          minHeight: "100vh",
+          width: "100vw",
+        }}
+      >
+        <Spinner message="Loading page..." />
+      </div>
+    );
+  return children;
+};
+
 const Routes = () => {
   return (
     <BrowserRouter>
       <ErrorBoundary>
         <ScrollToTop />
         <AppWrapper>
-          <Suspense fallback={<Spinner message="Loading page..." />}> {/* <-- Wrap all routes with Suspense and Spinner */}
-            <RouterRoutes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/landing-page" element={<LandingPage />} />
-              <Route path="/about-page" element={<AboutPage />} />
-              <Route path="/admissions" element={<Admissions />} />
-              <Route path="/exam-creation-management" element={<ExamCreationManagement />} />
-              <Route path="/exam-creation-management/result-portal" element={<ResultPortal />} />
-              <Route path="/computer-based-testing-cbt-platform" element={<ComputerBasedTestingPlatform />} />
-              <Route path="/login-authentication" element={<LoginAuthentication />} />
-              <Route path="/student-dashboard" element={<StudentDashboard />} />
-              <Route path="/results-analytics-portal" element={<ResultsAnalyticsPortal />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/account-settings" element={<AccountSettingsPage />} />
-              <Route path="/teacher-portal" element={<TeacherPortal />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/post-announcement" element={<PostAnnouncement />} />
-              <Route path="*" element={<NotFound />} />
-            </RouterRoutes>
-          </Suspense>
+          <PageTransitionWrapper>
+            <Suspense fallback={<Spinner message="Loading page..." />}>
+              <RouterRoutes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/landing-page" element={<LandingPage />} />
+                <Route path="/about-page" element={<AboutPage />} />
+                <Route path="/admissions" element={<Admissions />} />
+                <Route path="/exam-creation-management" element={<ExamCreationManagement />} />
+                <Route path="/exam-creation-management/result-portal" element={<ResultPortal />} />
+                <Route path="/computer-based-testing-cbt-platform" element={<ComputerBasedTestingPlatform />} />
+                <Route path="/login-authentication" element={<LoginAuthentication />} />
+                <Route path="/student-dashboard" element={<StudentDashboard />} />
+                <Route path="/results-analytics-portal" element={<ResultsAnalyticsPortal />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/account-settings" element={<AccountSettingsPage />} />
+                <Route path="/teacher-portal" element={<TeacherPortal />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/post-announcement" element={<PostAnnouncement />} />
+                <Route path="*" element={<NotFound />} />
+              </RouterRoutes>
+            </Suspense>
+          </PageTransitionWrapper>
         </AppWrapper>
       </ErrorBoundary>
     </BrowserRouter>
