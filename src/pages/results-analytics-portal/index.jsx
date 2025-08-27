@@ -11,7 +11,7 @@ import Button from '../../components/ui/Button';
 const ResultsAnalyticsPortal = () => {
   const [userRole] = useState('student');
   // Sidebar is collapsed (closed) by default
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [selectedExam, setSelectedExam] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showNoResultsModal, setShowNoResultsModal] = useState(false);
@@ -390,18 +390,18 @@ const ResultsAnalyticsPortal = () => {
       <RoleBasedHeader
         userRole={userRole}
         userName={userName}
-        isCollapsed={isSidebarCollapsed}
-        onToggleSidebar={() => setIsSidebarCollapsed(prev => !prev)}
+        isCollapsed={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         notifications={3}
       />
       <AcademicTabNavigation
         userRole={userRole}
         activeTab="results"
-        isCollapsed={isSidebarCollapsed}
-        onToggleSidebar={() => setIsSidebarCollapsed(prev => !prev)}
+        isCollapsed={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
       />
       <main className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
-        isSidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
+        isSidebarOpen ? 'lg:ml-16' : 'lg:ml-64'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <ContextualBreadcrumbs items={breadcrumbItems} className="mb-6" />

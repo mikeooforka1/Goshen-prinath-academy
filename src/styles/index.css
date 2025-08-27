@@ -121,7 +121,7 @@ button:not(.icon-btn):not([aria-label]):hover {
 button.icon-btn,
 button[aria-label] {
   background: none !important;
-  color: inherit !important;
+  color: black !important;
   box-shadow: none !important;
   border: none !important;
   padding: 0.5rem;

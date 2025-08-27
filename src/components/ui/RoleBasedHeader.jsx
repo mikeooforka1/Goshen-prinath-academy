@@ -87,7 +87,7 @@ const RoleBasedHeader = ({
             <Button
               variant="ghost"
               size="icon"
-              className="icon-btn lg:hidden"
+              className="icon-btn" // Remove 'hidden lg:flex' or 'lg:hidden'
               aria-label="Toggle Sidebar"
               onClick={onToggleSidebar}
             >

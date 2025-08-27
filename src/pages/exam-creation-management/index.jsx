@@ -37,7 +37,7 @@ const POLLING_INTERVAL = 30000; // 30 seconds
 
 const ExamCreationManagement = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // <-- Add this line
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Only this state
   const [activeView, setActiveView] = useState('configuration'); // 'configuration', 'questions', 'existing', 'submitted'
   const [activeExamTab, setActiveExamTab] = useState('all'); // 'all' or 'submitted'
   const [showPreview, setShowPreview] = useState(false);
@@ -181,7 +181,15 @@ const ExamCreationManagement = () => {
   const handleSaveExam = async () => {
     setIsLoading(true);
     setTimeout(() => {
-      console.log('Exam saved as draft:', { ...examData, term: currentTerm, questions });
+      const payload = {
+        ...examData,
+        term: currentTerm,
+        questions,
+        // Convert startDate and endDate to ISO format if present
+        startDate: examData.startDate ? new Date(examData.startDate).toISOString() : '',
+        endDate: examData.endDate ? new Date(examData.endDate).toISOString() : '',
+      };
+      console.log('Exam saved as draft:', payload);
       setIsLoading(false);
     }, 1000);
   };
@@ -205,8 +213,9 @@ const ExamCreationManagement = () => {
         createdBy: teacherData?._id,
         class: teacherClass,
         term: currentTerm, // Ensure term is set
-        startDate: examData.startDate,
-        endDate: examData.endDate,
+        // Convert startDate and endDate to ISO format if present
+        startDate: examData.startDate ? new Date(examData.startDate).toISOString() : '',
+        endDate: examData.endDate ? new Date(examData.endDate).toISOString() : '',
         photo: '',
       };
       const res = await fetch(`${API_BASE_URL}/api/exams/publish`, {
@@ -338,7 +347,7 @@ const ExamCreationManagement = () => {
       </div>
       {/* Main Content */}
       <div className={`pt-16 pb-20 lg:pb-0 transition-all duration-300 ${
-        sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
+        isSidebarOpen ? 'lg:pl-64' : 'lg:pl-16'
       }`}>
         <div className="p-2 sm:p-4 lg:p-6 max-w-7xl mx-auto">
           {/* Breadcrumbs */}

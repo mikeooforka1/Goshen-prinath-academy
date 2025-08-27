@@ -11,7 +11,7 @@ import ResourceLibrarySection from './components/ResourceLibrarySection';
 
 const StudentDashboard = () => {
   // Sidebar is collapsed (closed) by default
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true); // <-- Change to true
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true); // <-- Change to true
   const [studentData, setStudentData] = useState(null);
   const navigate = useNavigate();
 
@@ -116,20 +116,20 @@ const StudentDashboard = () => {
       <RoleBasedHeader
         userRole="student"
         userName={data.name}
-        isCollapsed={sidebarCollapsed}
-        onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+        isCollapsed={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         notifications={data.notifications}
       />
       {/* Navigation */}
       <AcademicTabNavigation
         userRole="student"
         activeTab="dashboard"
-        isCollapsed={sidebarCollapsed}
+        isCollapsed={isSidebarOpen}
       />
       {/* Main Content */}
       <main
         className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
-          sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
+          isSidebarOpen ? 'lg:ml-16' : 'lg:ml-64'
         }`}
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6">

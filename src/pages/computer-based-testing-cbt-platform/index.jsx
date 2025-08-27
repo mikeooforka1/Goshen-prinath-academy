@@ -488,7 +488,7 @@ const ComputerBasedTestingPlatform = () => {
                   </span>
                   <button
                     onClick={fetchCategorizedExams}
-                    className="ml-2 px-3 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 font-medium shadow-sm"
+                    className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
                     title="Refresh"
                     style={{ fontSize: '1rem' }}
                   >
@@ -525,10 +525,33 @@ const ComputerBasedTestingPlatform = () => {
                                 <div className="text-sm text-gray-700">
                                   <span>Subject: {exam.subject}</span>
                                   <span className="ml-4">Term: {exam.term}</span>
-                                  <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                                  <span className="ml-4">
+                                    Duration: {Number(exam.duration)} min
+                                    <span className="ml-2 text-xs text-muted-foreground">
+                                      ({formatDuration(exam.duration)})
+                                    </span>
+                                  </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground mt-1">
-                                  <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                                  <strong>Scheduled:</strong> {startDate.toLocaleString('en-US', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit',
+                                    hour12: true,
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                    timeZone: 'Africa/Lagos' // or your local timezone
+                                  })} - {endDate.toLocaleString('en-US', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit',
+                                    hour12: true,
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                    timeZone: 'Africa/Lagos' // or your local timezone
+                                  })}
                                 </div>
                               </div>
                               <button
@@ -594,7 +617,7 @@ const ComputerBasedTestingPlatform = () => {
                   </span>
                   <button
                     onClick={fetchCategorizedExams}
-                    className="ml-2 px-3 py-2 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-600 flex items-center gap-2 font-medium shadow-sm"
+                    className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
                     title="Refresh"
                     style={{ fontSize: '1rem' }}
                   >
@@ -622,10 +645,33 @@ const ComputerBasedTestingPlatform = () => {
                               <div className="text-sm text-gray-700">
                                 <span>Subject: {exam.subject}</span>
                                 <span className="ml-4">Term: {exam.term}</span>
-                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                                <span className="ml-4">
+                                  Duration: {Number(exam.duration)} min
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    ({formatDuration(exam.duration)})
+                                  </span>
+                                </span>
                               </div>
                               <div className="text-xs text-muted-foreground mt-1">
-                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                                <strong>Scheduled:</strong> {startDate.toLocaleString('en-US', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true,
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  timeZone: 'Africa/Lagos' // or your local timezone
+                                })} - {endDate.toLocaleString('en-US', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true,
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  timeZone: 'Africa/Lagos' // or your local timezone
+                                })}
                               </div>
                               <div className="mt-2 text-xs text-blue-600">
                                 You have already taken this exam.
@@ -649,7 +695,7 @@ const ComputerBasedTestingPlatform = () => {
                   </span>
                   <button
                     onClick={fetchCategorizedExams}
-                    className="ml-2 px-3 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 flex items-center gap-2 font-medium shadow-sm"
+                    className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
                     title="Refresh"
                     style={{ fontSize: '1rem' }}
                   >
@@ -677,10 +723,33 @@ const ComputerBasedTestingPlatform = () => {
                               <div className="text-sm text-gray-700">
                                 <span>Subject: {exam.subject}</span>
                                 <span className="ml-4">Term: {exam.term}</span>
-                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                                <span className="ml-4">
+                                  Duration: {Number(exam.duration)} min
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    ({formatDuration(exam.duration)})
+                                  </span>
+                                </span>
                               </div>
                               <div className="text-xs text-muted-foreground mt-1">
-                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                                <strong>Scheduled:</strong> {startDate.toLocaleString('en-US', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true,
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  timeZone: 'Africa/Lagos' // or your local timezone
+                                })} - {endDate.toLocaleString('en-US', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true,
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  timeZone: 'Africa/Lagos' // or your local timezone
+                                })}
                               </div>
                               <div className="mt-2 text-xs text-red-600">
                                 You missed this exam.
