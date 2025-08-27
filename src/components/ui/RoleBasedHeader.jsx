@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { IoMenuSharp } from "react-icons/io5";
 import Icon from '../AppIcon';
 import Button from './Button';
 import Image from '../AppImage';
@@ -78,8 +79,9 @@ const RoleBasedHeader = ({
             size="icon"
             className="lg:hidden"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label="Open Mobile Menu"
           >
-            <Icon name="Menu" size={20} color="black" />
+            <IoMenuSharp size={22} color="black" />
           </Button>
 
           {/* Sidebar Toggle (Desktop) */}

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import RoleBasedHeader from '../../components/ui/RoleBasedHeader';
-import AcademicTabNavigation from '../../components/ui/AcademicTabNavigation';
 import ContextualBreadcrumbs from '../../components/ui/ContextualBreadcrumbs';
 import WelcomeBanner from './components/WelcomeBanner';
 import AnnouncementsCarousel from './components/AnnouncementsCarousel';
@@ -10,8 +9,6 @@ import AcademicCalendarWidget from './components/AcademicCalendarWidget';
 import ResourceLibrarySection from './components/ResourceLibrarySection';
 
 const StudentDashboard = () => {
-  // Sidebar is collapsed (closed) by default
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true); // <-- Change to true
   const [studentData, setStudentData] = useState(null);
   const navigate = useNavigate();
 
@@ -116,22 +113,10 @@ const StudentDashboard = () => {
       <RoleBasedHeader
         userRole="student"
         userName={data.name}
-        isCollapsed={isSidebarOpen}
-        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         notifications={data.notifications}
       />
-      {/* Navigation */}
-      <AcademicTabNavigation
-        userRole="student"
-        activeTab="dashboard"
-        isCollapsed={isSidebarOpen}
-      />
       {/* Main Content */}
-      <main
-        className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
-          isSidebarOpen ? 'lg:ml-16' : 'lg:ml-64'
-        }`}
-      >
+      <main className="pt-16 pb-20 lg:pb-8 transition-all duration-300">
         <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6">
           {/* Breadcrumbs */}
           <ContextualBreadcrumbs
@@ -214,10 +199,6 @@ const StudentDashboard = () => {
           <ResourceLibrarySection />
         </div>
       </main>
-      {/* Mobile sidebar overlay for collapsed navigation */}
-      <div className="lg:hidden">
-        {/* Sidebar overlay for mobile, if needed */}
-      </div>
     </div>
   );
 };

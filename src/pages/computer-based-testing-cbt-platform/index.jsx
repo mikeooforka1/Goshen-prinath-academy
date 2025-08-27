@@ -164,7 +164,7 @@ const ComputerBasedTestingPlatform = () => {
     }
     setSelectedExam(exam);
     setExamStarted(true);
-    setTimeRemaining(Number(exam?.duration) || 0);
+    setTimeRemaining(Number(exam?.duration) * 60 || 0); // <-- duration in seconds
     setCurrentQuestion(1);
     setAnswers({});
     setFlaggedQuestions([]);
@@ -445,33 +445,33 @@ const ComputerBasedTestingPlatform = () => {
             </div>
           )}
           {/* Tabs for exam status */}
-          <div className="mb-6 flex space-x-2">
+          <div className="mb-6 flex flex-nowrap overflow-x-auto gap-2">
             <button
-              className={`px-4 py-2 rounded-t-lg font-medium border-b-2 ${
-                activeTab === 'pending'
+              className={`px-3 py-2 rounded-t-lg font-medium border-b-2 whitespace-nowrap
+                ${activeTab === 'pending'
                   ? 'border-green-600 text-green-700 bg-green-50'
                   : 'border-transparent text-gray-600 bg-gray-100'
-              }`}
+                }`}
               onClick={() => setActiveTab('pending')}
             >
               Pending Exams
             </button>
             <button
-              className={`px-4 py-2 rounded-t-lg font-medium border-b-2 ${
-                activeTab === 'taken'
+              className={`px-3 py-2 rounded-t-lg font-medium border-b-2 whitespace-nowrap
+                ${activeTab === 'taken'
                   ? 'border-blue-600 text-blue-700 bg-blue-50'
                   : 'border-transparent text-gray-600 bg-gray-100'
-              }`}
+                }`}
               onClick={() => setActiveTab('taken')}
             >
               Already Taken
             </button>
             <button
-              className={`px-4 py-2 rounded-t-lg font-medium border-b-2 ${
-                activeTab === 'missed'
+              className={`px-3 py-2 rounded-t-lg font-medium border-b-2 whitespace-nowrap
+                ${activeTab === 'missed'
                   ? 'border-red-600 text-red-700 bg-red-50'
                   : 'border-transparent text-gray-600 bg-gray-100'
-              }`}
+                }`}
               onClick={() => setActiveTab('missed')}
             >
               Missed Exams
@@ -482,7 +482,7 @@ const ComputerBasedTestingPlatform = () => {
             {/* Pending Exams Tab */}
             {activeTab === 'pending' && (
               <>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
                   <span className="text-base font-semibold text-primary">
                     Pending Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
                   </span>
@@ -490,9 +490,9 @@ const ComputerBasedTestingPlatform = () => {
                     onClick={fetchCategorizedExams}
                     className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
                     title="Refresh"
-                    style={{ fontSize: '1rem' }}
+                    style={{ fontSize: '0.95rem' }}
                   >
-                    <FiRefreshCcw size={22} />
+                    <FiRefreshCcw size={16} />
                     Refresh
                   </button>
                 </div>
@@ -611,7 +611,7 @@ const ComputerBasedTestingPlatform = () => {
             {/* Taken Exams Tab */}
             {activeTab === 'taken' && (
               <>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
                   <span className="text-base font-semibold text-blue-600">
                     Already Taken Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
                   </span>
@@ -619,9 +619,9 @@ const ComputerBasedTestingPlatform = () => {
                     onClick={fetchCategorizedExams}
                     className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
                     title="Refresh"
-                    style={{ fontSize: '1rem' }}
+                    style={{ fontSize: '0.95rem' }}
                   >
-                    <FiRefreshCcw size={22} />
+                    <FiRefreshCcw size={16} />
                     Refresh
                   </button>
                 </div>
@@ -689,7 +689,7 @@ const ComputerBasedTestingPlatform = () => {
             {/* Missed Exams Tab */}
             {activeTab === 'missed' && (
               <>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
                   <span className="text-base font-semibold text-red-600">
                     Missed Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
                   </span>
@@ -697,9 +697,9 @@ const ComputerBasedTestingPlatform = () => {
                     onClick={fetchCategorizedExams}
                     className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
                     title="Refresh"
-                    style={{ fontSize: '1rem' }}
+                    style={{ fontSize: '0.95rem' }}
                   >
-                    <FiRefreshCcw size={22} />
+                    <FiRefreshCcw size={16} />
                     Refresh
                   </button>
                 </div>
