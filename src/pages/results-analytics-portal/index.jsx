@@ -10,7 +10,8 @@ import Button from '../../components/ui/Button';
 
 const ResultsAnalyticsPortal = () => {
   const [userRole] = useState('student');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  // Sidebar is collapsed (closed) by default
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [selectedExam, setSelectedExam] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showNoResultsModal, setShowNoResultsModal] = useState(false);
@@ -390,13 +391,14 @@ const ResultsAnalyticsPortal = () => {
         userRole={userRole}
         userName={userName}
         isCollapsed={isSidebarCollapsed}
-        onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        onToggleSidebar={() => setIsSidebarCollapsed(prev => !prev)}
         notifications={3}
       />
       <AcademicTabNavigation
         userRole={userRole}
         activeTab="results"
         isCollapsed={isSidebarCollapsed}
+        onToggleSidebar={() => setIsSidebarCollapsed(prev => !prev)}
       />
       <main className={`pt-16 pb-20 lg:pb-8 transition-all duration-300 ${
         isSidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'

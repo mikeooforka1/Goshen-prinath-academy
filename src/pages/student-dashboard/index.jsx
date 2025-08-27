@@ -10,7 +10,8 @@ import AcademicCalendarWidget from './components/AcademicCalendarWidget';
 import ResourceLibrarySection from './components/ResourceLibrarySection';
 
 const StudentDashboard = () => {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Sidebar is collapsed (closed) by default
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true); // <-- Change to true
   const [studentData, setStudentData] = useState(null);
   const navigate = useNavigate();
 

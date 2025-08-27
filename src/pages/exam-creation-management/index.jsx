@@ -37,6 +37,7 @@ const POLLING_INTERVAL = 30000; // 30 seconds
 
 const ExamCreationManagement = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // <-- Add this line
   const [activeView, setActiveView] = useState('configuration'); // 'configuration', 'questions', 'existing', 'submitted'
   const [activeExamTab, setActiveExamTab] = useState('all'); // 'all' or 'submitted'
   const [showPreview, setShowPreview] = useState(false);
@@ -329,15 +330,16 @@ const ExamCreationManagement = () => {
       <RoleBasedHeader
         userRole="teacher"
         userName={teacherData?.name || teacherData?.fullName || 'Teacher'}
-        isCollapsed={sidebarCollapsed}
-        onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+        isCollapsed={!isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         notifications={teacherData?.notifications || 0}
       />
       {/* Navigation */}
       <AcademicTabNavigation
         userRole="teacher"
         activeTab="create-exam"
-        isCollapsed={sidebarCollapsed}
+        isCollapsed={!isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
       />
       {/* Indicate current term */}
       <div className="p-4">

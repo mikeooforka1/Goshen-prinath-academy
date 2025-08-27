@@ -264,6 +264,21 @@ const ExamConfigurationPanel = ({
     setLoadingSubmissions(false);
   };
 
+  function formatDateTimePreview(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return '';
+    return date.toLocaleString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
   return (
     <div className="bg-card border border-border rounded-lg h-full flex flex-col">
       {/* Header */}
@@ -440,7 +455,21 @@ const ExamConfigurationPanel = ({
                 required
               />
             </div>
-
+            {/* Live preview of selected times */}
+            <div className="flex flex-col md:flex-row gap-4 mt-2">
+              <div className="bg-muted rounded-lg px-4 py-2 flex-1">
+                <span className="font-semibold text-primary">Start:</span>
+                <span className="ml-2 text-foreground">
+                  {formatDateTimePreview(examData?.startDate) || 'Not set'}
+                </span>
+              </div>
+              <div className="bg-muted rounded-lg px-4 py-2 flex-1">
+                <span className="font-semibold text-primary">End:</span>
+                <span className="ml-2 text-foreground">
+                  {formatDateTimePreview(examData?.endDate) || 'Not set'}
+                </span>
+              </div>
+            </div>
             <div className="p-4 bg-muted rounded-lg">
               <div className="flex items-center space-x-2 mb-2">
                 <Icon name="Info" size={16} className="text-primary" />

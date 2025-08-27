@@ -283,22 +283,19 @@ blockquote, .quote {
 /* --- Ensure hamburger (menu) icon is always visible on mobile --- */
 
 /* Target all possible hamburger icon usages in your project */
-button.md\:hidden svg,
-.md\:hidden svg,
-button.menu-icon,
-.menu-icon,
-.icon-menu,
 .hamburger-icon,
+.icon-menu,
+.menu-icon,
 svg[data-icon="menu"],
 svg[data-icon="Menu"],
 svg[name="Menu"],
 svg[name="menu"] {
-  color: #2563eb !important;      /* Strong visible color */
-  background: none !important;    /* Remove any background */
-  box-shadow: none !important;    /* Remove any shadow */
-  border: none !important;        /* Remove any border */
-  opacity: 1 !important;          /* Ensure fully visible */
-  z-index: 99 !important;         /* Keep above backgrounds */
+  color: #2563eb !important;
+  background: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  opacity: 1 !important;
+  z-index: 99 !important;
 }
 
 /* If you use a custom Icon component, add its className as well */

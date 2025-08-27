@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { TbFidgetSpinner } from "react-icons/tb"; // already imported
+import { FiRefreshCcw } from "react-icons/fi";
 import { useNavigate } from 'react-router-dom';
 import ExamHeader from './components/ExamHeader';
 import QuestionDisplay from './components/QuestionDisplay';
@@ -56,66 +57,55 @@ const ComputerBasedTestingPlatform = () => {
   // Add countdown state for pending exams
   const [pendingCountdowns, setPendingCountdowns] = useState({});
 
+  // Move fetchCategorizedExams here
+  const fetchCategorizedExams = useCallback(async () => {
+    setIsLoadingPending(true);
+    setIsLoadingTaken(true);
+    setIsLoadingMissed(true);
+    try {
+      const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
+      const studentClass = studentData.className || studentData.class;
+      const studentTerm = studentData.term;
+      if (!studentClass || !studentData._id) {
+        setErrorMsg('Student information missing. Please log in again.');
+        setIsLoadingPending(false);
+        setIsLoadingTaken(false);
+        setIsLoadingMissed(false);
+        return;
+      }
+      const url = `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`;
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || 'Failed to fetch categorized exams');
+      }
+      const data = await res.json();
+      setPendingExams(Array.isArray(data.pending) ? data.pending : []);
+      setTakenExams(Array.isArray(data.taken) ? data.taken : []);
+      setMissedExams(Array.isArray(data.missed) ? data.missed : []);
+      setTakenExamIds(Array.isArray(data.taken) ? data.taken.map(exam => exam._id) : []);
+      setErrorMsg('');
+    } catch (err) {
+      setPendingExams([]);
+      setTakenExams([]);
+      setMissedExams([]);
+      setErrorMsg('Unable to load exams. Please check your connection or contact your teacher.');
+    }
+    setIsLoadingPending(false);
+    setIsLoadingTaken(false);
+    setIsLoadingMissed(false);
+  }, [API_BASE_URL]);
+
   useEffect(() => {
     const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
     setStudent(studentData);
     setCurrentTerm(studentData.term || '');
 
-    const studentClass = studentData.className || studentData.class;
-    const studentTerm = studentData.term;
-
-    let pollingTimer;
-
-    async function fetchCategorizedExams() {
-      setIsLoadingPending(true);
-      setIsLoadingTaken(true);
-      setIsLoadingMissed(true);
-      try {
-        if (!studentClass || !studentData._id) {
-          setErrorMsg('Student information missing. Please log in again.');
-          setIsLoadingPending(false);
-          setIsLoadingTaken(false);
-          setIsLoadingMissed(false);
-          return;
-        }
-        const url = `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`;
-        const res = await fetch(url, {
-          credentials: 'include',
-        });
-        if (!res.ok) {
-          const errorText = await res.text();
-          throw new Error(errorText || 'Failed to fetch categorized exams');
-        }
-        const data = await res.json();
-        setPendingExams(Array.isArray(data.pending) ? data.pending : []);
-        setTakenExams(Array.isArray(data.taken) ? data.taken : []);
-        setMissedExams(Array.isArray(data.missed) ? data.missed : []);
-        setTakenExamIds(Array.isArray(data.taken) ? data.taken.map(exam => exam._id) : []);
-        setErrorMsg('');
-      } catch (err) {
-        setPendingExams([]);
-        setTakenExams([]);
-        setMissedExams([]);
-        setErrorMsg('Unable to load exams. Please check your connection or contact your teacher.');
-      }
-      setIsLoadingPending(false);
-      setIsLoadingTaken(false);
-      setIsLoadingMissed(false);
-    }
-
-    // Initial fetch
-    if (studentClass && studentData._id) {
+    // Only fetch once on mount or when API_BASE_URL changes
+    if (studentData.className || studentData.class) {
       fetchCategorizedExams();
-      // Polling setup
-      pollingTimer = setInterval(() => {
-        fetchCategorizedExams();
-      }, POLLING_INTERVAL);
     }
-
-    return () => {
-      if (pollingTimer) clearInterval(pollingTimer);
-    };
-  }, [API_BASE_URL, activeTab]);
+  }, [API_BASE_URL, fetchCategorizedExams]);
 
   // Timer effect
   useEffect(() => {
@@ -502,167 +492,221 @@ const ComputerBasedTestingPlatform = () => {
           </div>
           {/* List of Exams by Tab */}
           <div className="mb-8">
-            <h3 className="font-medium text-gray-900 mb-3">
-              {activeTab === 'pending' && 'Pending Exams'}
-              {activeTab === 'taken' && 'Already Taken Exams'}
-              {activeTab === 'missed' && 'Missed Exams'}
-            </h3>
-            {activeTab === 'pending' && isLoadingPending ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <TbFidgetSpinner className="animate-spin text-5xl text-primary mb-2" />
-                <span className="text-primary font-medium">Loading pending exams...</span>
-              </div>
-            ) : activeTab === 'pending' ? (
-              filteredPendingExams.length === 0 ? (
-                <div className="text-gray-600">No pending exams available for this term.</div>
-              ) : (
-                <div className="space-y-4">
-                  {filteredPendingExams.map((exam, idx) => {
-                    const startDate = new Date(exam.startDate);
-                    const endDate = new Date(exam.endDate);
-                    const now = new Date();
-                    const canStart = now >= startDate && now <= endDate;
-                    const countdown = pendingCountdowns[exam._id] || getCountdownString(exam.startDate);
+            {/* Pending Exams Tab */}
+            {activeTab === 'pending' && (
+              <>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-base font-semibold text-primary">
+                    Pending Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                  </span>
+                  <button
+                    onClick={fetchCategorizedExams}
+                    className="ml-2 px-3 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 font-medium shadow-sm"
+                    title="Refresh"
+                    style={{ fontSize: '1rem' }}
+                  >
+                    <FiRefreshCcw size={22} />
+                    Refresh
+                  </button>
+                </div>
+                {activeTab === 'pending' && isLoadingPending ? (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <TbFidgetSpinner className="animate-spin text-5xl text-primary mb-2" />
+                    <span className="text-primary font-medium">Loading pending exams...</span>
+                  </div>
+                ) : activeTab === 'pending' ? (
+                  filteredPendingExams.length === 0 ? (
+                    <div className="text-gray-600">No pending exams available for this term.</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredPendingExams.map((exam, idx) => {
+                        const startDate = new Date(exam.startDate);
+                        const endDate = new Date(exam.endDate);
+                        const now = new Date();
+                        const canStart = now >= startDate && now <= endDate;
+                        const countdown = pendingCountdowns[exam._id] || getCountdownString(exam.startDate);
 
-                    // Check for saved progress
-                    const savedProgress = localStorage.getItem(`examProgress_${exam._id}_${student?._id}`);
-                    const canContinue = !!savedProgress && now <= endDate;
+                        // Check for saved progress
+                        const savedProgress = localStorage.getItem(`examProgress_${exam._id}_${student?._id}`);
+                        const canContinue = !!savedProgress && now <= endDate;
 
-                    return (
-                      <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
-                        <div className="flex justify-between items-center">
-                          <div>
-                            <h4 className="font-semibold text-lg">{exam.title}</h4>
-                            <div className="text-sm text-gray-700">
-                              <span>Subject: {exam.subject}</span>
-                              <span className="ml-4">Term: {exam.term}</span>
-                              <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                        return (
+                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <h4 className="font-semibold text-lg">{exam.title}</h4>
+                                <div className="text-sm text-gray-700">
+                                  <span>Subject: {exam.subject}</span>
+                                  <span className="ml-4">Term: {exam.term}</span>
+                                  <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                                </div>
+                                <div className="text-xs text-muted-foreground mt-1">
+                                  <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                                </div>
+                              </div>
+                              <button
+                                className={`ml-4 px-4 py-2 rounded-lg font-medium transition-colors ${
+                                  canStart || canContinue
+                                    ? 'bg-green-600 text-white hover:bg-green-700'
+                                    : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                                }`}
+                                disabled={!(canStart || canContinue)}
+                                onClick={() => {
+                                  if (canContinue) {
+                                    // Restore progress
+                                    const progress = JSON.parse(savedProgress);
+                                    setSelectedExam(exam);
+                                    setExamStarted(true);
+                                    setAnswers(progress.answers || {});
+                                    setFlaggedQuestions(progress.flaggedQuestions || []);
+                                    setCurrentQuestion(progress.currentQuestion || 1);
+                                    setTimeRemaining(progress.timeRemaining || Number(exam.duration) || 0);
+                                    setErrorMsg('');
+                                    localStorage.removeItem(`examProgress_${exam._id}_${student._id}`);
+                                    if (document.documentElement?.requestFullscreen) {
+                                      document.documentElement?.requestFullscreen()?.catch(() => {});
+                                    }
+                                  } else if (canStart) {
+                                    handleStartExam(exam);
+                                  }
+                                }}
+                              >
+                                {canContinue ? 'Continue Exam Before End Date' : canStart ? 'Start Now' : 'Not Yet Available'}
+                              </button>
                             </div>
-                            <div className="text-xs text-muted-foreground mt-1">
-                              <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                            {!canStart && (
+                              <div className="mt-2 text-xs text-orange-600">
+                                Exam will be available in <span className="font-semibold">{countdown}</span>
+                              </div>
+                            )}
+                            {now > endDate && (
+                              <div className="mt-2 text-xs text-red-600">
+                                Exam period has ended.
+                              </div>
+                            )}
+                            {exam?.questions?.length === 0 && (
+                              <div className="mt-2 text-xs text-red-600">
+                                This exam has no questions. Please contact your teacher.
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                ) : null}
+              </>
+            )}
+
+            {/* Taken Exams Tab */}
+            {activeTab === 'taken' && (
+              <>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-base font-semibold text-blue-600">
+                    Already Taken Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                  </span>
+                  <button
+                    onClick={fetchCategorizedExams}
+                    className="ml-2 px-3 py-2 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-600 flex items-center gap-2 font-medium shadow-sm"
+                    title="Refresh"
+                    style={{ fontSize: '1rem' }}
+                  >
+                    <FiRefreshCcw size={22} />
+                    Refresh
+                  </button>
+                </div>
+                {activeTab === 'taken' && isLoadingTaken ? (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <TbFidgetSpinner className="animate-spin text-5xl text-blue-600 mb-2" />
+                    <span className="text-blue-600 font-medium">Loading taken exams...</span>
+                  </div>
+                ) : activeTab === 'taken' ? (
+                  filteredTakenExams.length === 0 ? (
+                    <div className="text-gray-600">No exams have been taken yet for this term.</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredTakenExams.map((exam, idx) => {
+                        const startDate = new Date(exam.startDate);
+                        const endDate = new Date(exam.endDate);
+                        return (
+                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-blue-50">
+                            <div>
+                              <h4 className="font-semibold text-lg">{exam.title}</h4>
+                              <div className="text-sm text-gray-700">
+                                <span>Subject: {exam.subject}</span>
+                                <span className="ml-4">Term: {exam.term}</span>
+                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                              </div>
+                              <div className="mt-2 text-xs text-blue-600">
+                                You have already taken this exam.
+                              </div>
                             </div>
                           </div>
-                          <button
-                            className={`ml-4 px-4 py-2 rounded-lg font-medium transition-colors ${
-                              canStart || canContinue
-                                ? 'bg-green-600 text-white hover:bg-green-700'
-                                : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                            }`}
-                            disabled={!(canStart || canContinue)}
-                            onClick={() => {
-                              if (canContinue) {
-                                // Restore progress
-                                const progress = JSON.parse(savedProgress);
-                                setSelectedExam(exam);
-                                setExamStarted(true);
-                                setAnswers(progress.answers || {});
-                                setFlaggedQuestions(progress.flaggedQuestions || []);
-                                setCurrentQuestion(progress.currentQuestion || 1);
-                                setTimeRemaining(progress.timeRemaining || Number(exam.duration) || 0);
-                                setErrorMsg('');
-                                localStorage.removeItem(`examProgress_${exam._id}_${student._id}`);
-                                if (document.documentElement?.requestFullscreen) {
-                                  document.documentElement?.requestFullscreen()?.catch(() => {});
-                                }
-                              } else if (canStart) {
-                                handleStartExam(exam);
-                              }
-                            }}
-                          >
-                            {canContinue ? 'Continue Exam Before End Date' : canStart ? 'Start Now' : 'Not Yet Available'}
-                          </button>
-                        </div>
-                        {!canStart && (
-                          <div className="mt-2 text-xs text-orange-600">
-                            Exam will be available in <span className="font-semibold">{countdown}</span>
-                          </div>
-                        )}
-                        {now > endDate && (
-                          <div className="mt-2 text-xs text-red-600">
-                            Exam period has ended.
-                          </div>
-                        )}
-                        {exam?.questions?.length === 0 && (
-                          <div className="mt-2 text-xs text-red-600">
-                            This exam has no questions. Please contact your teacher.
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                        );
+                      })}
+                    </div>
+                  )
+                ) : null}
+              </>
+            )}
+
+            {/* Missed Exams Tab */}
+            {activeTab === 'missed' && (
+              <>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-base font-semibold text-red-600">
+                    Missed Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                  </span>
+                  <button
+                    onClick={fetchCategorizedExams}
+                    className="ml-2 px-3 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 flex items-center gap-2 font-medium shadow-sm"
+                    title="Refresh"
+                    style={{ fontSize: '1rem' }}
+                  >
+                    <FiRefreshCcw size={22} />
+                    Refresh
+                  </button>
                 </div>
-              )
-            ) : null}
-            {activeTab === 'taken' && isLoadingTaken ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <TbFidgetSpinner className="animate-spin text-5xl text-blue-600 mb-2" />
-                <span className="text-blue-600 font-medium">Loading taken exams...</span>
-              </div>
-            ) : activeTab === 'taken' ? (
-              filteredTakenExams.length === 0 ? (
-                <div className="text-gray-600">No exams have been taken yet for this term.</div>
-              ) : (
-                <div className="space-y-4">
-                  {filteredTakenExams.map((exam, idx) => {
-                    const startDate = new Date(exam.startDate);
-                    const endDate = new Date(exam.endDate);
-                    return (
-                      <div key={exam._id || idx} className="border rounded-lg p-4 bg-blue-50">
-                        <div>
-                          <h4 className="font-semibold text-lg">{exam.title}</h4>
-                          <div className="text-sm text-gray-700">
-                            <span>Subject: {exam.subject}</span>
-                            <span className="ml-4">Term: {exam.term}</span>
-                            <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                {activeTab === 'missed' && isLoadingMissed ? (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <TbFidgetSpinner className="animate-spin text-5xl text-red-600 mb-2" />
+                    <span className="text-red-600 font-medium">Loading missed exams...</span>
+                  </div>
+                ) : activeTab === 'missed' ? (
+                  filteredMissedExams.length === 0 ? (
+                    <div className="text-gray-600">No missed exams for this term.</div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredMissedExams.map((exam, idx) => {
+                        const startDate = new Date(exam.startDate);
+                        const endDate = new Date(exam.endDate);
+                        return (
+                          <div key={exam._id || idx} className="border rounded-lg p-4 bg-red-50">
+                            <div>
+                              <h4 className="font-semibold text-lg">{exam.title}</h4>
+                              <div className="text-sm text-gray-700">
+                                <span>Subject: {exam.subject}</span>
+                                <span className="ml-4">Term: {exam.term}</span>
+                                <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
+                              </div>
+                              <div className="mt-2 text-xs text-red-600">
+                                You missed this exam.
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-xs text-muted-foreground mt-1">
-                            <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
-                          </div>
-                          <div className="mt-2 text-xs text-blue-600">
-                            You have already taken this exam.
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )
-            ) : null}
-            {activeTab === 'missed' && isLoadingMissed ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <TbFidgetSpinner className="animate-spin text-5xl text-red-600 mb-2" />
-                <span className="text-red-600 font-medium">Loading missed exams...</span>
-              </div>
-            ) : activeTab === 'missed' ? (
-              filteredMissedExams.length === 0 ? (
-                <div className="text-gray-600">No missed exams for this term.</div>
-              ) : (
-                <div className="space-y-4">
-                  {filteredMissedExams.map((exam, idx) => {
-                    const startDate = new Date(exam.startDate);
-                    const endDate = new Date(exam.endDate);
-                    return (
-                      <div key={exam._id || idx} className="border rounded-lg p-4 bg-red-50">
-                        <div>
-                          <h4 className="font-semibold text-lg">{exam.title}</h4>
-                          <div className="text-sm text-gray-700">
-                            <span>Subject: {exam.subject}</span>
-                            <span className="ml-4">Term: {exam.term}</span>
-                            <span className="ml-4">Duration: {formatDuration(exam.duration)}</span>
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-1">
-                            <strong>Scheduled:</strong> {startDate.toLocaleString()} - {endDate.toLocaleString()}
-                          </div>
-                          <div className="mt-2 text-xs text-red-600">
-                            You missed this exam.
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )
-            ) : null}
+                        );
+                      })}
+                    </div>
+                  )
+                ) : null}
+              </>
+            )}
           </div>
           {/* Current Term Display */}
           <div className="mb-4 text-lg font-semibold text-green-700">
