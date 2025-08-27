@@ -3,6 +3,7 @@ import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { IoMdAttach } from "react-icons/io";
+import { RiDeleteBin6Line } from "react-icons/ri";
 
 
 const QuestionBuilder = ({ 
@@ -193,9 +194,9 @@ const QuestionBuilder = ({
                         variant="ghost"
                         size="icon"
                         onClick={() => removeOption(index)}
-                        className="text-destructive hover:text-destructive"
+                        className="hover:bg-muted"
                       >
-                        <Icon name="Trash2" size={16} />
+                        <RiDeleteBin6Line size={18} color="black" />
                       </Button>
                     )}
                   </div>

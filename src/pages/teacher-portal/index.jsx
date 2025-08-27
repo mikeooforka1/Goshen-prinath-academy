@@ -91,11 +91,18 @@ const TeacherPortal = () => {
       {showStudentsModal && (
         <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
           <div className="bg-card border border-border rounded-2xl shadow-xl p-4 sm:p-8 w-full max-w-3xl max-h-[80vh] overflow-y-auto">
-            <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-              <h3 className="font-heading text-2xl font-bold text-primary">
+            <div className="flex flex-row justify-between items-center mb-6 gap-2 overflow-x-auto">
+              <h3 className="font-heading text-2xl font-bold text-primary whitespace-nowrap">
                 My Students <span className="text-base text-muted-foreground">({studentsList.length})</span>
               </h3>
-              <button className="text-2xl font-bold text-destructive hover:text-destructive/80" onClick={() => setShowStudentsModal(false)}>&times;</button>
+              <button
+                className="flex items-center justify-center text-2xl font-bold text-destructive hover:text-destructive/80 w-10 h-10 rounded-full bg-muted transition"
+                onClick={() => setShowStudentsModal(false)}
+                title="Close"
+                aria-label="Close"
+              >
+                &times;
+              </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {studentsList.map(student => (

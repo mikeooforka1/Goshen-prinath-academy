@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
+import { CgChevronLeftR, CgChevronRightR } from "react-icons/cg";
 
 const AnnouncementsCarousel = ({ className = '' }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -122,10 +123,10 @@ const AnnouncementsCarousel = ({ className = '' }) => {
         </div>
         <div className="flex items-center space-x-2">
           <Button variant="ghost" size="icon" onClick={goToPrevious}>
-            <Icon name="ChevronLeft" size={16} />
+            <CgChevronLeftR size={16} />
           </Button>
           <Button variant="ghost" size="icon" onClick={goToNext}>
-            <Icon name="ChevronRight" size={16} />
+            <CgChevronRightR size={16} />
           </Button>
         </div>
       </div>

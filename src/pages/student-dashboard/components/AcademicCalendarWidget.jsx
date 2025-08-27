@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
+import { CgChevronLeftR, CgChevronRightR } from "react-icons/cg";
 
 const AcademicCalendarWidget = ({ className = '' }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -169,10 +170,10 @@ const AcademicCalendarWidget = ({ className = '' }) => {
           </h3>
           <div className="flex space-x-1">
             <Button variant="ghost" size="icon" onClick={() => navigateMonth(-1)}>
-              <Icon name="ChevronLeft" size={16} />
+              <CgChevronLeftR size={16} />
             </Button>
             <Button variant="ghost" size="icon" onClick={() => navigateMonth(1)}>
-              <Icon name="ChevronRight" size={16} />
+              <CgChevronRightR size={16} />
             </Button>
           </div>
         </div>

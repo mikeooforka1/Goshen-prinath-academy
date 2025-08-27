@@ -389,39 +389,47 @@ const ExamCreationManagement = () => {
           </div>
 
           {/* Main Tabs */}
-          <div className="flex flex-wrap border-b border-border mb-6">
+          <div className="flex flex-nowrap overflow-x-auto border-b border-border mb-6 gap-1">
             <button
               onClick={() => setActiveView('configuration')}
-              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
-                activeView === 'configuration' ?'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
+              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
+                ${activeView === 'configuration'
+                  ? 'border-primary text-primary bg-primary/5'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
             >
               <Icon name="Settings" size={16} className="mr-2" />
               Configuration
             </button>
             <button
               onClick={() => setActiveView('questions')}
-              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
-                activeView === 'questions' ?'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
+              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
+                ${activeView === 'questions'
+                  ? 'border-primary text-primary bg-primary/5'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
             >
               <Icon name="HelpCircle" size={16} className="mr-2" />
               Questions ({questions?.length})
             </button>
             <button
               onClick={() => setActiveView('existing')}
-              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
-                activeView === 'existing' ?'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
+              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
+                ${activeView === 'existing'
+                  ? 'border-primary text-primary bg-primary/5'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
             >
               <Icon name="FileText" size={16} className="mr-2" />
               My Exams
             </button>
             <button
               onClick={() => setActiveView('submitted')}
-              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
-                activeView === 'submitted' ?'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
+              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
+                ${activeView === 'submitted'
+                  ? 'border-primary text-primary bg-primary/5'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
             >
               <Icon name="Users" size={16} className="mr-2" />
               Submitted Exams

@@ -320,20 +320,20 @@ const ExamConfigurationPanel = ({
         )}
       </div>
       {/* Section Tabs */}
-      <div className="flex flex-wrap border-b border-border">
+      <div className="flex flex-nowrap overflow-x-auto border-b border-border mb-2 gap-1">
         {sections?.map((section) => (
           <button
             key={section?.id}
             onClick={() => setActiveSection(section?.id)}
-            className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors ${
-              activeSection === section?.id
-                ? 'border-primary text-primary bg-primary/5' :'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
-            style={{ minWidth: 120 }}
+            className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
+              ${activeSection === section?.id
+                ? 'border-primary text-primary bg-primary/5'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+            style={{ minWidth: 120, flex: '1 1 0' }}
           >
             <Icon name={section?.icon} size={16} className="mr-2" />
-            <span className="hidden sm:inline">{section?.label}</span>
-            <span className="sm:hidden">{section?.label[0]}</span>
+            <span className="block">{section?.label}</span>
           </button>
         ))}
       </div>

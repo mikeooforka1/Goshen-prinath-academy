@@ -79,7 +79,7 @@ const RoleBasedHeader = ({
             className="lg:hidden"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
-            <Icon name="Menu" size={20} />
+            <Icon name="Menu" size={20} color="black" />
           </Button>
 
           {/* Sidebar Toggle (Desktop) */}
@@ -90,7 +90,7 @@ const RoleBasedHeader = ({
               className="hidden lg:flex"
               onClick={onToggleSidebar}
             >
-              <Icon name={isCollapsed ? "PanelLeftOpen" : "PanelLeftClose"} size={20} />
+              <Icon name={isCollapsed ? "PanelLeftOpen" : "PanelLeftClose"} size={20} color="black" />
             </Button>
           )}
 
@@ -104,8 +104,8 @@ const RoleBasedHeader = ({
               />
             </div>
             <div className="hidden sm:block">
-              <h1 className="font-heading font-semibold text-lg text-foreground">GOSHEN PRINATH ACADEMY</h1>
-              <p className="font-caption text-xs text-muted-foreground">Educational Portal</p>
+              <h1 className="font-heading font-semibold text-lg text-black">GOSHEN PRINATH ACADEMY</h1>
+              <p className="font-caption text-xs text-gray-800">Educational Portal</p>
             </div>
           </div>
 
