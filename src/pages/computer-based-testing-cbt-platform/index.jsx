@@ -220,7 +220,7 @@ const ComputerBasedTestingPlatform = () => {
   }, [currentQuestion]);
 
   // Exam submission handler (finalizes submission)
-  const handleSubmitExam = useCallback(async () => {
+  const handleSubmitExam = useCallback(async (isAuto = false) => {
     // Defensive checks for all required fields
     const examId = typeof selectedExam?._id === 'string' ? selectedExam._id : '';
     const studentId = typeof student?._id === 'string' ? student._id : '';
@@ -254,18 +254,38 @@ const ComputerBasedTestingPlatform = () => {
       return;
     }
     try {
-      await fetch(`${API_BASE_URL}/api/exams/submit`, {
+      const response = await fetch(`${API_BASE_URL}/api/exams/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // <-- Send cookies/session with request
+        credentials: 'include',
         body: JSON.stringify(examResults)
       });
+
+      if (response.status === 403) {
+        setViolations(prev => [
+          ...prev,
+          {
+            type: 'IP Denied',
+            timestamp: new Date().toISOString(),
+            examId: examId,
+          }
+        ]);
+        showFriendlyError('Access denied: Your IP is not authorized to submit this exam.');
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error('Submission failed. Please try again after some time or check your network connection.');
+      }
+
+      // Submission succeeded, remove any saved progress
+      localStorage.removeItem(`examAutoSave_${examId}_${studentId}`);
 
       // Refetch taken exams after submission
       async function fetchTakenExams() {
         try {
           const res = await fetch(`${API_BASE_URL}/api/exams/student-submissions?studentId=${student._id}`, {
-            credentials: 'include', // <-- Send cookies/session with request
+            credentials: 'include',
           });
           if (!res.ok) throw new Error('Failed to fetch taken exams');
           const data = await res.json();
@@ -283,24 +303,77 @@ const ComputerBasedTestingPlatform = () => {
       // Redirect to student dashboard
       navigate('/student-dashboard');
     } catch (err) {
-      showFriendlyError('Submission failed. Please try again.');
+      // Save answers to localStorage for retry
+      localStorage.setItem(`examAutoSave_${examId}_${studentId}`, JSON.stringify(examResults));
+      showFriendlyError('Network error: Your answers have been saved and will be submitted automatically when the network is restored.');
+      // Do not mark as missed
     }
   }, [answers, flaggedQuestions, timeRemaining, violations, navigate, selectedExam, student, API_BASE_URL]);
 
-  const handleAutoSubmit = useCallback(() => {
-    handleSubmitExam();
-  }, [handleSubmitExam]);
+  // Auto-submit logic on exam end
+  const handleAutoSubmit = useCallback(async () => {
+    const now = new Date();
+    const examEnd = new Date(selectedExam?.endDate);
+    const examId = selectedExam?._id;
+    const studentId = student?._id;
+
+    if (now >= examEnd) {
+      // Try to submit from localStorage if available
+      const saved = localStorage.getItem(`examAutoSave_${examId}_${studentId}`);
+      if (saved) {
+        await handleSubmitExam(true); // Try to submit saved answers
+      } else {
+        // Try to finalize draft from backend
+        try {
+          await fetch(`${API_BASE_URL}/api/exams/finalize-progress`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ examId, studentId })
+          });
+          // Optionally refetch taken exams
+        } catch (err) {
+          showFriendlyError('Network error: Your saved progress will be submitted automatically when the network is restored.');
+        }
+      }
+    }
+  }, [selectedExam, student, handleSubmitExam, API_BASE_URL]);
 
   const handleExitExam = useCallback(() => {
     setShowExitConfirm(true);
   }, []);
 
-  const confirmExit = useCallback(() => {
+  const confirmExit = useCallback(async () => {
+    if (examStarted && selectedExam) {
+      const progress = {
+        examId: selectedExam._id,
+        studentId: student._id,
+        answers,
+        questions: selectedExam.questions,
+        flaggedQuestions,
+        timeSpent: selectedExam.duration - timeRemaining,
+        photo: selectedExam.photo,
+        term: student.term,
+      };
+      // Save to localStorage for offline recovery
+      localStorage.setItem(`examProgress_${selectedExam._id}_${student._id}`, JSON.stringify(progress));
+      // Save to backend for reliability
+      try {
+        await fetch(`${API_BASE_URL}/api/exams/save-progress`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(progress)
+        });
+      } catch (err) {
+        // Optionally show error or just rely on localStorage
+      }
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen()?.catch(() => {});
     }
     navigate('/student-dashboard');
-  }, [navigate]);
+  }, [examStarted, selectedExam, answers, flaggedQuestions, currentQuestion, timeRemaining, student, navigate, API_BASE_URL]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
@@ -451,6 +524,10 @@ const ComputerBasedTestingPlatform = () => {
                     const canStart = now >= startDate && now <= endDate;
                     const countdown = pendingCountdowns[exam._id] || getCountdownString(exam.startDate);
 
+                    // Check for saved progress
+                    const savedProgress = localStorage.getItem(`examProgress_${exam._id}_${student?._id}`);
+                    const canContinue = !!savedProgress && now <= endDate;
+
                     return (
                       <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
                         <div className="flex justify-between items-center">
@@ -467,14 +544,32 @@ const ComputerBasedTestingPlatform = () => {
                           </div>
                           <button
                             className={`ml-4 px-4 py-2 rounded-lg font-medium transition-colors ${
-                              canStart
+                              canStart || canContinue
                                 ? 'bg-green-600 text-white hover:bg-green-700'
                                 : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                             }`}
-                            disabled={!canStart}
-                            onClick={() => canStart && handleStartExam(exam)}
+                            disabled={!(canStart || canContinue)}
+                            onClick={() => {
+                              if (canContinue) {
+                                // Restore progress
+                                const progress = JSON.parse(savedProgress);
+                                setSelectedExam(exam);
+                                setExamStarted(true);
+                                setAnswers(progress.answers || {});
+                                setFlaggedQuestions(progress.flaggedQuestions || []);
+                                setCurrentQuestion(progress.currentQuestion || 1);
+                                setTimeRemaining(progress.timeRemaining || Number(exam.duration) || 0);
+                                setErrorMsg('');
+                                localStorage.removeItem(`examProgress_${exam._id}_${student._id}`);
+                                if (document.documentElement?.requestFullscreen) {
+                                  document.documentElement?.requestFullscreen()?.catch(() => {});
+                                }
+                              } else if (canStart) {
+                                handleStartExam(exam);
+                              }
+                            }}
                           >
-                            {canStart ? 'Start Now' : 'Not Yet Available'}
+                            {canContinue ? 'Continue Exam Before End Date' : canStart ? 'Start Now' : 'Not Yet Available'}
                           </button>
                         </div>
                         {!canStart && (
@@ -694,6 +789,15 @@ const ComputerBasedTestingPlatform = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Show live countdown to exam end date */}
+      {examStarted && selectedExam && (
+        <div className="fixed top-4 right-4 bg-green-100 text-green-800 px-4 py-2 rounded-lg shadow z-40">
+          <span className="font-semibold">Time left:</span>
+          <span className="ml-2 font-bold">
+            {getCountdownString(selectedExam.endDate)}
+          </span>
         </div>
       )}
     </div>

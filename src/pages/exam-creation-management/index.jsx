@@ -10,6 +10,7 @@ import ExamPreview from './components/ExamPreview';
 import QuestionBankModal from './components/QuestionBankModal';
 import Modal from '../../components/ui/Modal'; // If you have a Modal component
 import { TbFidgetSpinner } from "react-icons/tb"; // <-- Add this import at the top
+import { FiRefreshCcw } from "react-icons/fi";
 
 const initialExamData = {
   title: '',
@@ -319,20 +320,6 @@ const ExamCreationManagement = () => {
     }
     return () => {
       if (examsPollingTimer) clearInterval(examsPollingTimer);
-    };
-  }, [activeView, teacherData, currentTerm]);
-
-  // Polling for "Submitted Exams" tab
-  useEffect(() => {
-    let submittedPollingTimer;
-    if (activeView === 'submitted') {
-      fetchSubmittedExamsByStudent();
-      submittedPollingTimer = setInterval(() => {
-        fetchSubmittedExamsByStudent();
-      }, POLLING_INTERVAL);
-    }
-    return () => {
-      if (submittedPollingTimer) clearInterval(submittedPollingTimer);
     };
   }, [activeView, teacherData, currentTerm]);
 
@@ -681,8 +668,19 @@ const ExamCreationManagement = () => {
 
             {activeView === 'submitted' && (
               <div className="lg:col-span-3">
-                <div className="mb-2 text-base font-semibold text-primary">
-                  Showing submitted exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-base font-semibold text-primary">
+                    Showing submitted exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                  </span>
+                  <button
+                    onClick={fetchSubmittedExamsByStudent}
+                    className="ml-2 px-3 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 font-medium shadow-sm"
+                    title="Refresh"
+                    style={{ fontSize: '1rem' }}
+                  >
+                    <FiRefreshCcw size={22} />
+                    Refresh
+                  </button>
                 </div>
                 {isLoading ? (
                   <div className="flex justify-center items-center py-10">
