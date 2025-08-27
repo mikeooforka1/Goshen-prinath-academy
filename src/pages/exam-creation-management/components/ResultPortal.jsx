@@ -198,12 +198,16 @@ const ResultPortal = () => {
         setIsSubmitting(true);
         setSuccessMsg('');
         setErrorMsg('');
+        let allSuccess = true;
+        let failedStudents = [];
+
         try {
             for (const student of students) {
+                let studentSuccess = true;
                 for (const subject of subjects) {
                     const score = results?.[student._id]?.[subject];
                     if (score !== undefined && score !== '') {
-                        await fetch('/api/results/set', {
+                        const res = await fetch(`${API_BASE_URL}/api/results/set`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
@@ -216,13 +220,17 @@ const ResultPortal = () => {
                                 remarks: ''
                             })
                         });
+                        if (!res.ok) {
+                            studentSuccess = false;
+                            allSuccess = false;
+                        }
                     }
                 }
                 // Save overall score and position
                 const overallScore = overall?.[student._id]?.overallScore;
                 const position = overall?.[student._id]?.position;
                 if (overallScore || position) {
-                    await fetch('/api/results/set', {
+                    const res = await fetch(`${API_BASE_URL}/api/results/set`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -235,9 +243,20 @@ const ResultPortal = () => {
                             remarks: `Position: ${position || ''}`
                         })
                     });
+                    if (!res.ok) {
+                        studentSuccess = false;
+                        allSuccess = false;
+                    }
+                }
+                if (!studentSuccess) {
+                    failedStudents.push(student.name || student._id);
                 }
             }
-            setSuccessMsg('Results have been successfully pushed to students.');
+            if (allSuccess) {
+                setSuccessMsg('Results have been successfully pushed to students.');
+            } else {
+                setErrorMsg(`Failed to push results for: ${failedStudents.join(', ')}. Please try again.`);
+            }
         } catch (err) {
             setErrorMsg('Failed to push results. Please try again.');
         }
@@ -249,12 +268,13 @@ const ResultPortal = () => {
         setIsSubmitting(true);
         setSuccessMsg('');
         setErrorMsg('');
+        let success = true;
         try {
             // Push subjects
             for (const subject of subjects) {
                 const score = results?.[studentId]?.[subject];
                 if (score !== undefined && score !== '') {
-                    await fetch('/api/results/set', {
+                    const res = await fetch(`${API_BASE_URL}/api/results/set`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -267,13 +287,14 @@ const ResultPortal = () => {
                             remarks: ''
                         })
                     });
+                    if (!res.ok) success = false;
                 }
             }
             // Push overall score and position
             const overallScore = overall?.[studentId]?.overallScore;
             const position = overall?.[studentId]?.position;
             if (overallScore || position) {
-                await fetch('/api/results/set', {
+                const res = await fetch(`${API_BASE_URL}/api/results/set`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -286,8 +307,13 @@ const ResultPortal = () => {
                         remarks: `Position: ${position || ''}`
                     })
                 });
+                if (!res.ok) success = false;
             }
-            setSuccessMsg('Student result has been successfully updated.');
+            if (success) {
+                setSuccessMsg('Student result has been successfully updated.');
+            } else {
+                setErrorMsg('Failed to update student result. Please try again.');
+            }
         } catch (err) {
             setErrorMsg('Failed to update student result. Please try again.');
         }
