@@ -87,7 +87,8 @@ const RoleBasedHeader = ({
             <Button
               variant="ghost"
               size="icon"
-              className="hidden lg:flex"
+              className="icon-btn lg:hidden"
+              aria-label="Toggle Sidebar"
               onClick={onToggleSidebar}
             >
               <Icon name={isCollapsed ? "PanelLeftOpen" : "PanelLeftClose"} size={20} color="black" />

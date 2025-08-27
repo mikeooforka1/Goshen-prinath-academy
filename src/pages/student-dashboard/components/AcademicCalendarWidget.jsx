@@ -169,11 +169,11 @@ const AcademicCalendarWidget = ({ className = '' }) => {
             {currentDate?.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
           </h3>
           <div className="flex space-x-1">
-            <Button variant="ghost" size="icon" onClick={() => navigateMonth(-1)}>
-              <CgChevronLeftR size={16} />
+            <Button variant="ghost" size="icon" className="icon-btn" aria-label="Previous Month" onClick={() => navigateMonth(-1)}>
+              <CgChevronLeftR size={22} color="black" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => navigateMonth(1)}>
-              <CgChevronRightR size={16} />
+            <Button variant="ghost" size="icon" className="icon-btn" aria-label="Next Month" onClick={() => navigateMonth(1)}>
+              <CgChevronRightR size={22} color="black" />
             </Button>
           </div>
         </div>

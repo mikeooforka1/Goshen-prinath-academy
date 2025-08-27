@@ -97,6 +97,37 @@ button:focus {
   box-shadow: 0 0 0 4px #16a34a44, 0 4px 16px rgba(22,163,74,0.12);
 }
 
+/* Only apply color to buttons with text, not icon-only buttons */
+button:not(.icon-btn):not([aria-label]) {
+  background: linear-gradient(90deg, #2563eb 0%, #16a34a 100%);
+  color: #fff !important;
+  border: none;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  padding: 0.75rem 2rem;
+  box-shadow: 0 2px 8px rgba(38, 99, 235, 0.08);
+  transition: background 0.2s, box-shadow 0.2s;
+  position: relative;
+  box-shadow: 0 0 0 2px #2563eb33, 0 2px 8px rgba(38,99,235,0.08);
+}
+
+button:not(.icon-btn):not([aria-label]):hover {
+  background: linear-gradient(90deg, #16a34a 0%, #2563eb 100%);
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.12);
+  color: #fff !important;
+}
+
+/* Icon-only buttons (icon-btn or aria-label) keep their default color */
+button.icon-btn,
+button[aria-label] {
+  background: none !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+}
+
 /* Headings and text for sharpness */
 h1, h2, h3, h4, h5, h6, .font-heading {
   color: #2563eb;
@@ -280,35 +311,7 @@ blockquote, .quote {
   }
 }
 
-/* --- Ensure hamburger (menu) icon is always visible on mobile --- */
 
-/* Target all possible hamburger icon usages in your project */
-.hamburger-icon,
-.icon-menu,
-.menu-icon,
-svg[data-icon="menu"],
-svg[data-icon="Menu"],
-svg[name="Menu"],
-svg[name="menu"] {
-  color: #2563eb !important;
-  background: none !important;
-  box-shadow: none !important;
-  border: none !important;
-  opacity: 1 !important;
-  z-index: 99 !important;
-}
-
-/* If you use a custom Icon component, add its className as well */
-.AppIcon[name="Menu"],
-.AppIcon.menu-icon,
-.AppIcon.hamburger-icon {
-  color: #2563eb !important;
-  background: none !important;
-  box-shadow: none !important;
-  border: none !important;
-  opacity: 1 !important;
-  z-index: 99 !important;
-}
 
 /* --- End hamburger icon fix --- */
 

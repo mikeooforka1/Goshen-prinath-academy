@@ -287,7 +287,7 @@ const ExamCreationManagement = () => {
     if (activeView === 'existing') {
       fetchExams();
     }
-  }, [activeView]);
+  }, [activeView, teacherData, currentTerm]);
 
   // Fetch submitted exams instantly when "Submitted Exams" tab is active
   useEffect(() => {
@@ -311,18 +311,7 @@ const ExamCreationManagement = () => {
   }, [activeView, exams]);
 
   // Polling for "My Exams" tab
-  useEffect(() => {
-    let examsPollingTimer;
-    if (activeView === 'existing') {
-      fetchExams();
-      examsPollingTimer = setInterval(() => {
-        fetchExams();
-      }, POLLING_INTERVAL);
-    }
-    return () => {
-      if (examsPollingTimer) clearInterval(examsPollingTimer);
-    };
-  }, [activeView, teacherData, currentTerm]);
+  
 
   return (
     <div className="min-h-screen bg-background">
@@ -538,11 +527,22 @@ const ExamCreationManagement = () => {
 
             {activeView === 'existing' && (
               <div className="lg:col-span-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-base font-semibold text-primary">
+                    Showing exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                  </span>
+                  <button
+                    onClick={fetchExams}
+                    className="ml-2 px-3 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-2 font-medium shadow-sm"
+                    title="Refresh"
+                    style={{ fontSize: '1rem' }}
+                  >
+                    <FiRefreshCcw size={22} />
+                    Refresh
+                  </button>
+                </div>
                 {/* My Exams: Only published and draft exams for current term */}
                 <div>
-                  <div className="mb-2 text-base font-semibold text-primary">
-                    Showing exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
-                  </div>
                   {isLoading ? (
                     <div className="flex justify-center items-center py-10">
                       <TbFidgetSpinner className="animate-spin text-4xl text-primary" />

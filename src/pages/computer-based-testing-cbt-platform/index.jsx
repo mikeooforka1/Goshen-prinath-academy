@@ -251,19 +251,6 @@ const ComputerBasedTestingPlatform = () => {
         body: JSON.stringify(examResults)
       });
 
-      if (response.status === 403) {
-        setViolations(prev => [
-          ...prev,
-          {
-            type: 'IP Denied',
-            timestamp: new Date().toISOString(),
-            examId: examId,
-          }
-        ]);
-        showFriendlyError('Access denied: Your IP is not authorized to submit this exam.');
-        return;
-      }
-
       if (!response.ok) {
         throw new Error('Submission failed. Please try again after some time or check your network connection.');
       }

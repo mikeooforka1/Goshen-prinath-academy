@@ -122,11 +122,11 @@ const AnnouncementsCarousel = ({ className = '' }) => {
           </div>
         </div>
         <div className="flex items-center space-x-2">
-          <Button variant="ghost" size="icon" onClick={goToPrevious}>
-            <CgChevronLeftR size={16} />
+          <Button variant="ghost" size="icon" className="icon-btn" aria-label="Previous Announcement" onClick={goToPrevious}>
+            <CgChevronLeftR size={22} color="black" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={goToNext}>
-            <CgChevronRightR size={16} />
+          <Button variant="ghost" size="icon" className="icon-btn" aria-label="Next Announcement" onClick={goToNext}>
+            <CgChevronRightR size={22} color="black" />
           </Button>
         </div>
       </div>

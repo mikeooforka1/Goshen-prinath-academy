@@ -452,9 +452,10 @@ const QuestionBuilder = ({
                   variant="ghost"
                   size="icon"
                   onClick={() => onDeleteQuestion(question?.id)}
-                  className="text-destructive hover:text-destructive"
+                  className="icon-btn"
+                  aria-label="Delete Question"
                 >
-                  <Icon name="Trash2" size={14} />
+                  <RiDeleteBin6Line size={18} color="black" />
                 </Button>
               </div>
             ))}

@@ -1,16 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import Icon from '../../../components/AppIcon';
 
-const ALLOWED_IPS = [
-  "192.168.0.200",
-  "192.168.0.1",
-];
-
 const BrowserLockdown = ({ isActive, onViolation, children }) => {
   const [violations, setViolations] = useState([]);
   const [showWarning, setShowWarning] = useState(false);
   const [tabActive, setTabActive] = useState(true);
-  const [ipAllowed, setIpAllowed] = useState(null);
 
   useEffect(() => {
     if (!isActive) return;
@@ -151,20 +145,6 @@ const BrowserLockdown = ({ isActive, onViolation, children }) => {
     };
   }, [isActive]);
 
-  useEffect(() => {
-    // Get client IP using a public API
-    fetch("https://api.ipify.org?format=json")
-      .then(res => res.json())
-      .then(data => {
-        if (ALLOWED_IPS.includes(data.ip)) {
-          setIpAllowed(true);
-        } else {
-          setIpAllowed(false);
-        }
-      })
-      .catch(() => setIpAllowed(false));
-  }, []);
-
   const recordViolation = (type) => {
     const violation = {
       id: Date.now(),
@@ -182,28 +162,6 @@ const BrowserLockdown = ({ isActive, onViolation, children }) => {
   };
 
   if (!isActive) return null;
-
-  if (ipAllowed === null) {
-    // Still checking IP
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-white z-50">
-        <span className="text-lg font-bold">Checking network access...</span>
-      </div>
-    );
-  }
-
-  if (!ipAllowed) {
-    // Block UI if IP not allowed
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-90 flex flex-col items-center justify-center z-[100]">
-        <span className="text-white text-2xl font-bold mb-4">Access Denied</span>
-        <span className="text-white text-base">
-          This exam can only be accessed from authorized school computers.<br />
-          Please contact your administrator.
-        </span>
-      </div>
-    );
-  }
 
   return (
     <>
