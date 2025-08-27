@@ -359,8 +359,9 @@ const ComputerBasedTestingPlatform = () => {
     ].join(':');
   };
 
-  // Filter exams by current term
-  const filteredPendingExams = pendingExams.filter(exam => exam.term === currentTerm);
+  // Filter exams by current term and published status for pending tab
+  const filteredPendingExams = pendingExams
+    .filter(exam => exam.term === currentTerm && exam.status === 'published');
   const filteredTakenExams = takenExams.filter(exam => exam.term === currentTerm);
   const filteredMissedExams = missedExams.filter(exam => exam.term === currentTerm);
 
@@ -446,7 +447,10 @@ const ComputerBasedTestingPlatform = () => {
                   {filteredPendingExams.map((exam, idx) => {
                     const startDate = new Date(exam.startDate);
                     const endDate = new Date(exam.endDate);
-                    const canStart = new Date() >= new Date(exam.startDate) && new Date() <= new Date(exam.endDate);
+                    const now = new Date();
+                    const canStart = now >= startDate && now <= endDate;
+                    const countdown = pendingCountdowns[exam._id] || getCountdownString(exam.startDate);
+
                     return (
                       <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-50">
                         <div className="flex justify-between items-center">
@@ -470,20 +474,15 @@ const ComputerBasedTestingPlatform = () => {
                             disabled={!canStart}
                             onClick={() => canStart && handleStartExam(exam)}
                           >
-                            Start Now
+                            {canStart ? 'Start Now' : 'Not Yet Available'}
                           </button>
                         </div>
                         {!canStart && (
                           <div className="mt-2 text-xs text-orange-600">
-                            Exam will be available on {startDate.toLocaleString()}
-                            {pendingCountdowns[exam._id] && (
-                              <span className="ml-2 text-gray-700 font-semibold">
-                                (Starts in {pendingCountdowns[exam._id]})
-                              </span>
-                            )}
+                            Exam will be available in <span className="font-semibold">{countdown}</span>
                           </div>
                         )}
-                        {new Date() > endDate && (
+                        {now > endDate && (
                           <div className="mt-2 text-xs text-red-600">
                             Exam period has ended.
                           </div>

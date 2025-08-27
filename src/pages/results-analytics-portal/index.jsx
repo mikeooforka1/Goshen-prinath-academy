@@ -78,11 +78,22 @@ const ResultsAnalyticsPortal = () => {
 
   // Fetch results pushed by teacher for this student and term
   const [examResults, setExamResults] = useState([]);
+  const [isLoadingResults, setIsLoadingResults] = useState(false);
+  const [resultsError, setResultsError] = useState('');
 
   useEffect(() => {
-    if (studentData?._id && selectedTerm && selectedClass) {
+    if (
+      studentData?._id &&
+      selectedTerm &&
+      selectedClass
+    ) {
+      setIsLoadingResults(true);
+      setResultsError('');
       fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
-        .then(res => res.json())
+        .then(res => {
+          if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
+          return res.json();
+        })
         .then(data => {
           const formattedResults = data.map((result, idx) => ({
             id: idx + 1,
@@ -99,6 +110,13 @@ const ResultsAnalyticsPortal = () => {
             className: result.className
           }));
           setExamResults(formattedResults);
+          setIsLoadingResults(false);
+        })
+        .catch(err => {
+          setExamResults([]);
+          setIsLoadingResults(false);
+          setResultsError('Could not fetch results. Please check your network or try again later.');
+          console.error('Error fetching results:', err);
         });
     }
   }, [studentData, selectedTerm, selectedClass, API_BASE_URL]);
@@ -448,10 +466,19 @@ const ResultsAnalyticsPortal = () => {
                 )}
               </span>
             </div>
-            <ResultsTable 
-              results={filteredResults}
-              onViewDetails={handleExamDetails}
-            />
+            {isLoadingResults ? (
+              <div className="flex items-center justify-center py-8">
+                <Icon name="Loader" size={32} className="animate-spin text-primary mr-2" />
+                <span>Loading results...</span>
+              </div>
+            ) : resultsError ? (
+              <div className="text-red-600 py-8">{resultsError}</div>
+            ) : (
+              <ResultsTable 
+                results={filteredResults}
+                onViewDetails={handleExamDetails}
+              />
+            )}
           </div>
 
           {/* Grade Trend and Study Recommendations below the table */}
