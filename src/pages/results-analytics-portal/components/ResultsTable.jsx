@@ -5,8 +5,6 @@ import Button from '../../../components/ui/Button';
 const ResultsTable = ({ results, className = '' }) => {
   const [sortField, setSortField] = useState('date');
   const [sortDirection, setSortDirection] = useState('desc');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
 
   const handleSort = (field) => {
     if (sortField === field) {
@@ -32,9 +30,17 @@ const ResultsTable = ({ results, className = '' }) => {
     return aValue < bValue ? 1 : -1;
   });
 
-  const totalPages = Math.ceil(sortedResults?.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedResults = sortedResults?.slice(startIndex, startIndex + itemsPerPage);
+  // Group results by subject
+  const groupedResults = {};
+  sortedResults.forEach(result => {
+    const baseSubject = result.subject.replace(' C/A', '');
+    if (!groupedResults[baseSubject]) groupedResults[baseSubject] = {};
+    if (result.subject.endsWith('C/A')) {
+      groupedResults[baseSubject].ca = result;
+    } else if (result.subject !== 'Overall') {
+      groupedResults[baseSubject].exam = result;
+    }
+  });
 
   const getGradeColor = (percentage) => {
     if (percentage >= 90) return 'text-success';
@@ -86,122 +92,61 @@ const ResultsTable = ({ results, className = '' }) => {
         <h3 className="font-heading text-lg font-semibold text-foreground">Exam Results</h3>
         <p className="font-body text-sm text-muted-foreground">Complete history of your academic performance</p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-muted">
-            <tr>
-              <th className="px-6 py-3 text-left">
-                <SortButton field="date">Date</SortButton>
-              </th>
-              <th className="px-6 py-3 text-left">
-                <SortButton field="subject">Subject</SortButton>
-              </th>
-              <th className="px-6 py-3 text-left">
-                <SortButton field="score">Score</SortButton>
-              </th>
-              <th className="px-6 py-3 text-left">
-                <SortButton field="term">Term</SortButton>
-              </th>
-             
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {paginatedResults
-              ?.filter(result => result.subject !== 'Overall')
-              .map((result) => (
-                <tr key={result?.id || `${result?.studentId}-${result?.subject}-${result?.term}`} className="hover:bg-muted/50 transition-colors">
-                  <td className="px-6 py-4">
-                    <span className="font-mono text-sm text-foreground">
-                      {new Date(result.date)?.toLocaleDateString('en-GB')}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="font-body text-sm text-foreground">{result?.subject}</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="font-mono text-sm text-foreground">
-                      {result?.score}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="font-body text-sm text-foreground">{result?.term}</span>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-      {(() => {
-  // Find overall score and position from results
-  const overallResult = results.find(r => r.subject === 'Overall');
-  const overallScore = overallResult?.score ?? '';
-  const position = overallResult?.remarks?.includes('Position:')
-    ? overallResult.remarks.replace('Position:', '').trim()
-    : '';
-
-  return (
-    <div className="flex flex-col md:flex-row items-center justify-end gap-6 mt-6">
-      <div className="bg-muted/40 border border-border rounded-lg px-6 py-3 flex items-center gap-3">
-        <span className="font-semibold text-primary">Overall Score:</span>
-        <span className="font-mono text-lg text-foreground">
-          {overallScore !== '' ? `${overallScore}%` : 'N/A'}
-        </span>
-      </div>
-      <div className="bg-muted/40 border border-border rounded-lg px-6 py-3 flex items-center gap-3">
-        <span className="font-semibold text-primary">Position:</span>
-        <span className="font-mono text-lg text-foreground">{position || 'N/A'}</span>
-      </div>
-    </div>
-  );
-})()}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-6 py-4 border-t border-border">
-          <div className="flex items-center space-x-2">
-            <span className="font-caption text-sm text-muted-foreground">
-              Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, results?.length)} of {results?.length} results
-            </span>
-          </div>
-          
-          <div className="flex items-center space-x-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-            >
-              <Icon name="ChevronLeft" size={14} className="mr-1" />
-              Previous
-            </Button>
-            
-            <div className="flex items-center space-x-1">
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const page = i + 1;
-                return (
-                  <Button
-                    key={page}
-                    variant={currentPage === page ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => setCurrentPage(page)}
-                    className="w-8 h-8 p-0"
-                  >
-                    {page}
-                  </Button>
-                );
-              })}
-            </div>
-            
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-            >
-              Next
-              <Icon name="ChevronRight" size={14} className="ml-1" />
-            </Button>
-          </div>
+      <div className="results-table mb-8 overflow-x-auto">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-muted">
+              <tr>
+                <th className="px-6 py-3 text-left">Subject</th>
+                <th className="px-6 py-3 text-left">Exam Score</th>
+                <th className="px-6 py-3 text-left">C/A Score</th>
+                <th className="px-6 py-3 text-left">Term</th>
+                <th className="px-6 py-3 text-left">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {/* Subject rows */}
+              {Object.keys(groupedResults)
+                .filter(subject => subject !== 'Overall')
+                .map(subject => (
+                  <tr key={subject} className="hover:bg-muted/50 transition-colors">
+                    <td className="px-6 py-4">
+                      <span className="font-body text-sm text-foreground">{subject}</span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-sm text-foreground">
+                        {groupedResults[subject].exam?.score !== undefined
+                          ? groupedResults[subject].exam.score
+                          : 'N/A'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-sm text-foreground">
+                        {groupedResults[subject].ca?.score !== undefined
+                          ? groupedResults[subject].ca.score
+                          : 'N/A'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-sm text-foreground">
+                        {groupedResults[subject].exam?.term || groupedResults[subject].ca?.term || ''}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-sm text-foreground">
+                        {groupedResults[subject].exam?.date
+                          ? new Date(groupedResults[subject].exam.date).toLocaleDateString('en-GB')
+                          : groupedResults[subject].ca?.date
+                          ? new Date(groupedResults[subject].ca.date).toLocaleDateString('en-GB')
+                          : ''}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
     </div>
   );
 };

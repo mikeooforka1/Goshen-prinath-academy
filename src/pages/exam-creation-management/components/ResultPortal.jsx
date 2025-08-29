@@ -27,6 +27,7 @@ const ResultPortal = () => {
     const [isLoadingStudents, setIsLoadingStudents] = useState(false);
     const [isLoadingResults, setIsLoadingResults] = useState(false);
     const [manualOverall, setManualOverall] = useState({});
+    const [caScores, setCaScores] = useState({});
 
     // Get teacher data from localStorage
     useEffect(() => {
@@ -67,18 +68,29 @@ const ResultPortal = () => {
         if (teacherResults.length && students.length && subjects.length) {
             // Map subject scores
             const newResults = {};
+            const newCaScores = {};
             students.forEach(student => {
                 newResults[student._id] = {};
+                newCaScores[student._id] = {};
                 subjects.forEach(subject => {
-                    const found = teacherResults.find(
+                    // Exam score
+                    const foundExam = teacherResults.find(
                         r => r.studentId === student._id && r.subject === subject
                     );
-                    if (found) {
-                        newResults[student._id][subject] = found.score;
+                    if (foundExam) {
+                        newResults[student._id][subject] = foundExam.score;
+                    }
+                    // C/A score
+                    const foundCA = teacherResults.find(
+                        r => r.studentId === student._id && r.subject === `${subject} C/A`
+                    );
+                    if (foundCA) {
+                        newCaScores[student._id][subject] = foundCA.score;
                     }
                 });
             });
             setResults(newResults);
+            setCaScores(newCaScores);
 
             // Map overall score and position
             const newOverall = {};
@@ -104,11 +116,14 @@ const ResultPortal = () => {
             // Calculate overall scores for all students
             const scoresArr = students.map(student => {
                 const studentId = student._id;
+                // Sum C/A and Exam for each subject
                 const subjectScores = subjects.map(subject => {
-                    let score = Number(results?.[studentId]?.[subject] || 0);
-                    if (score < 0) score = 0;
-                    if (score > 100) score = 100;
-                    return score;
+                    const ca = Number(caScores?.[studentId]?.[subject] || 0);
+                    const exam = Number(results?.[studentId]?.[subject] || 0);
+                    let total = ca + exam;
+                    if (total < 0) total = 0;
+                    if (total > 100) total = 100;
+                    return total;
                 });
                 const autoScore = subjectScores.length
                     ? Math.round(subjectScores.reduce((a, b) => a + b, 0) / subjectScores.length)
@@ -152,7 +167,7 @@ const ResultPortal = () => {
             setOverall(newOverall);
         }
         // eslint-disable-next-line
-    }, [results, students, subjects]);
+    }, [results, caScores, students, subjects]);
 
     // Add new subject to tray
     const handleAddSubject = () => {
@@ -224,6 +239,23 @@ const ResultPortal = () => {
                             studentSuccess = false;
                             allSuccess = false;
                         }
+                    }
+                    // Push C/A score (moved inside subject loop)
+                    const caScore = caScores?.[student._id]?.[subject];
+                    if (caScore !== undefined && caScore !== '') {
+                        await fetch(`${API_BASE_URL}/api/results/set`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                studentId: student._id,
+                                teacherId: teacherData._id,
+                                className: teacherData.className,
+                                term: selectedTerm,
+                                subject: `${subject} C/A`,
+                                score: Number(caScore),
+                                remarks: ''
+                            })
+                        });
                     }
                 }
                 // Save overall score and position
@@ -308,6 +340,25 @@ const ResultPortal = () => {
                     })
                 });
                 if (!res.ok) success = false;
+            }
+            // Push C/A score
+            for (const subject of subjects) {
+                const caScore = caScores?.[studentId]?.[subject];
+                if (caScore !== undefined && caScore !== '') {
+                    await fetch(`${API_BASE_URL}/api/results/set`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            studentId,
+                            teacherId: teacherData._id,
+                            className: teacherData.className,
+                            term: selectedTerm,
+                            subject: `${subject} C/A`,
+                            score: Number(caScore),
+                            remarks: ''
+                        })
+                    });
+                }
             }
             if (success) {
                 setSuccessMsg('Student result has been successfully updated.');
@@ -423,15 +474,49 @@ const ResultPortal = () => {
                                         <tr>
                                             <th className="px-2 py-2 sm:px-4 sm:py-2 text-left font-semibold text-muted-foreground text-xs sm:text-sm">Student</th>
                                             {subjects.map(subject => (
-                                                <th key={subject} className="px-4 py-2 text-left font-semibold text-muted-foreground">{subject}</th>
+                                              <th key={subject} className="px-4 py-2 text-left font-semibold text-muted-foreground">{subject}</th>
                                             ))}
                                             <th className="px-4 py-2 text-left font-semibold text-muted-foreground">Overall Score</th>
                                             <th className="px-4 py-2 text-left font-semibold text-muted-foreground">Position</th>
+                                        </tr>
+                                        <tr>
+                                            <th className="px-2 py-2 text-left font-semibold text-muted-foreground">C/A</th>
+                                            {subjects.map(subject => (
+                                              <th key={subject} className="px-4 py-2 text-left font-semibold text-muted-foreground"></th>
+                                            ))}
+                                            <th colSpan="2"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {students.map(student => (
                                             <React.Fragment key={student._id}>
+                                                {/* C/A Row */}
+                                                <tr className="border-b border-border bg-muted/10">
+                                                    <td className="px-4 py-2 font-body font-medium text-foreground">
+                                                      <span className="text-xs text-muted-foreground">C/A</span>
+                                                    </td>
+                                                    {subjects.map(subject => (
+                                                      <td key={subject} className="px-4 py-2">
+                                                        <input
+                                                          type="number"
+                                                          min="0"
+                                                          max="40"
+                                                          className="w-16 border rounded-lg px-2 py-1 focus:outline-none focus:ring bg-background"
+                                                          value={caScores?.[student._id]?.[subject] || ''}
+                                                          onChange={e => setCaScores(prev => ({
+                                                            ...prev,
+                                                            [student._id]: {
+                                                              ...(prev[student._id] || {}),
+                                                              [subject]: e.target.value
+                                                            }
+                                                          }))}
+                                                          placeholder="C/A"
+                                                        />
+                                                      </td>
+                                                    ))}
+                                                    <td colSpan="2"></td>
+                                                </tr>
+                                                {/* Exam Row */}
                                                 <tr className="border-b border-border hover:bg-muted/20 transition">
                                                     <td className="px-4 py-2 flex items-center space-x-3">
                                                         <span className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-lg font-bold text-white border-2 border-primary shadow">
@@ -445,11 +530,11 @@ const ResultPortal = () => {
                                                             <input
                                                                 type="number"
                                                                 min="0"
-                                                                max="100"
-                                                                className="w-20 border rounded-lg px-2 py-1 focus:outline-none focus:ring bg-background"
+                                                                max="60"
+                                                                className="w-16 border rounded-lg px-2 py-1 focus:outline-none focus:ring bg-background"
                                                                 value={results?.[student._id]?.[subject] || ''}
                                                                 onChange={e => handleResultChange(student._id, subject, e.target.value)}
-                                                                placeholder="Score"
+                                                                placeholder="Exam"
                                                             />
                                                         </td>
                                                     ))}
@@ -482,6 +567,7 @@ const ResultPortal = () => {
                                                         />
                                                     </td>
                                                 </tr>
+                                                {/* Push Button Row */}
                                                 <tr>
                                                     <td colSpan={subjects.length + 3} className="px-4 py-2 text-right">
                                                         <Button

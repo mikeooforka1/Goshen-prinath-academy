@@ -12,28 +12,7 @@ body {
 }
 
 /* Add to your main CSS file */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  .print-table, .print-table * {
-    visibility: visible;
-  }
-  .print-table {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100vw;
-    background: white;
-    z-index: 9999;
-    box-shadow: none;
-    padding: 0;
-  }
-}
 
-.print-table {
-  overflow-x: auto;
-}
 
 /* Base background gradient for the landing page */
 body, .bg-background {
@@ -311,7 +290,8 @@ blockquote, .quote {
   }
 }
 
-
+/* Print styles */
+/* Print styles for Results Table */
 
 /* --- End hamburger icon fix --- */
 
@@ -327,4 +307,19 @@ blockquote, .quote {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+/* --- Print styles for Results Table --- */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-area, .print-area * {
+    visibility: visible !important;
+  }
+  .print-area {
+    page-break-before: auto !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
 }

@@ -107,6 +107,18 @@ const ResultsAnalyticsPortal = () => {
             term: result.term,
             className: result.className
           }));
+
+          // Add overall score and position object
+          const totalScore = formattedResults.reduce((sum, r) => sum + (r.score || 0), 0);
+          const totalMarks = formattedResults.reduce((sum, r) => sum + (r.totalMarks || 0), 0);
+          const overallPercentage = totalMarks > 0 ? Math.round((totalScore / totalMarks) * 100) : 0;
+
+          formattedResults.push({
+            subject: 'Overall',
+            score: overallPercentage,
+            remarks: `Position: ${data[0]?.position || 'N/A'}`
+          });
+
           setExamResults(formattedResults);
           setIsLoadingResults(false);
         })
@@ -330,6 +342,13 @@ const ResultsAnalyticsPortal = () => {
     }
 
     setFilteredResults(filtered);
+
+    // --- Add this block ---
+    // Ensure "Overall" result is always present
+    const overallResult = examResults.find(r => r.subject === 'Overall');
+    if (overallResult && !filtered.some(r => r.subject === 'Overall')) {
+      setFilteredResults([...filtered, overallResult]);
+    }
   }, [examResults, filters]);
 
   // Find the lowest-performing subject
@@ -389,11 +408,11 @@ const ResultsAnalyticsPortal = () => {
         userName={userName}
         notifications={3}
       />
-      <main className="pt-16 pb-20 lg:pb-8 transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <ContextualBreadcrumbs items={breadcrumbItems} className="mb-6" />
 
-          {/* Page Header */}
+      <main className="pt-24 pb-20 lg:pb-8 transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* --- MOVE THIS SECTION TO THE TOP --- */}
+          <ContextualBreadcrumbs items={breadcrumbItems} className="mb-6" />
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
             <div>
               <h1 className="font-heading text-3xl font-bold text-foreground">Results & Analytics</h1>
@@ -409,8 +428,6 @@ const ResultsAnalyticsPortal = () => {
               </Button>
             </div>
           </div>
-
-          {/* Term and Class Filters */}
           <div className="flex flex-wrap gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium mb-1">Term</label>
@@ -444,33 +461,90 @@ const ResultsAnalyticsPortal = () => {
               </select>
             </div>
           </div>
+          {/* ------------------------------------- */}
 
-          {/* Results Table at the top */}
-          <div className="mb-8 overflow-x-auto print-table">
-            <div className="mb-4">
-              <span className="font-semibold text-primary">
-                Showing results for Term: <span className="underline">{selectedTerm || 'N/A'}</span>
-                {selectedClass && (
-                  <> | Class: <span className="underline">{selectedClass}</span></>
-                )}
-              </span>
-            </div>
-            {isLoadingResults ? (
-              <div className="flex items-center justify-center py-8">
-                <Icon name="Loader" size={32} className="animate-spin text-primary mr-2" />
-                <span>Loading results...</span>
-              </div>
-            ) : resultsError ? (
-              <div className="text-red-600 py-8">{resultsError}</div>
-            ) : (
-              <ResultsTable 
-                results={filteredResults}
-                onViewDetails={handleExamDetails}
+          {/* Print Area */}
+          <div className="print-area" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+            <header style={{ textAlign: 'center', marginBottom: '24px' }}>
+              <img
+                src="/assets/images/school_logo-1754996036714.jpg"
+                alt="School Logo"
+                style={{ width: 90, margin: '0 auto 16px auto', borderRadius: '8px' }}
               />
-            )}
+              <h2 style={{ fontWeight: 'bold', fontSize: '2rem', marginBottom: '8px' }}>Goshen Prinath Academy</h2>
+              <div style={{ fontSize: '1.1rem', marginBottom: '4px' }}>
+                Student: {userName || 'N/A'}
+              </div>
+              <div style={{ fontSize: '1.1rem', marginBottom: '4px' }}>
+                Class: {selectedClass || 'N/A'}
+              </div>
+              <div style={{ fontSize: '1.1rem', marginBottom: '4px' }}>
+                Term: {selectedTerm || 'N/A'}
+              </div>
+              <hr style={{ margin: '16px auto', borderTop: '1px solid #ccc' }} />
+            </header>
+            <section style={{ marginBottom: '24px', textAlign: 'center' }}>
+              <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '8px' }}>Exam Results</h2>
+            </section>
+            <div className="results-table mb-8 overflow-x-auto">
+              {isLoadingResults ? (
+                <div className="flex items-center justify-center py-8">
+                  <Icon name="Loader" size={32} className="animate-spin text-primary mr-2" />
+                  <span>Loading results...</span>
+                </div>
+              ) : resultsError ? (
+                <div className="text-red-600 py-8">{resultsError}</div>
+              ) : (
+                <>
+                  <ResultsTable 
+                    results={filteredResults}
+                    onViewDetails={handleExamDetails}
+                    showOverallScore={true}
+                    showPosition={true}
+                  />
+                  {/* --- Summary boxes inside results-table for print --- */}
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', margin: '24px 0' }}>
+                    {(() => {
+                      const overallResult = filteredResults.find(r => r.subject === 'Overall');
+                      if (overallResult) {
+                        return (
+                          <>
+                            <div style={{
+                              background: '#e0e7ff',
+                              padding: '1rem 2rem',
+                              borderRadius: '1rem',
+                              fontWeight: 'bold',
+                              fontSize: '1.2rem',
+                              color: '#2563eb',
+                              boxShadow: '0 2px 8px rgba(38,99,235,0.08)'
+                            }}>
+                              Overall Score: <span style={{ color: '#16a34a' }}>{overallResult.score}%</span>
+                            </div>
+                            <div style={{
+                              background: '#f0fdf4',
+                              padding: '1rem 2rem',
+                              borderRadius: '1rem',
+                              fontWeight: 'bold',
+                              fontSize: '1.2rem',
+                              color: '#16a34a',
+                              boxShadow: '0 2px 8px rgba(38,99,235,0.08)'
+                            }}>
+                              Position: <span style={{ color: '#2563eb' }}>{overallResult.remarks.replace('Position:', '').trim()}</span>
+                            </div>
+                          </>
+                        );
+                      }
+                      return null;
+                    })()}
+                  </div>
+                  {/* --- End summary boxes --- */}
+                </>
+              )}
+            </div>
           </div>
+          {/* --- End printable content --- */}
 
-          {/* Grade Trend and Study Recommendations below the table */}
+          {/* The rest of your page */}
           <div className="flex flex-col lg:flex-row gap-8 mb-8">
             <div className="w-full lg:w-2/3">
               <GradeTrendChart data={gradeTrendData} />

@@ -350,17 +350,9 @@ const ExamCreationManagement = () => {
       <RoleBasedHeader
         userRole="teacher"
         userName={teacherData?.name || teacherData?.fullName || 'Teacher'}
-        isCollapsed={!isSidebarOpen}
-        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         notifications={teacherData?.notifications || 0}
       />
-      {/* Navigation */}
-      <AcademicTabNavigation
-        userRole="teacher"
-        activeTab="create-exam"
-        isCollapsed={!isSidebarOpen}
-        onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-      />
+      
       {/* Indicate current term */}
       <div className="p-4">
         <div className="mb-2 text-lg font-semibold text-primary">
@@ -368,9 +360,7 @@ const ExamCreationManagement = () => {
         </div>
       </div>
       {/* Main Content */}
-      <div className={`pt-16 pb-20 lg:pb-0 transition-all duration-300 ${
-        isSidebarOpen ? 'lg:pl-64' : 'lg:pl-16'
-      }`}>
+      <div className="pt-16 pb-20 lg:pb-0 transition-all duration-300">
         <div className="p-2 sm:p-4 lg:p-6 max-w-7xl mx-auto">
           {/* Breadcrumbs */}
           <ContextualBreadcrumbs items={breadcrumbItems} className="mb-6" />
