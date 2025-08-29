@@ -241,6 +241,28 @@ const ExamCreationManagement = () => {
     setIsLoading(false);
   };
 
+  const handleCancelExam = async (examId) => {
+    if (!window.confirm('Are you sure you want to cancel this exam? This action cannot be undone.')) return;
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/exams/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ examId }),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        alert('Exam cancelled successfully.');
+        fetchExams();
+      } else {
+        setErrorMsg(result.error || 'Failed to cancel exam.');
+      }
+    } catch (err) {
+      setErrorMsg('Network error. Please try again.');
+    }
+    setIsLoading(false);
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'published': return 'text-success bg-success/10';
@@ -562,27 +584,42 @@ const ExamCreationManagement = () => {
                   ) : (
                     filteredExams
                       .filter(exam => exam.status === 'published' || exam.status === 'draft')
-                      .map(exam => (
-                        <div key={exam._id} className="mb-4 p-4 border rounded bg-muted">
-                          <h3 className="font-semibold">
-                            {exam.title}
-                            <span className={`ml-2 px-2 py-1 rounded ${getStatusColor(exam.status)}`}>{exam.status}</span>
-                          </h3>
-                          <div className="text-sm text-muted-foreground">
-                            Subject: {exam.subject} | Class: {exam.class} | Term: <span className="font-bold">{exam.term}</span>
+                      .map(exam => {
+                        const now = new Date();
+                        const endDate = exam.endDate ? new Date(exam.endDate) : null;
+                        const canCancel = exam.status === 'published' && endDate && endDate > now;
+                        return (
+                          <div key={exam._id} className="mb-4 p-4 border rounded bg-muted">
+                            <h3 className="font-semibold">
+                              {exam.title}
+                              <span className={`ml-2 px-2 py-1 rounded ${getStatusColor(exam.status)}`}>{exam.status}</span>
+                            </h3>
+                            <div className="text-sm text-muted-foreground">
+                              Subject: {exam.subject} | Class: {exam.class} | Term: <span className="font-bold">{exam.term}</span>
+                            </div>
+                            <div className="flex gap-2 mt-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                iconName="Eye"
+                                onClick={() => setOpenExamModal(exam)}
+                              >
+                                View Questions
+                              </Button>
+                              {canCancel && (
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  iconName="XCircle"
+                                  onClick={() => handleCancelExam(exam._id)}
+                                >
+                                  Cancel Exam
+                                </Button>
+                              )}
+                            </div>
                           </div>
-                          {/* Add button to view questions in modal */}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            iconName="Eye"
-                            className="mt-2"
-                            onClick={() => setOpenExamModal(exam)}
-                          >
-                            View Questions
-                          </Button>
-                        </div>
-                      ))
+                        );
+                      })
                   )}
                 </div>
                 {/* Modal for viewing exam questions professionally */}

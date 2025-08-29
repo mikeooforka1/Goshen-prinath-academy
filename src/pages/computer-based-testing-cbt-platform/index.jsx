@@ -46,6 +46,7 @@ const ComputerBasedTestingPlatform = () => {
   const [pendingExams, setPendingExams] = useState([]);
   const [takenExams, setTakenExams] = useState([]);
   const [missedExams, setMissedExams] = useState([]);
+  const [cancelledExams, setCancelledExams] = useState([]); // New state for cancelled exams
   const [currentTerm, setCurrentTerm] = useState('');
   const [isLoadingExams, setIsLoadingExams] = useState(false); // <-- Spinner state
 
@@ -53,6 +54,7 @@ const ComputerBasedTestingPlatform = () => {
   const [isLoadingPending, setIsLoadingPending] = useState(false);
   const [isLoadingTaken, setIsLoadingTaken] = useState(false);
   const [isLoadingMissed, setIsLoadingMissed] = useState(false);
+  const [isLoadingCancelled, setIsLoadingCancelled] = useState(false); // Spinner for cancelled tab
 
   // Add countdown state for pending exams
   const [pendingCountdowns, setPendingCountdowns] = useState({});
@@ -62,6 +64,7 @@ const ComputerBasedTestingPlatform = () => {
     setIsLoadingPending(true);
     setIsLoadingTaken(true);
     setIsLoadingMissed(true);
+    setIsLoadingCancelled(true); // <-- Add this line
     try {
       const studentData = JSON.parse(localStorage.getItem('studentData') || '{}');
       const studentClass = studentData.className || studentData.class;
@@ -71,6 +74,7 @@ const ComputerBasedTestingPlatform = () => {
         setIsLoadingPending(false);
         setIsLoadingTaken(false);
         setIsLoadingMissed(false);
+        setIsLoadingCancelled(false); // Stop loading for cancelled exams
         return;
       }
       const url = `${API_BASE_URL}/api/exams/categorized-exams?class=${encodeURIComponent(studentClass)}${studentTerm ? `&term=${encodeURIComponent(studentTerm)}` : ''}&studentId=${studentData._id}`;
@@ -83,17 +87,20 @@ const ComputerBasedTestingPlatform = () => {
       setPendingExams(Array.isArray(data.pending) ? data.pending : []);
       setTakenExams(Array.isArray(data.taken) ? data.taken : []);
       setMissedExams(Array.isArray(data.missed) ? data.missed : []);
+      setCancelledExams(Array.isArray(data.cancelled) ? data.cancelled : []); // <-- Add this line
       setTakenExamIds(Array.isArray(data.taken) ? data.taken.map(exam => exam._id) : []);
       setErrorMsg('');
     } catch (err) {
       setPendingExams([]);
       setTakenExams([]);
       setMissedExams([]);
+      setCancelledExams([]); // <-- Add this line
       setErrorMsg('Unable to load exams. Please check your connection or contact your teacher.');
     }
     setIsLoadingPending(false);
     setIsLoadingTaken(false);
     setIsLoadingMissed(false);
+    setIsLoadingCancelled(false); // <-- Add this line
   }, [API_BASE_URL]);
 
   useEffect(() => {
@@ -414,6 +421,7 @@ const ComputerBasedTestingPlatform = () => {
     .filter(exam => exam.term === currentTerm && exam.status === 'published');
   const filteredTakenExams = takenExams.filter(exam => exam.term === currentTerm);
   const filteredMissedExams = missedExams.filter(exam => exam.term === currentTerm);
+  const filteredCancelledExams = cancelledExams.filter(exam => exam.term === currentTerm);
 
   // Pre-exam screen: List all scheduled exams with tabs
   if (!examStarted) {
@@ -475,6 +483,16 @@ const ComputerBasedTestingPlatform = () => {
               onClick={() => setActiveTab('missed')}
             >
               Missed Exams
+            </button>
+            <button
+              className={`px-3 py-2 rounded-t-lg font-medium border-b-2 whitespace-nowrap
+                ${activeTab === 'cancelled'
+                  ? 'border-gray-600 text-gray-700 bg-gray-100'
+                  : 'border-transparent text-gray-600 bg-gray-100'
+                }`}
+              onClick={() => setActiveTab('cancelled')}
+            >
+              Cancelled Exams
             </button>
           </div>
           {/* List of Exams by Tab */}
@@ -761,6 +779,82 @@ const ComputerBasedTestingPlatform = () => {
                     </div>
                   )
                 ) : null}
+              </>
+            )}
+
+            {/* Cancelled Exams Tab */}
+            {activeTab === 'cancelled' && (
+              <>
+                <div className="mb-2 flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-base font-semibold text-gray-700">
+                    Cancelled Exams for term: <span className="underline">{currentTerm || 'Not set'}</span>
+                  </span>
+                  <button
+                    onClick={fetchCategorizedExams}
+                    className="ml-2 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1 font-medium shadow-sm"
+                    title="Refresh"
+                    style={{ fontSize: '0.95rem' }}
+                  >
+                    <FiRefreshCcw size={16} />
+                    Refresh
+                  </button>
+                </div>
+                {isLoadingCancelled ? (
+      <div className="flex flex-col items-center justify-center py-12">
+        <TbFidgetSpinner className="animate-spin text-5xl text-gray-700 mb-2" />
+        <span className="text-gray-700 font-medium">Loading cancelled exams...</span>
+      </div>
+    ) : filteredCancelledExams.length === 0 ? (
+      <div className="text-gray-600">No cancelled exams for this term.</div>
+    ) : (
+      <div className="space-y-4">
+        {filteredCancelledExams.map((exam, idx) => {
+          const startDate = new Date(exam.startDate);
+          const endDate = new Date(exam.endDate);
+          return (
+            <div key={exam._id || idx} className="border rounded-lg p-4 bg-gray-100">
+              <div>
+                <h4 className="font-semibold text-lg">{exam.title}</h4>
+                <div className="text-sm text-gray-700">
+                  <span>Subject: {exam.subject}</span>
+                  <span className="ml-4">Term: {exam.term}</span>
+                  <span className="ml-4">
+                    Duration: {Number(exam.duration)} min
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      ({formatDuration(exam.duration)})
+                    </span>
+                  </span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  <strong>Scheduled:</strong> {startDate.toLocaleString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true,
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    timeZone: 'Africa/Lagos'
+                  })} - {endDate.toLocaleString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true,
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    timeZone: 'Africa/Lagos'
+                  })}
+                </div>
+                <div className="mt-2 text-xs text-gray-600">
+                  This exam was cancelled by your teacher and will not be available.
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
               </>
             )}
           </div>
