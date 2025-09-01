@@ -56,7 +56,7 @@ const LandingPage = () => {
     name: "Mr. Nnamdi Nkaru",
     title: "Founder & Visionary Leader",
     image: "/assets/images/founder.jpg",
-    bio: "Mr. Nnamdi Nkaru is a passionate educator and visionary leader whose commitment to excellence and character development has shaped the culture of Goshen Prinath Academy. With decades of experience, he inspires both staff and students to pursue greatness, embrace lifelong learning, and make a positive impact in society.",
+    bio: "Mr. Nnamdi Nkaru is a visionary leader whose commitment to excellence and character development has shaped the culture of Goshen Prinath Academy. With decades of experience, he inspires both staff and students to pursue greatness, embrace lifelong learning, and make a positive impact in society.",
     quote: "Education is not just about imparting knowledge, but about nurturing minds and building character for a brighter future."
   };
 

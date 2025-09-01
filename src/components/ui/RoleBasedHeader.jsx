@@ -108,7 +108,7 @@ const RoleBasedHeader = ({
             </div>
             <div className="hidden sm:block">
               <h1 className="font-heading font-semibold text-lg text-black">GOSHEN PRINATH ACADEMY</h1>
-              <p className="font-caption text-xs text-gray-800">Educational Portal</p>
+              <p className="font-caption text-xs text-black">Educational Portal</p>
             </div>
           </div>
 

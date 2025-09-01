@@ -333,15 +333,9 @@ const AboutPage = () => {
                 className="w-full h-[220px] sm:h-[320px] md:h-[400px] lg:h-[550px] object-cover"
                 style={{ minHeight: '180px', maxHeight: '60vh' }}
               />
-              <div className="absolute bottom-4 left-4 right-4 md:bottom-8 md:left-8 md:right-8 bg-white/80 backdrop-blur-lg rounded-xl shadow-lg p-4 md:p-6 flex flex-col items-start max-w-xl mx-auto"
-                style={{ zIndex: 2 }}
-              >
-                <h3 className="text-xl md:text-2xl font-heading font-bold text-primary mb-2">
-                  Joyful Learning Environment
-                </h3>
-                <p className="text-base md:text-lg text-muted-foreground font-body">
-                  At Goshen Prinath Academy, students thrive in a vibrant, supportive atmosphere that encourages curiosity, teamwork, and lifelong friendships.
-                </p>
+              <div 
+              > 
+                
               </div>
             </div>
           </motion.div>
