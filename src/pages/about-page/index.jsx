@@ -120,6 +120,35 @@ const AboutPage = () => {
     }
   ];
 
+  // New image data for the refactored sections
+  const schoolImages = [
+    {
+      src: '/assets/images/playground1.jpg',
+      alt: 'School Playground Overview',
+      caption: 'Our modern and safe playground.'
+    },
+    {
+      src: '/assets/images/playground2.jpg',
+      alt: 'School Playground Overview',
+      caption: 'Our modern and safe playground.'
+    },
+    {
+      src: '/assets/images/school-building-pic1.jpg',
+      alt: 'Main Academic Block',
+      caption: 'Main Academic Block.'
+    },
+    {
+      src: '/assets/images/school-building-pic2.jpg',
+      alt: 'Playground & Activity Area',
+      caption: 'Playground & Activity Area.'
+    },
+    {
+      src: '/assets/images/school-building-pic3.jpg',
+      alt: 'Science & Innovation Wing',
+      caption: 'Science & Innovation Wing.'
+    },
+  ];
+
   const handleNavigation = (path) => {
     window.location.href = path;
   };
@@ -317,27 +346,42 @@ const AboutPage = () => {
         </div>
       </section>
 
-      {/* Welcome Back Image Section - Enlarged and with Card Text, fully responsive */}
-      <section className="py-8 bg-muted/5">
+      {/* NEW: Dynamic School Image Gallery Section */}
+      <section className="py-16 bg-muted/5">
         <div className="container mx-auto px-4 lg:px-6">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl lg:text-4xl font-heading font-bold text-primary mb-4">
+              Our School Campus
+            </h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Explore our vibrant campus life, modern buildings, and state-of-the-art facilities.
+            </p>
+          </div>
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
-            className="flex flex-col items-center justify-center"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            <div className="relative w-full max-w-4xl rounded-2xl overflow-hidden shadow-xl mx-auto">
-              <Image
-                src="/assets/images/happy_students.jpg"
-                alt="Welcome Back to School"
-                className="w-full h-[220px] sm:h-[320px] md:h-[400px] lg:h-[550px] object-cover"
-                style={{ minHeight: '180px', maxHeight: '60vh' }}
-              />
-              <div 
-              > 
-                
-              </div>
-            </div>
+            {schoolImages.map((img, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.95 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                className="relative rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 group cursor-pointer"
+                onClick={() => setPreviewImg(img.src)}
+              >
+                <Image
+                  src={img.src}
+                  alt={img.alt}
+                  className="w-full h-64 object-cover transform group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <h3 className="text-lg font-semibold font-heading">{img.caption}</h3>
+                </div>
+              </motion.div>
+            ))}
           </motion.div>
         </div>
       </section>
@@ -484,6 +528,7 @@ const AboutPage = () => {
           </div>
         </div>
       </section>
+
       {/* Facilities */}
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4 lg:px-6">
@@ -500,66 +545,6 @@ const AboutPage = () => {
               Our state-of-the-art facilities provide students with the resources they need to excel in their academic journey and personal development.
             </p>
           </motion.div>
-
-          {/* Playground Images Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="mb-12"
-          >
-            <h3 className="text-2xl font-heading font-bold text-primary mb-4 text-center">
-              Our Playground
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 justify-center items-center">
-              <div className="rounded-xl overflow-hidden shadow-lg cursor-pointer" onClick={() => setPreviewImg('/assets/images/playground1.jpg')}>
-                <Image 
-                  src="/assets/images/playground1.jpg"
-                  alt="School Playground Overview"
-                  className="w-full h-72 object-cover"
-                />
-              </div>
-              <div className="rounded-xl overflow-hidden shadow-lg cursor-pointer" onClick={() => setPreviewImg('/assets/images/playground2.jpg')}>
-                <Image 
-                  src="/assets/images/playground2.jpg"
-                  alt="School Playground Equipment"
-                  className="w-full h-72 object-cover"
-                />
-              </div>
-            </div>
-            <p className="text-muted-foreground font-body text-center mt-4">
-              Our vibrant playground is designed for fun, safety, and physical development, featuring modern play equipment and a secure environment for all students.
-            </p>
-          </motion.div>
-
-          {/* Playground Image Fullscreen Modal */}
-          {previewImg && (
-            <div
-              className="fixed inset-0 bg-black/70 flex items-center justify-center z-50"
-              onClick={() => setPreviewImg(null)}
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-                className="relative bg-white rounded-xl shadow-2xl p-4"
-                onClick={e => e.stopPropagation()}
-              >
-                <button
-                  className="absolute top-2 right-2 bg-error text-white rounded-full p-2 hover:bg-error-dark"
-                  onClick={() => setPreviewImg(null)}
-                  aria-label="Close"
-                >
-                  <Icon name="X" size={24} />
-                </button>
-                <Image
-                  src={previewImg}
-                  alt="Playground Fullscreen"
-                  className="max-w-[80vw] max-h-[80vh] rounded-lg"
-                />
-              </motion.div>
-            </div>
-          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {facilities?.map((facility, index) => (
@@ -645,6 +630,34 @@ const AboutPage = () => {
           </div>
         </div>
       </section>
+      {/* Playground Image Fullscreen Modal */}
+      {previewImg && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4"
+          onClick={() => setPreviewImg(null)}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className="relative bg-card rounded-xl shadow-2xl p-4"
+            onClick={e => e.stopPropagation()}
+          >
+            <button
+              className="absolute top-2 right-2 bg-error/90 text-white rounded-full p-2 hover:bg-error transition-colors"
+              onClick={() => setPreviewImg(null)}
+              aria-label="Close"
+            >
+              <Icon name="X" size={24} />
+            </button>
+            <Image
+              src={previewImg}
+              alt="Preview Image"
+              className="max-w-[90vw] max-h-[90vh] rounded-lg object-contain"
+            />
+          </motion.div>
+        </div>
+      )}
       {/* Contact CTA */}
       <section className="py-20 bg-gradient-to-br from-primary to-accent">
         <div className="container mx-auto px-4 lg:px-6">
@@ -677,66 +690,9 @@ const AboutPage = () => {
             {/* School Info */}
             <div className="col-span-1 md:col-span-2">
               <div className="flex items-center space-x-3 mb-4">
-                <div className="w-12 h-12 rounded-full overflow-hidden">
-                  <Image 
-                    src="/assets/images/school_logo-1754996036714.jpg"
-                    alt="GOSHEN PRINATH ACADEMY Logo"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <h3 className="font-heading font-bold text-foreground">GOSHEN PRINATH ACADEMY</h3>
-                  <p className="font-caption text-sm text-muted-foreground">Raising Life-Long Learners</p>
-                </div>
+                
               </div>
-              <p className="text-muted-foreground font-body mb-4">
-                Committed to providing exceptional education and fostering the growth of future leaders through innovative teaching methods and character development.
-              </p>
             </div>
-
-            {/* Quick Links */}
-            <div>
-              <h4 className="font-heading font-semibold text-foreground mb-4">Quick Links</h4>
-              <ul className="space-y-2 font-body text-sm">
-                <li><button onClick={() => handleNavigation('/landing-page')} className="text-muted-foreground hover:text-primary">Home</button></li>
-                <li><button onClick={() => handleNavigation('/admissions')} className="text-muted-foreground hover:text-primary">Admissions</button></li>
-                <li><button className="text-muted-foreground hover:text-primary">Faculty</button></li>
-                <li><button onClick={() => handleNavigation('/contact')} className="text-muted-foreground hover:text-primary">Contact</button></li>
-              </ul>
-            </div>
-
-            {/* Contact */}
-            <div>
-              <h4 className="font-heading font-semibold text-foreground mb-4">Contact Info</h4>
-              <ul className="space-y-2 font-body text-sm text-muted-foreground">
-                <li className="flex items-center space-x-2">
-                  <Icon name="MapPin" size={16} />
-                  <span>Grace Avenue, Off Comprehensive Road Okpu Umuobo, Aba, Abia State</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Phone" size={16} />
-                  <span>+2349166930426</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Smartphone" size={16} />
-                  <span>+2347045161452</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Briefcase" size={16} />
-                  <span>+2348021198613</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Mail" size={16} />
-                  <span>goshenprinathacademy@gmail.com</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-border mt-8 pt-8 text-center">
-            <p className="text-sm font-body text-muted-foreground">
-              © 2024 GOSHEN PRINATH ACADEMY. All rights reserved. | Raising Life-Long Learners
-            </p>
           </div>
         </div>
       </footer>

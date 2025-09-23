@@ -114,7 +114,7 @@ const LandingPage = () => {
                 onClick={() => handleNavigation('/login-authentication')}
                 className="font-body text-sm"
               >
-                 Login
+                  Login
               </Button>
             </div>
 
@@ -160,7 +160,7 @@ const LandingPage = () => {
                     onClick={() => handleNavigation('/login-authentication')}
                     className="font-body text-sm justify-start"
                   >
-                   Login
+                    Login
                   </Button>
                 </div>
               </nav>
@@ -169,8 +169,18 @@ const LandingPage = () => {
         </div>
       </header>
       {/* Hero Section */}
-      <section className="pt-16 min-h-screen flex items-center bg-gradient-to-br from-primary/5 via-background to-accent/5">
-        <div className="container mx-auto px-4 lg:px-6">
+      <section className="relative pt-16 min-h-screen flex items-center text-white">
+        {/* Background Image Container */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center" 
+          style={{ backgroundImage: `url('/assets/images/school-building-pic1.jpg')` }}
+        >
+          {/* Overlay to darken image */}
+          <div className="absolute inset-0 bg-black/60"></div>
+        </div>
+        
+        {/* Content Container with z-index to be on top of the background */}
+        <div className="container mx-auto px-4 lg:px-6 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             {/* Left Content */}
             <motion.div 
@@ -187,13 +197,13 @@ const LandingPage = () => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <h1 className="text-4xl lg:text-6xl font-heading font-bold text-foreground mb-4">
+                <h1 className="text-4xl lg:text-6xl font-heading font-bold text-white mb-4">
                   GOSHEN PRINATH ACADEMY
                 </h1>
-                <p className="text-xl lg:text-2xl font-body text-primary mb-6">
+                <p className="text-xl lg:text-2xl font-body text-primary-light mb-6">
                   Raising Life-Long Learners
                 </p>
-                <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-8">
+                <p className="text-lg text-white/80 max-w-xl mx-auto lg:mx-0 mb-8">
                   Empowering students with excellence in education, fostering critical thinking, and building character for a successful future in an ever-evolving world.
                 </p>
               </div>
@@ -204,7 +214,7 @@ const LandingPage = () => {
                   variant="outline" 
                   size="lg"
                   onClick={() => handleNavigation('/login-authentication')}
-                  className="font-body"
+                  className="font-body text-white border-white hover:bg-white hover:text-primary"
                 >
                   <Icon name="LogIn" size={20} className="mr-2" />
                   Login
@@ -215,15 +225,15 @@ const LandingPage = () => {
               <div className="flex flex-wrap gap-6 justify-center lg:justify-start mt-12">
                 <div className="text-center">
                   <p className="text-2xl font-heading font-bold text-primary">500+</p>
-                  <p className="text-sm font-body text-muted-foreground">Students</p>
+                  <p className="text-sm font-body text-white/80">Students</p>
                 </div>
                 <div className="text-center">
                   <p className="text-2xl font-heading font-bold text-primary">50+</p>
-                  <p className="text-sm font-body text-muted-foreground">Teachers</p>
+                  <p className="text-sm font-body text-white/80">Teachers</p>
                 </div>
                 <div className="text-center">
                   <p className="text-2xl font-heading font-bold text-primary">95%</p>
-                  <p className="text-sm font-body text-muted-foreground">Success Rate</p>
+                  <p className="text-sm font-body text-white/80">Success Rate</p>
                 </div>
               </div>
             </motion.div>
@@ -236,9 +246,9 @@ const LandingPage = () => {
               className="hidden lg:block"
             >
               <div className="relative">
-                <div className="w-full h-96 bg-gradient-to-br from-primary to-accent rounded-2xl p-8 flex items-center justify-center">
-                  <div className="text-center text-primary-foreground">
-                    <div className="w-24 h-24 mx-auto mb-6 rounded-full overflow-hidden border-4 border-primary-foreground/20">
+                <div className="w-full h-96 bg-card/50 backdrop-blur-sm rounded-2xl p-8 flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <div className="w-24 h-24 mx-auto mb-6 rounded-full overflow-hidden border-4 border-white/20">
                       <Image 
                         src="/assets/images/school_logo-1754996036714.jpg"
                         alt="GOSHEN PRINATH ACADEMY"
@@ -246,11 +256,11 @@ const LandingPage = () => {
                       />
                     </div>
                     <h3 className="text-2xl font-heading font-bold mb-4">Virtual Campus Tour</h3>
-                    <p className="text-primary-foreground/80 mb-6">
+                    <p className="text-white/80 mb-6">
                       Explore our state-of-the-art facilities and vibrant campus life
                     </p>
                     <Button 
-                      variant="secondary"
+                      variant="primary"
                       onClick={() => handleNavigation('/about-page')}
                     >
                       <Icon name="Play" size={20} className="mr-2" />
@@ -666,32 +676,8 @@ const LandingPage = () => {
                 </li>
                 <li className="flex items-center space-x-2">
                   <Icon name="Phone" size={16} />
-                  <span>+2349166930426</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Smartphone" size={16} />
-                  <span>+2347045161452</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Briefcase" size={16} />
-                  <span>+2348021198613</span>
-                </li>
-                <li className="flex items-center space-x-2">
-                  <Icon name="Mail" size={16} />
-                  <span>goshenprinathacademy@gmail.com</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-border mt-8 pt-8 text-center">
-            <p className="text-sm font-body text-muted-foreground">
-              © 2025 GOSHEN PRINATH ACADEMY. All rights reserved. | Raising Life-Long Learners
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+                  <span>+234
+                  </span></li></ul></div></div></div></footer></div>
   );
 };
 
