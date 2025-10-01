@@ -676,8 +676,26 @@ const LandingPage = () => {
                 </li>
                 <li className="flex items-center space-x-2">
                   <Icon name="Phone" size={16} />
-                  <span>+234
-                  </span></li></ul></div></div></div></footer></div>
+                  <span>+2349166930426</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Smartphone" size={16} />
+                  <span>+2347045161452</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Briefcase" size={16} />
+                  <span>+2348021198613</span>
+                </li>
+                <li className="flex items-center space-x-2">
+                  <Icon name="Mail" size={16} />
+                  <span>goshenprinathacademy@gmail.com</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 };
 
