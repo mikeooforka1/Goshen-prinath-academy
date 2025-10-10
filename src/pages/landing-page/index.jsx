@@ -197,9 +197,14 @@ const LandingPage = () => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <h1 className="text-4xl lg:text-6xl font-heading font-bold text-white mb-4">
+                <motion.h1
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 1 }}
+                  className="text-4xl lg:text-6xl font-heading font-bold text-white mb-4"
+                >
                   GOSHEN PRINATH ACADEMY
-                </h1>
+                </motion.h1>
                 <p className="text-xl lg:text-2xl font-body text-primary-light mb-6">
                   Raising Life-Long Learners
                 </p>
@@ -314,26 +319,46 @@ const LandingPage = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               whileInView={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7 }}
-              className="bg-card border border-border rounded-2xl shadow-2xl p-12 w-full max-w-xl flex flex-col items-center"
+              className="bg-gradient-to-br from-white via-blue-50 to-primary/10 border border-primary/20 rounded-2xl shadow-2xl p-12 w-full max-w-xl flex flex-col items-center relative"
             >
+              {/* Founder Badge */}
+              <span className="absolute top-6 left-6 bg-primary text-white text-xs px-3 py-1 rounded-full shadow font-semibold tracking-wide">
+                Founder
+              </span>
+              {/* Profile Image with Ribbon */}
               <div
-                className="w-72 h-72 rounded-full overflow-hidden mb-8 border-4 border-primary/30 shadow-xl flex items-center justify-center"
+                className="w-40 h-40 rounded-full overflow-hidden mb-6 border-4 border-primary/30 shadow-xl relative"
                 style={{ boxShadow: '0 0 48px #2563eb33', background: '#fff' }}
               >
                 <img
                   src={founder.image}
                   alt={founder.name}
                   className="w-full h-full object-cover object-top"
-                  style={{ objectPosition: 'top center' }}
                 />
               </div>
-              <Icon name="Award" size={48} className="text-primary mb-4" />
-              <h3 className="text-3xl font-heading font-bold text-primary mb-2">{founder.name}</h3>
-              <p className="text-xl font-semibold text-muted-foreground mb-4">{founder.title}</p>
-              <p className="text-lg text-foreground mb-8">{founder.bio}</p>
-              <blockquote className="italic text-primary border-l-4 border-primary pl-4 mb-2 text-lg">
-                "{founder.quote}"
-              </blockquote>
+              {/* Name and Title */}
+              <h3 className="text-3xl font-heading font-bold text-primary mb-1">{founder.name}</h3>
+              <p className="text-lg font-semibold text-muted-foreground mb-4">{founder.title}</p>
+              {/* Enhanced Quote */}
+              <div className="flex items-center justify-center mb-4">
+                <Icon name="Quote" size={32} className="text-primary mr-2" />
+                <blockquote className="italic text-primary text-lg font-serif">
+                  "{founder.quote}"
+                </blockquote>
+              </div>
+              {/* Bio */}
+              <p className="text-base text-foreground mb-6 text-center">{founder.bio}</p>
+              {/* Signature (optional) */}
+              {/* <img src="/assets/images/founder-signature.png" alt="Signature" className="h-10 mt-2 opacity-80" /> */}
+              {/* Social Icons */}
+              <div className="flex space-x-4 mt-4">
+                <a href="mailto:goshenprinathacademy@gmail.com" aria-label="Email">
+                  <Icon name="Mail" size={24} className="text-primary hover:text-accent" />
+                </a>
+                {/* <a href="https://linkedin.com/in/founder" aria-label="LinkedIn">
+                  <Icon name="Linkedin" size={24} className="text-primary hover:text-accent" />
+                </a> */}
+              </div>
             </motion.div>
           </div>
         </div>
@@ -611,8 +636,8 @@ const LandingPage = () => {
             <Button
               variant="primary"
               size="lg"
-              onClick={() => window.location.href = '/admissions'}
-              className="font-body"
+              className="font-body bg-gradient-to-r from-primary to-accent shadow-lg hover:scale-105 transition-transform"
+              onClick={() => handleNavigation('/admissions')}
             >
               <Icon name="ArrowRightCircle" size={20} className="mr-2" />
               Apply Now
