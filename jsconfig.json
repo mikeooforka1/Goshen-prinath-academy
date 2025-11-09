@@ -2,7 +2,5 @@
   "compilerOptions": {
     "baseUrl": "./src"
   },
-  "rules": {
-    "no-unused-vars": "warn"
-  }
+  
 }
