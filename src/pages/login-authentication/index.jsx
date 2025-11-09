@@ -79,6 +79,17 @@ const LoginAuthentication = () => {
         return;
       }
 
+      // Admin-specific navigation and storage
+      if (result.user.role === 'admin') {
+        localStorage.setItem('adminData', JSON.stringify({
+          ...result.user,
+          _id: result.user._id // Ensure _id is present
+        }));
+        window.location.replace('/admin');
+        setIsLoading(false);
+        return;
+      }
+
       navigate('/');
     } catch (error) {
       setErrorMsg('Network error. Please try again.');

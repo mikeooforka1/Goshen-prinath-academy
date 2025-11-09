@@ -323,3 +323,12 @@ blockquote, .quote {
     padding-top: 0 !important;
   }
 }
+button.publish-btn {
+  background: linear-gradient(90deg, #c819dfa8 0%, #9f1cb9 100%) !important; /* red */
+  color: #fff !important;
+}
+
+button.draft-btn {
+  background: linear-gradient(90deg, #dbd80d 0%, #c7db13 100%) !important; /* green */
+  color: #fff !important;
+}

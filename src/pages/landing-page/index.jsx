@@ -243,38 +243,7 @@ const LandingPage = () => {
               </div>
             </motion.div>
 
-            {/* Right Content */}
-            <motion.div 
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="hidden lg:block"
-            >
-              <div className="relative">
-                <div className="w-full h-96 bg-card/50 backdrop-blur-sm rounded-2xl p-8 flex items-center justify-center">
-                  <div className="text-center text-white">
-                    <div className="w-24 h-24 mx-auto mb-6 rounded-full overflow-hidden border-4 border-white/20">
-                      <Image 
-                        src="/assets/images/school_logo-1754996036714.jpg"
-                        alt="GOSHEN PRINATH ACADEMY"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <h3 className="text-2xl font-heading font-bold mb-4">Virtual Campus Tour</h3>
-                    <p className="text-white/80 mb-6">
-                      Explore our state-of-the-art facilities and vibrant campus life
-                    </p>
-                    <Button 
-                      variant="primary"
-                      onClick={() => handleNavigation('/about-page')}
-                    >
-                      <Icon name="Play" size={20} className="mr-2" />
-                      Start Tour
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+            
           </div>
         </div>
       </section>
@@ -318,7 +287,7 @@ const LandingPage = () => {
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7 }}
+              transition={{ duration: 0.2 }} // Reduced animation duration
               className="bg-gradient-to-br from-white via-blue-50 to-primary/10 border border-primary/20 rounded-2xl shadow-2xl p-12 w-full max-w-xl flex flex-col items-center relative"
             >
               {/* Founder Badge */}
@@ -327,7 +296,7 @@ const LandingPage = () => {
               </span>
               {/* Profile Image with Ribbon */}
               <div
-                className="w-40 h-40 rounded-full overflow-hidden mb-6 border-4 border-primary/30 shadow-xl relative"
+                className="w-56 h-56 rounded-full overflow-hidden mb-6 border-4 border-primary/30 shadow-xl relative" // Increased size from w-40 h-40 to w-56 h-56
                 style={{ boxShadow: '0 0 48px #2563eb33', background: '#fff' }}
               >
                 <img
@@ -341,23 +310,18 @@ const LandingPage = () => {
               <p className="text-lg font-semibold text-muted-foreground mb-4">{founder.title}</p>
               {/* Enhanced Quote */}
               <div className="flex items-center justify-center mb-4">
-                <Icon name="Quote" size={32} className="text-primary mr-2" />
+                <Icon name="Quote" size={40} className="text-primary mr-2" /> {/* Increased icon size */}
                 <blockquote className="italic text-primary text-lg font-serif">
                   "{founder.quote}"
                 </blockquote>
               </div>
               {/* Bio */}
               <p className="text-base text-foreground mb-6 text-center">{founder.bio}</p>
-              {/* Signature (optional) */}
-              {/* <img src="/assets/images/founder-signature.png" alt="Signature" className="h-10 mt-2 opacity-80" /> */}
               {/* Social Icons */}
               <div className="flex space-x-4 mt-4">
                 <a href="mailto:goshenprinathacademy@gmail.com" aria-label="Email">
-                  <Icon name="Mail" size={24} className="text-primary hover:text-accent" />
+                  <Icon name="Mail" size={28} className="text-primary hover:text-accent" /> {/* Increased icon size */}
                 </a>
-                {/* <a href="https://linkedin.com/in/founder" aria-label="LinkedIn">
-                  <Icon name="Linkedin" size={24} className="text-primary hover:text-accent" />
-                </a> */}
               </div>
             </motion.div>
           </div>

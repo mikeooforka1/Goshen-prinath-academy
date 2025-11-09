@@ -37,19 +37,19 @@ const POLLING_INTERVAL = 30000; // 30 seconds
 
 const ExamCreationManagement = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Only this state
-  const [activeView, setActiveView] = useState('configuration'); // 'configuration', 'questions', 'existing', 'submitted'
-  const [activeExamTab, setActiveExamTab] = useState('all'); // 'all' or 'submitted'
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeView, setActiveView] = useState('configuration');
+  const [activeExamTab, setActiveExamTab] = useState('all');
   const [showPreview, setShowPreview] = useState(false);
   const [showQuestionBank, setShowQuestionBank] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [exams, setExams] = useState([]);
   const [submissions, setSubmissions] = useState([]);
-  const [openExamModal, setOpenExamModal] = useState(null); // <-- Add this line to fix "not defined" error
+  const [openExamModal, setOpenExamModal] = useState(null);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
-  const [openPhotoModal, setOpenPhotoModal] = useState({ idx: null, photo: null }); // <-- Add this to fix "not defined" error
+  const [openPhotoModal, setOpenPhotoModal] = useState({ idx: null, photo: null });
   const [errorMsg, setErrorMsg] = useState('');
-  const [openPhotoIdx, setOpenPhotoIdx] = useState(null); // <-- Add this line
+  const [openPhotoIdx, setOpenPhotoIdx] = useState(null);
   const [currentTerm, setCurrentTerm] = useState('');
 
   // Get teacher data from localStorage
@@ -59,7 +59,7 @@ const ExamCreationManagement = () => {
     if (storedData) {
       const teacher = JSON.parse(storedData);
       setTeacherData(teacher);
-      setCurrentTerm(teacher?.term || teacher?.currentTerm || ''); // Detect term
+      setCurrentTerm(teacher?.term || teacher?.currentTerm || '');
     }
   }, []);
 
@@ -68,7 +68,7 @@ const ExamCreationManagement = () => {
 
   const [questions, setQuestions] = useState([]);
 
-  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
   // Exam fetch with teacherId validation
   const fetchExams = async () => {
@@ -136,7 +136,7 @@ const ExamCreationManagement = () => {
       const allSubmissions = [];
       for (const exam of exams) {
         const res = await fetch(`${API_BASE_URL}/api/exams/submissions?examId=${exam._id}`, {
-          credentials: 'include', // <-- Send cookies/session with request
+          credentials: 'include',
         });
         if (!res.ok) throw new Error('Unable to fetch submissions.');
         const data = await res.json();
@@ -170,7 +170,17 @@ const ExamCreationManagement = () => {
   };
 
   const handleImportQuestions = (importedQuestions) => {
-    const questionsWithNewIds = importedQuestions?.map(q => ({
+    let parsedQuestions = importedQuestions;
+    // Parse if importedQuestions is a string
+    if (typeof importedQuestions === 'string') {
+      try {
+        parsedQuestions = JSON.parse(importedQuestions);
+      } catch (e) {
+        alert('Invalid questions format. Please check your import.');
+        return;
+      }
+    }
+    const questionsWithNewIds = parsedQuestions?.map(q => ({
       ...q,
       id: Date.now() + Math.random()
     }));
@@ -185,7 +195,6 @@ const ExamCreationManagement = () => {
         ...examData,
         term: currentTerm,
         questions,
-        // Convert startDate and endDate to ISO format if present
         startDate: examData.startDate ? new Date(examData.startDate).toISOString() : '',
         endDate: examData.endDate ? new Date(examData.endDate).toISOString() : '',
       };
@@ -195,15 +204,24 @@ const ExamCreationManagement = () => {
   };
 
   // Reset exam after publish
+  const [publishError, setPublishError] = useState('');
   const handlePublishExam = async () => {
-    // Prevent publishing if no questions are added
+    setPublishError('');
+    setErrorMsg('');
+    // Validate required fields before publishing
     if (!questions || questions.length === 0) {
-      setErrorMsg('Please add at least one question before publishing the exam.');
-      alert('⚠️ You must add at least one question before publishing your exam.');
+      setPublishError('Please add at least one question before publishing the exam.');
+      return;
+    }
+    if (!examData.title || !examData.subject || !examData.class || !currentTerm) {
+      setPublishError('Please fill in all required fields: Title, Subject, Class, and Term.');
+      return;
+    }
+    if (!examData.duration || isNaN(Number(examData.duration))) {
+      setPublishError('Please set a valid exam duration.');
       return;
     }
     setIsLoading(true);
-    setErrorMsg('');
     try {
       const teacherClass = teacherData?.className || teacherData?.class;
       const payload = {
@@ -212,8 +230,7 @@ const ExamCreationManagement = () => {
         status: 'published',
         createdBy: teacherData?._id,
         class: teacherClass,
-        term: currentTerm, // Ensure term is set
-        // Convert startDate and endDate to ISO format if present
+        term: currentTerm,
         startDate: examData.startDate ? new Date(examData.startDate).toISOString() : '',
         endDate: examData.endDate ? new Date(examData.endDate).toISOString() : '',
         photo: '',
@@ -228,15 +245,15 @@ const ExamCreationManagement = () => {
         alert('🎉 Exam published successfully! Students will see it at the scheduled time.');
         setExamData({ ...initialExamData, class: teacherClass, term: currentTerm });
         setQuestions([]);
+        setPublishError('');
         setErrorMsg('');
-        // Refetch exams and submissions
         fetchExams();
         fetchAllSubmissions();
       } else {
-        setErrorMsg(result.error || 'Failed to publish exam. Please check your details and try again.');
+        setPublishError(result.error || 'Failed to publish exam. Please check your details and try again.');
       }
     } catch (err) {
-      setErrorMsg('Network error. Please check your connection and try again.');
+      setPublishError('Network error. Please check your connection and try again.');
     }
     setIsLoading(false);
   };
@@ -281,7 +298,6 @@ const ExamCreationManagement = () => {
     }
   };
 
-  // Add console logs for debugging
   useEffect(() => {
     console.log('Fetched exams:', exams.map(e => ({ id: e._id, title: e.title, status: e.status })));
   }, [exams]);
@@ -296,7 +312,6 @@ const ExamCreationManagement = () => {
     })));
   }, [submissions]);
 
-  // Filter exams and submissions by current term
   const filteredExams = exams.filter(exam => exam.term === currentTerm);
   const filteredSubmissions = submissions.map(group => ({
     ...group,
@@ -305,7 +320,6 @@ const ExamCreationManagement = () => {
       : []
   })).filter(group => group.exams.length > 0);
 
-  // Group submissions by student
   const submissionsByStudent = submissions.reduce((acc, sub) => {
     const studentId = sub.studentId?._id || sub.studentId;
     if (!acc[studentId]) acc[studentId] = { student: sub.studentId, exams: [] };
@@ -313,36 +327,29 @@ const ExamCreationManagement = () => {
     return acc;
   }, {});
 
-  // Fetch exams instantly when "My Exams" tab is active
   useEffect(() => {
     if (activeView === 'existing') {
       fetchExams();
     }
   }, [activeView, teacherData, currentTerm]);
 
-  // Fetch submitted exams instantly when "Submitted Exams" tab is active
   useEffect(() => {
     if (activeView === 'submitted') {
       fetchSubmittedExamsByStudent();
     }
   }, [activeView]);
 
-  // Optionally, fetch exams when teacherData or currentTerm changes
   useEffect(() => {
     if (teacherData && currentTerm) {
       fetchExams();
     }
   }, [teacherData, currentTerm]);
 
-  // Optionally, fetch submissions when exams change (for up-to-date data)
   useEffect(() => {
     if (activeView === 'submitted' && exams.length > 0) {
       fetchAllSubmissions();
     }
   }, [activeView, exams]);
-
-  // Polling for "My Exams" tab
-  
 
   return (
     <div className="min-h-screen bg-background">
@@ -352,7 +359,6 @@ const ExamCreationManagement = () => {
         userName={teacherData?.name || teacherData?.fullName || 'Teacher'}
         notifications={teacherData?.notifications || 0}
       />
-      
       {/* Indicate current term */}
       <div className="p-4">
         <div className="mb-2 text-lg font-semibold text-primary">
@@ -412,17 +418,6 @@ const ExamCreationManagement = () => {
               Configuration
             </button>
             <button
-              onClick={() => setActiveView('questions')}
-              className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
-                ${activeView === 'questions'
-                  ? 'border-primary text-primary bg-primary/5'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-            >
-              <Icon name="HelpCircle" size={16} className="mr-2" />
-              Questions ({questions?.length})
-            </button>
-            <button
               onClick={() => setActiveView('existing')}
               className={`flex items-center px-4 py-3 text-sm font-body border-b-2 transition-colors whitespace-nowrap
                 ${activeView === 'existing'
@@ -445,6 +440,14 @@ const ExamCreationManagement = () => {
               Submitted Exams
             </button>
           </div>
+
+          {/* Show publish error if any */}
+          {publishError && (
+            <div className="mb-4 p-3 rounded bg-destructive/10 text-destructive border border-destructive flex items-center">
+              <Icon name="AlertTriangle" size={20} className="mr-2" />
+              {publishError}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {activeView === 'configuration' && (
@@ -491,45 +494,6 @@ const ExamCreationManagement = () => {
                       </div>
                     </div>
                   </div>
-
-                  <div className="bg-card border border-border rounded-lg p-4">
-                    <h3 className="font-heading font-semibold text-lg text-foreground mb-4">
-                      Quick Actions
-                    </h3>
-                    <div className="space-y-2">
-                      <Button
-                        variant="outline"
-                        fullWidth
-                        onClick={() => setActiveView('questions')}
-                        iconName="Plus"
-                        iconPosition="left"
-                        className="w-full"
-                      >
-                        Add Questions
-                      </Button>
-                      <Button
-                        variant="outline"
-                        fullWidth
-                        onClick={() => setShowQuestionBank(true)}
-                        iconName="Database"
-                        iconPosition="left"
-                        className="w-full"
-                      >
-                        Import from Bank
-                      </Button>
-                      <Button
-                        variant="outline"
-                        fullWidth
-                        onClick={() => setShowPreview(true)}
-                        disabled={questions?.length === 0}
-                        iconName="Eye"
-                        iconPosition="left"
-                        className="w-full"
-                      >
-                        Preview Exam
-                      </Button>
-                    </div>
-                  </div>
                 </div>
               </>
             )}
@@ -541,7 +505,7 @@ const ExamCreationManagement = () => {
                   onQuestionsChange={setQuestions}
                   onAddQuestion={handleAddQuestion}
                   onDeleteQuestion={handleDeleteQuestion}
-                  onImportQuestions={() => setShowQuestionBank(true)}
+                  onImportQuestions={handleImportQuestions}
                 />
               </div>
             )}
@@ -742,25 +706,60 @@ const ExamCreationManagement = () => {
                         {student.name || student.fullName || student._id}
                       </h3>
                       <div className="flex flex-wrap gap-4">
-                        {exams.map(sub => (
-                          <div key={sub._id} className="border rounded p-3 bg-white flex flex-col items-start min-w-[200px]">
-                            <div className="flex items-center mb-2">
-                              <strong>{sub.examId?.subject || sub.examId?.title || 'Exam'}</strong>
-                              <span className="ml-2 text-xs text-muted-foreground">
-                                {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : 'N/A'}
-                              </span>
+                        {exams.map(sub => {
+                          // --- Auto-mark multiple choice ---
+                          let mcTotal = 0;
+                          let mcScore = 0;
+                          if (sub.examId?.questions) {
+                            sub.examId.questions.forEach((q, idx) => {
+                              if (q.type === 'multiple-choice') {
+                                mcTotal += q.points || 1;
+                                const answer =
+                                  sub.answers[q?.id] ??
+                                  sub.answers[String(q?.id)] ??
+                                  sub.answers[idx + 1] ??
+                                  sub.answers[idx] ??
+                                  (Array.isArray(sub.answers) ? sub.answers[idx] : undefined);
+                                // Mark correct if answer matches correctAnswer index
+                                if (
+                                  q.correctAnswer !== undefined &&
+                                  answer !== undefined &&
+                                  String(answer) === String(q.correctAnswer)
+                                ) {
+                                  mcScore += q.points || 1;
+                                }
+                              }
+                            });
+                          }
+                          return (
+                            <div key={sub._id} className="border rounded p-3 bg-white flex flex-col items-start min-w-[200px]">
+                              <div className="flex items-center mb-2">
+                                <strong>{sub.examId?.subject || sub.examId?.title || 'Exam'}</strong>
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : 'N/A'}
+                                </span>
+                              </div>
+                              {/* Show auto-marked multiple choice score */}
+                              <div className="mb-2">
+                                <span className="font-semibold text-success">
+                                  Multiple Choice Score: {mcScore}/{mcTotal}
+                                </span>
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  (Other question types to be marked manually)
+                                </span>
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedSubmission(sub)}
+                                iconName="Eye"
+                                className="w-full"
+                              >
+                                View Answers
+                              </Button>
                             </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setSelectedSubmission(sub)}
-                              iconName="Eye"
-                              className="w-full"
-                            >
-                              View Answers
-                            </Button>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   ))
@@ -795,7 +794,6 @@ const ExamCreationManagement = () => {
                             if (answer === undefined || answer === null || answer === '') {
                               displayAnswer = <span className="italic text-warning">Not answered</span>;
                             } else if (q.type === 'multiple-choice' && Array.isArray(q.options)) {
-                              // If answer is index, show option text
                               displayAnswer = q.options[Number(answer)] ?? answer;
                             } else if (q.type === 'true-false') {
                               displayAnswer = answer === true || answer === 'true' || answer === 1 || answer === '1'
@@ -807,6 +805,15 @@ const ExamCreationManagement = () => {
                               displayAnswer = <span style={{ whiteSpace: 'pre-line' }}>{String(answer)}</span>;
                             } else {
                               displayAnswer = String(answer);
+                            }
+
+                            // --- Show auto-mark result for multiple choice ---
+                            let autoMark = null;
+                            if (q.type === 'multiple-choice' && q.correctAnswer !== undefined) {
+                              autoMark =
+                                String(answer) === String(q.correctAnswer)
+                                  ? <span className="ml-2 text-success font-bold">✔ {q.points || 1} pt</span>
+                                  : <span className="ml-2 text-destructive font-bold">✘ 0 pt</span>;
                             }
 
                             return (
@@ -841,6 +848,7 @@ const ExamCreationManagement = () => {
                                 <div>
                                   <span className="text-muted-foreground">Student Answer: </span>
                                   <span className="font-semibold">{displayAnswer}</span>
+                                  {autoMark}
                                 </div>
                               </div>
                             );

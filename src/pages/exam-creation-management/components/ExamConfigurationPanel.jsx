@@ -4,6 +4,7 @@ import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import Select from '../../../components/ui/Select';
 import ExamPreview from './ExamPreview'; // Import the ExamPreview component
+import QuestionBuilder from './QuestionBuilder';
 
 const termOptions = [
   { value: 'first', label: 'First Term' },
@@ -140,6 +141,7 @@ const ExamConfigurationPanel = ({
 
   const sections = [
     { id: 'basic', label: 'Basic Info', icon: 'FileText' },
+    { id: 'questions', label: `Questions (${questions?.length})`, icon: 'HelpCircle' }, // <-- Added here
     { id: 'schedule', label: 'Schedule', icon: 'Calendar' },
     { id: 'security', label: 'Security', icon: 'Shield' }
   ];
@@ -289,24 +291,24 @@ const ExamConfigurationPanel = ({
           </h2>
           <div className="flex space-x-2 w-full sm:w-auto">
             <Button
-              variant="outline"
               size="sm"
               onClick={handleSaveDraft}
               loading={isLoading}
               iconName="Save"
               iconPosition="left"
-              className="w-full sm:w-auto"
+              style={{ backgroundColor: '#16a34a', color: '#fff', borderColor: '#15803d' }} // green
+              className="draft-btn"
             >
               Save Draft
             </Button>
             <Button
-              variant="default"
               size="sm"
               onClick={handlePublishClick}
               loading={isLoading}
               iconName="Send"
               iconPosition="left"
-              className="w-full sm:w-auto"
+              style={{ backgroundColor: '#dc2626', color: '#fff', borderColor: '#b91c1c' }} // red
+              className="publish-btn"
             >
               Publish
             </Button>
@@ -412,14 +414,6 @@ const ExamConfigurationPanel = ({
                 max="300"
                 required
               />
-
-              <Select
-                label="Difficulty Level"
-                options={difficultyOptions}
-                value={examData?.difficulty || ''}
-                onChange={(value) => handleInputChange('difficulty', value)}
-                placeholder="Select difficulty"
-              />
             </div>
 
             <div>
@@ -434,6 +428,15 @@ const ExamConfigurationPanel = ({
               />
             </div>
           </div>
+        )}
+
+        {activeSection === 'questions' && (
+          // Render your QuestionBuilder component here
+          <QuestionBuilder
+            questions={questions}
+            onQuestionsChange={setQuestions}
+            // ...other props as needed
+          />
         )}
 
         {activeSection === 'schedule' && (
@@ -565,22 +568,24 @@ const ExamConfigurationPanel = ({
             </div>
             <div className="flex flex-col gap-3">
               <Button
+                className="draft-btn"
                 variant="outline"
                 size="md"
                 onClick={() => setShowPublishModal(false)}
                 iconName="ArrowLeft"
                 iconPosition="left"
-                className="w-full"
+                style={{ backgroundColor: '#c0df12ff', color: '#fff', borderColor: '#15803d' }} // green
               >
-                Back to Page
+                Save Draft
               </Button>
               <Button
+                className="publish-btn"
                 variant="default"
                 size="md"
                 onClick={handlePublishExam}
                 iconName="Send"
                 iconPosition="left"
-                className="w-full"
+                style={{ backgroundColor: '#dc2626', color: '#fff', borderColor: '#b91c1c' }} // red
               >
                 Publish
               </Button>

@@ -67,24 +67,52 @@ const TeacherPortal = () => {
       />
       <DashboardWidgets teacherData={teacherData} />
       <div className="flex flex-col items-center mt-8 space-y-4 w-full">
-        <button
-          className="w-full sm:w-auto px-6 py-2 bg-primary text-white rounded shadow hover:bg-primary/80 transition"
-          onClick={() => navigate('/exam-creation-management')}
-        >
-          Go to Exam Creation & Management
-        </button>
-        <button
-          className="w-full sm:w-auto px-6 py-2 bg-secondary text-white rounded shadow hover:bg-secondary/80 transition"
-          onClick={() => setShowStudentsModal(true)}
-        >
-          View My Students ({studentsList.length})
-        </button>
-        <button
-          className="w-full sm:w-auto px-6 py-2 bg-accent text-white rounded shadow hover:bg-accent/80 transition"
-          onClick={() => navigate('/post-announcement')}
-        >
-          Post Announcement
-        </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+          {/* Exam Creation Card */}
+          <div
+            className="bg-primary/10 border border-primary rounded-lg shadow hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center p-6"
+            onClick={() => navigate('/exam-creation-management')}
+          >
+            <span className="text-primary text-3xl mb-2">
+              <i className="fas fa-file-alt" />
+            </span>
+            <span className="font-heading font-bold text-lg mb-1 text-primary">Exam Creation & Management</span>
+            <span className="text-sm text-muted-foreground text-center">Create and manage exams for your classes.</span>
+          </div>
+          {/* Students Card */}
+          <div
+            className="bg-secondary/10 border border-secondary rounded-lg shadow hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center p-6"
+            onClick={() => setShowStudentsModal(true)}
+          >
+            <span className="text-secondary text-3xl mb-2">
+              <i className="fas fa-users" />
+            </span>
+            <span className="font-heading font-bold text-lg mb-1 text-secondary">View My Students</span>
+            <span className="text-sm text-muted-foreground text-center">See all students in your classes. ({studentsList.length})</span>
+          </div>
+          {/* Announcement Card */}
+          <div
+            className="bg-accent/10 border border-accent rounded-lg shadow hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center p-6"
+            onClick={() => navigate('/post-announcement')}
+          >
+            <span className="text-accent text-3xl mb-2">
+              <i className="fas fa-bullhorn" />
+            </span>
+            <span className="font-heading font-bold text-lg mb-1 text-accent">Post Announcement</span>
+            <span className="text-sm text-muted-foreground text-center">Share important updates with your students.</span>
+          </div>
+          {/* Set Result Card - navigates to teacher's result portal */}
+          <div
+            className="bg-red-100 border border-red-400 rounded-lg shadow hover:shadow-lg transition cursor-pointer flex flex-col items-center justify-center p-6"
+            onClick={() => navigate('/exam-creation-management/result-portal')}
+          >
+            <span className="text-red-600 text-3xl mb-2">
+              <i className="fas fa-chart-bar" />
+            </span>
+            <span className="font-heading font-bold text-lg mb-1 text-red-600">Set Result</span>
+            <span className="text-sm text-muted-foreground text-center">Go to your result portal to set or view results.</span>
+          </div>
+        </div>
       </div>
 
       {/* Students Modal */}

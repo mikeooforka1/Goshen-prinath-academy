@@ -401,6 +401,16 @@ const ResultsAnalyticsPortal = () => {
     }
   }, [examResults]);
 
+  useEffect(() => {
+    // Only hide modal if there are real results (excluding "Overall" row)
+    const realResults = examResults.filter(r => r.subject && r.subject !== 'Overall');
+    if (realResults.length > 0) {
+      setShowNoResultsModal(false);
+    } else {
+      setShowNoResultsModal(true);
+    }
+  }, [examResults]);
+
   return (
     <>
       <RoleBasedHeader
@@ -471,8 +481,27 @@ const ResultsAnalyticsPortal = () => {
                 alt="School Logo"
                 style={{ width: 90, margin: '0 auto 16px auto', borderRadius: '8px' }}
               />
-              <h2 style={{ fontWeight: 'bold', fontSize: '2rem', marginBottom: '8px' }}>Goshen Prinath Academy</h2>
-              <div style={{ fontSize: '1.1rem', marginBottom: '4px' }}>
+              <h2
+                style={{
+                  fontWeight: '900', // Extra bold
+                  fontSize: '2.5rem', // Larger size
+                  marginBottom: '8px',
+                  color: '#1e293b', // Dark color for visibility
+                  letterSpacing: '1px',
+                  textShadow: '0 2px 8px rgba(38,99,235,0.10)'
+                }}
+              >
+                Goshen Prinath Academy
+              </h2>
+              <div
+                style={{
+                  fontSize: '1.3rem',
+                  marginBottom: '4px',
+                  fontWeight: '700', // Bolder student name
+                  color: '#2563eb', // Primary color for emphasis
+                  textShadow: '0 1px 4px rgba(38,99,235,0.08)'
+                }}
+              >
                 Student: {userName || 'N/A'}
               </div>
               <div style={{ fontSize: '1.1rem', marginBottom: '4px' }}>
@@ -623,10 +652,23 @@ const ResultsAnalyticsPortal = () => {
               Your result for this term has not been published by your teacher yet. Please check back later.
             </p>
             <div className="flex justify-center gap-4">
-              <Button variant="default" onClick={() => setShowNoResultsModal(false)}>
+              <Button
+                variant="default"
+                onClick={() => {
+                  // Only close if there are real results
+                  const realResults = examResults.filter(r => r.subject && r.subject !== 'Overall');
+                  if (realResults.length > 0) setShowNoResultsModal(false);
+                }}
+              >
                 OK
               </Button>
-              <Button variant="outline" onClick={() => setShowNoResultsModal(false)}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const realResults = examResults.filter(r => r.subject && r.subject !== 'Overall');
+                  if (realResults.length > 0) setShowNoResultsModal(false);
+                }}
+              >
                 Cancel
               </Button>
             </div>
