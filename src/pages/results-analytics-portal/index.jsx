@@ -12,7 +12,7 @@ const ResultsAnalyticsPortal = () => {
   const [selectedExam, setSelectedExam] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showNoResultsModal, setShowNoResultsModal] = useState(false);
-  const [filters, setFilters] = useState({
+  const [filters] = useState({
     subject: '',
     examType: '',
     performance: '',
@@ -24,7 +24,7 @@ const ResultsAnalyticsPortal = () => {
   // Get user name and student data from localStorage
   const [userName, setUserName] = useState('');
   const [studentData, setStudentData] = useState(null);
-  const [currentTerm, setCurrentTerm] = useState('');
+  const [ setCurrentTerm] = useState('');
 
   // Move these two lines up here, before any useEffect or logic that uses them
   const [selectedTerm, setSelectedTerm] = useState('');
@@ -32,7 +32,7 @@ const ResultsAnalyticsPortal = () => {
 
   // Add these two states at the top
   const [subjects, setSubjects] = useState([]);
-  const [examTypes, setExamTypes] = useState([]);
+  const [setExamTypes] = useState([]);
 
   useEffect(() => {
     const storedData = localStorage.getItem('studentData');
@@ -156,110 +156,12 @@ const ResultsAnalyticsPortal = () => {
     }
   };
 
-  const handleFilterChange = (key, value) => {
-    setFilters(prev => ({
-      ...prev,
-      [key]: value
-    }));
-  };
-
-  const handleClearFilters = () => {
-    setFilters({
-      subject: '',
-      examType: '',
-      performance: '',
-      dateFrom: '',
-      dateTo: '',
-      dateRange: ''
-    });
-  };
-
-  const handleExportReport = () => {
-    console.log('Exporting comprehensive report...');
-    // Mock export functionality
-  };
-
-  const handleShareWithParent = () => {
-    console.log('Sharing results with parent...');
-    // Mock sharing functionality
-  };
-
   const breadcrumbItems = [
     { label: 'Results & Analytics', path: '/results-analytics-portal' }
   ];
 
   // New state variables for performance summary and grade trend data
-  const [performanceSummary, setPerformanceSummary] = useState([]);
   const [gradeTrendData, setGradeTrendData] = useState([]);
-
-  useEffect(() => {
-    if (examResults.length > 0) {
-      // Average score
-      const avgScore = Math.round(
-        examResults.reduce((sum, r) => sum + (r.score || 0), 0) / examResults.length
-      );
-
-      // Best subject
-      const subjectScores = {};
-      examResults.forEach(r => {
-        if (!subjectScores[r.subject]) subjectScores[r.subject] = [];
-        subjectScores[r.subject].push(r.score || 0);
-      });
-      const bestSubject = Object.entries(subjectScores)
-        .map(([subject, scores]) => ({
-          subject,
-          avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0
-        }))
-        .sort((a, b) => b.avg - a.avg)[0]?.subject || '';
-
-      // Exams taken
-      const examsTaken = examResults.length;
-
-      // Attendance (if you have attendance data, otherwise mock as 100%)
-      const attendance = 100;
-
-      setPerformanceSummary([
-        {
-          title: 'Average Score',
-          value: `${avgScore}%`,
-          subtitle: 'This Term',
-          icon: 'BarChart',
-          trend: avgScore >= 80 ? 'up' : avgScore < 60 ? 'down' : 'neutral',
-          trendValue: '', // You can calculate trend compared to previous term if you have data
-          color: 'success'
-        },
-        {
-          title: 'Best Subject',
-          value: bestSubject,
-          subtitle: 'Top Score',
-          icon: 'BookOpen',
-          trend: 'up',
-          trendValue: '',
-          color: 'primary'
-        },
-        {
-          title: 'Exams Taken',
-          value: examsTaken,
-          subtitle: 'This Term',
-          icon: 'ClipboardList',
-          trend: 'neutral',
-          trendValue: '',
-          color: 'info'
-        },
-        {
-          title: 'Attendance',
-          value: `${attendance}%`,
-          subtitle: 'This Term',
-          icon: 'UserCheck',
-          trend: 'neutral',
-          trendValue: '',
-          color: 'success'
-        }
-      ]);
-    } else {
-      setPerformanceSummary([]);
-    }
-  }, [examResults]);
 
   useEffect(() => {
     if (examResults.length > 0) {
