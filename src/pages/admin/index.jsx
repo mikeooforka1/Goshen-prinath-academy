@@ -187,21 +187,30 @@ const AdminDashboard = () => {
               <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 flex flex-col items-center">
                 <Icon name="Users" size={28} className="text-primary mb-2" />
                 <div className="text-lg font-bold text-primary">
-                  {classes.reduce((acc, cls) => acc + (cls.studentCount || 0), 0)}
+                  {
+                    // Accurate total students count from all classes
+                    classes.reduce((acc, cls) => acc + (cls.studentCount || 0), 0)
+                  }
                 </div>
                 <div className="text-xs text-muted-foreground">Total Students</div>
               </div>
               <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 flex flex-col items-center">
                 <Icon name="UserCheck" size={28} className="text-accent mb-2" />
                 <div className="text-lg font-bold text-accent">
-                  {teachers.length}
+                  {
+                    // Accurate total teachers count from teachers array
+                    teachers.length
+                  }
                 </div>
                 <div className="text-xs text-muted-foreground">Total Teachers</div>
               </div>
               <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 flex flex-col items-center">
                 <Icon name="Briefcase" size={28} className="text-accent mb-2" />
                 <div className="text-lg font-bold text-accent">
-                  {nonAcademic.length}
+                  {
+                    // Accurate total non-academic staff count from nonAcademic array
+                    nonAcademic.length
+                  }
                 </div>
                 <div className="text-xs text-muted-foreground">Non-Academic Staff</div>
               </div>
