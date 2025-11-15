@@ -24,9 +24,13 @@ const LoginForm = ({ onLogin, isLoading }) => {
     e.preventDefault();
     // If role is admin, allow login even if className is empty
     if (role === 'admin') {
-      onLogin({ name, term, className: '', role, token });
+      if (typeof onLogin === 'function') {
+        onLogin({ name, term, className: '', role, token });
+      }
     } else {
-      onLogin({ name, term, className, role, token });
+      if (typeof onLogin === 'function') {
+        onLogin({ name, term, className, role, token });
+      }
     }
   };
 
