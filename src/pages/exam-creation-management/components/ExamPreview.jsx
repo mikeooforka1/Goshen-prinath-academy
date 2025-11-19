@@ -7,11 +7,9 @@ const ExamPreview = ({
   questions = [],
   onClose,
   onSave,
-  onEditSchedule // <-- use this prop name
+  onEditSchedule
 }) => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState({});
-  const [viewMode, setViewMode] = useState('desktop');
   const [editableQuestions, setEditableQuestions] = useState(questions);
 
   // Local state for editing schedule
@@ -22,6 +20,25 @@ const ExamPreview = ({
   const handleEditQuestion = (index, field, value) => {
     const updated = editableQuestions.map((q, i) =>
       i === index ? { ...q, [field]: value } : q
+    );
+    setEditableQuestions(updated);
+  };
+
+  const handleOptionChange = (qIdx, optIdx, value) => {
+    const updated = editableQuestions.map((q, i) => {
+      if (i === qIdx) {
+        const newOptions = [...q.options];
+        newOptions[optIdx] = value;
+        return { ...q, options: newOptions };
+      }
+      return q;
+    });
+    setEditableQuestions(updated);
+  };
+
+  const handleCorrectAnswerChange = (qIdx, value) => {
+    const updated = editableQuestions.map((q, i) =>
+      i === qIdx ? { ...q, correctAnswer: value } : q
     );
     setEditableQuestions(updated);
   };
@@ -53,23 +70,45 @@ const ExamPreview = ({
                 onChange={e => handleEditQuestion(index, 'question', e.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              {question?.options?.map((option, optIdx) => (
-                <div key={optIdx} className="flex items-center space-x-3 p-3 border border-border rounded-lg">
-                  <span className="font-body text-foreground">
-                    {String.fromCharCode(65 + optIdx)}.
-                  </span>
-                  <input
-                    className="w-full bg-transparent border-none focus:ring-2 focus:ring-primary"
-                    value={option}
-                    onChange={e => {
-                      const newOptions = [...question.options];
-                      newOptions[optIdx] = e.target.value;
-                      handleEditQuestion(index, 'options', newOptions);
-                    }}
-                  />
-                </div>
-              ))}
+            <div>
+              <label className="block text-sm font-body font-medium text-foreground mb-2">
+                Answer Options
+              </label>
+              <div className="space-y-2">
+                {question?.options?.map((option, optIdx) => (
+                  <div key={optIdx} className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      name={`correctAnswer-${index}`}
+                      value={optIdx}
+                      checked={question?.correctAnswer === optIdx?.toString()}
+                      onChange={e => handleCorrectAnswerChange(index, e.target.value)}
+                      className="w-4 h-4 text-primary bg-input border-border focus:ring-ring focus:ring-2"
+                    />
+                    <input
+                      className="w-full bg-transparent border-b border-border focus:ring-2 focus:ring-primary"
+                      value={option}
+                      onChange={e => handleOptionChange(index, optIdx, e.target.value)}
+                      placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-3 mt-3">
+                {question?.options?.map((option, idx) => (
+                  <Button
+                    key={idx}
+                    variant={question?.correctAnswer === idx?.toString() ? "primary" : "outline"}
+                    size="sm"
+                    onClick={() => handleCorrectAnswerChange(index, idx.toString())}
+                  >
+                    {`Option ${String.fromCharCode(65 + idx)}${option ? `: ${option}` : ''}`}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                The selected answer will be used for automatic marking.
+              </p>
             </div>
           </div>
         );
@@ -92,20 +131,8 @@ const ExamPreview = ({
     }
   };
 
-  const getViewModeClass = () => {
-    switch (viewMode) {
-      case 'mobile':
-        return 'max-w-sm mx-auto';
-      case 'tablet':
-        return 'max-w-2xl mx-auto';
-      default:
-        return 'max-w-4xl mx-auto';
-    }
-  };
-
   // Save/apply changes to parent state
   const handleSave = () => {
-    // Pass edited questions and possibly updated schedule
     if (onSave) onSave(editableQuestions, startDate, endDate);
     onClose();
   };
@@ -205,45 +232,22 @@ const ExamPreview = ({
                 )}
               </div>
             </div>
-            <div className="flex items-center space-x-3">
-              {/* View Mode Selector */}
-              <div className="flex border border-border rounded-lg overflow-hidden">
-                <button
-                  onClick={() => setViewMode('desktop')}
-                  className={`px-3 py-1 text-sm font-body ${
-                    viewMode === 'desktop' ?'bg-primary text-primary-foreground' :'text-muted-foreground hover:text-foreground hover:bg-muted'
-                  }`}
-                >
-                  <Icon name="Monitor" size={16} />
-                </button>
-                <button
-                  onClick={() => setViewMode('tablet')}
-                  className={`px-3 py-1 text-sm font-body ${
-                    viewMode === 'tablet' 
-                      ? 'bg-primary text-primary-foreground' :'text-muted-foreground hover:text-foreground hover:bg-muted'
-                  }`}
-                >
-                  <Icon name="Tablet" size={16} />
-                </button>
-                <button
-                  onClick={() => setViewMode('mobile')}
-                  className={`px-3 py-1 text-sm font-body ${
-                    viewMode === 'mobile' ?'bg-primary text-primary-foreground' :'text-muted-foreground hover:text-foreground hover:bg-muted'
-                  }`}
-                >
-                  <Icon name="Smartphone" size={16} />
-                </button>
-              </div>
-              <Button variant="ghost" size="icon" onClick={onClose}>
-                <Icon name="X" size={20} />
-              </Button>
-            </div>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={onClose}
+              iconName="X"
+              iconPosition="left"
+              className="ml-2"
+            >
+              Cancel
+            </Button>
           </div>
         </div>
 
         {/* Preview Content */}
         <div className="flex-1 overflow-y-auto p-6">
-          <div className={getViewModeClass()}>
+          <div className="max-w-4xl mx-auto">
             {/* Exam Header */}
             <div className="bg-primary text-primary-foreground p-4 rounded-t-lg">
               <div className="flex items-center justify-between">

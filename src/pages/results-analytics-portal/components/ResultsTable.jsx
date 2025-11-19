@@ -87,65 +87,49 @@ const ResultsTable = ({ results, className = '' }) => {
   const position = results[0]?.position || ''; // Replace with actual logic if available
 
   return (
-    <div className={`bg-card border border-border rounded-lg ${className}`}>
+    <div className={`bg-card border border-border rounded-lg ${className} results-table-responsive`}>
       <div className="p-6 border-b border-border">
         <h3 className="font-heading text-lg font-semibold text-foreground">Exam Results</h3>
         <p className="font-body text-sm text-muted-foreground">Complete history of your academic performance</p>
       </div>
-      <div className="results-table mb-8 overflow-x-auto">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-muted">
-              <tr>
-                <th className="px-6 py-3 text-left">Subject</th>
-                <th className="px-6 py-3 text-left">Exam Score</th>
-                <th className="px-6 py-3 text-left">C/A Score</th>
-                <th className="px-6 py-3 text-left">Term</th>
-                <th className="px-6 py-3 text-left">Date</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {/* Subject rows */}
-              {Object.keys(groupedResults)
-                .filter(subject => subject !== 'Overall')
-                .map(subject => (
+      <div className="results-table-responsive">
+        <table className="w-full table-fixed md:table-auto text-xs md:text-sm">
+          <thead className="bg-muted">
+            <tr>
+              <th className="px-2 py-2 break-words">Subject</th>
+              <th className="px-2 py-2 break-words">Project<br /><span className="text-xs text-muted-foreground">(10%)</span></th>
+              <th className="px-2 py-2 break-words">1st C.A.T<br /><span className="text-xs text-muted-foreground">(20%)</span></th>
+              <th className="px-2 py-2 break-words">2nd C.A.T<br /><span className="text-xs text-muted-foreground">(20%)</span></th>
+              <th className="px-2 py-2 break-words">Exam<br /><span className="text-xs text-muted-foreground">(50%)</span></th>
+              <th className="px-2 py-2 break-words">Total<br /><span className="text-xs text-muted-foreground">(100%)</span></th>
+              <th className="px-2 py-2 break-words">Max Score</th>
+              <th className="px-2 py-2 break-words">Min Score</th>
+              <th className="px-2 py-2 break-words">Grade</th>
+              <th className="px-2 py-2 break-words">Remark</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {Object.keys(groupedResults)
+              .filter(subject => subject !== 'Overall')
+              .map(subject => {
+                const exam = groupedResults[subject].exam || {};
+                return (
                   <tr key={subject} className="hover:bg-muted/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <span className="font-body text-sm text-foreground">{subject}</span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="font-mono text-sm text-foreground">
-                        {groupedResults[subject].exam?.score !== undefined
-                          ? groupedResults[subject].exam.score
-                          : 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="font-mono text-sm text-foreground">
-                        {groupedResults[subject].ca?.score !== undefined
-                          ? groupedResults[subject].ca.score
-                          : 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="font-mono text-sm text-foreground">
-                        {groupedResults[subject].exam?.term || groupedResults[subject].ca?.term || ''}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="font-mono text-sm text-foreground">
-                        {groupedResults[subject].exam?.date
-                          ? new Date(groupedResults[subject].exam.date).toLocaleDateString('en-GB')
-                          : groupedResults[subject].ca?.date
-                          ? new Date(groupedResults[subject].ca.date).toLocaleDateString('en-GB')
-                          : ''}
-                      </span>
-                    </td>
+                    <td className="px-2 py-2 break-words">{subject}</td>
+                    <td className="px-2 py-2 break-words">{exam.projectScore ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.firstCatScore ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.secondCatScore ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.examScore ?? exam.score ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.totalScore ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.maxScore ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.minScore ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.grade ?? 'N/A'}</td>
+                    <td className="px-2 py-2 break-words">{exam.remark ?? 'N/A'}</td>
                   </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+                );
+              })}
+          </tbody>
+        </table>
       </div>
     </div>
   );

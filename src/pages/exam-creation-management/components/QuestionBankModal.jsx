@@ -266,7 +266,7 @@ const QuestionBankModal = ({ isOpen, onClose, onImportQuestions }) => {
               <div>
                 <label className="block text-sm font-medium mb-1">Options</label>
                 {newQuestion.options.map((opt, idx) => (
-                  <div key={idx} className="flex gap-2 mb-2">
+                  <div key={idx} className="flex gap-2 mb-2 items-center">
                     <Input
                       type="text"
                       placeholder={`Option ${idx + 1}`}
@@ -275,7 +275,7 @@ const QuestionBankModal = ({ isOpen, onClose, onImportQuestions }) => {
                       required
                     />
                     <Button
-                      variant="ghost"
+                      variant="destructive"
                       size="icon"
                       onClick={() =>
                         setNewQuestion(prev => ({
@@ -283,8 +283,10 @@ const QuestionBankModal = ({ isOpen, onClose, onImportQuestions }) => {
                           options: prev.options.filter((_, i) => i !== idx)
                         }))
                       }
+                      aria-label="Delete Option"
+                      className="ml-1 bg-transparent border-none shadow-none hover:bg-red-50 rounded-full p-1"
                     >
-                      <Icon name="X" size={14} />
+                      <Icon name="Trash" size={24} className="text-red-600" />
                     </Button>
                   </div>
                 ))}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import RoleBasedHeader from '../../components/ui/RoleBasedHeader';
 import AcademicTabNavigation from '../../components/ui/AcademicTabNavigation';
 import ContextualBreadcrumbs from '../../components/ui/ContextualBreadcrumbs';
@@ -153,6 +153,7 @@ const ExamCreationManagement = () => {
     setIsLoading(false);
   };
 
+  // Define breadcrumbItems before using it
   const breadcrumbItems = [
     { label: 'Exam Management', path: '/exam-creation-management' }
   ];
@@ -243,7 +244,8 @@ const ExamCreationManagement = () => {
       const result = await res.json();
       if (res.ok) {
         alert('🎉 Exam published successfully! Students will see it at the scheduled time.');
-        setExamData({ ...initialExamData, class: teacherClass, term: currentTerm });
+        // Clear draft state after publish
+        setExamData({ ...initialExamData, class: teacherClass, term: currentTerm, status: undefined, _id: undefined });
         setQuestions([]);
         setPublishError('');
         setErrorMsg('');
@@ -351,6 +353,114 @@ const ExamCreationManagement = () => {
     }
   }, [activeView, exams]);
 
+  const autoSaveTimeout = useRef(null);
+
+  // Auto-save draft logic
+  useEffect(() => {
+    if (examData.status === 'published') return;
+    if (autoSaveTimeout.current) clearTimeout(autoSaveTimeout.current);
+
+    autoSaveTimeout.current = setTimeout(() => {
+      // Save as soon as any field is filled
+      if (
+        Object.values(examData).some(val => val && String(val).trim() !== '') ||
+        questions.length > 0
+      ) {
+        const teacherClass = teacherData?.className || teacherData?.class;
+        const payload = {
+          ...examData,
+          questions,
+          createdBy: teacherData?._id,
+          class: teacherClass,
+          term: currentTerm,
+          startDate: examData.startDate ? new Date(examData.startDate).toISOString() : '',
+          endDate: examData.endDate ? new Date(examData.endDate).toISOString() : '',
+          photo: '',
+        };
+        fetch(`${API_BASE_URL}/api/exams/save-draft`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        .then(res => res.json())
+        .then(result => {
+          if (result.success && result.exam && result.exam._id) {
+            setExamData(prev => ({ ...prev, _id: result.exam._id, status: 'draft' }));
+          }
+        })
+        .catch(() => {});
+      }
+    }, 5000);
+
+    return () => {
+      if (autoSaveTimeout.current) clearTimeout(autoSaveTimeout.current);
+    };
+  }, [examData, questions, teacherData, currentTerm, API_BASE_URL]);
+
+  // Reset exam data when switching views
+  useEffect(() => {
+    if (activeView !== 'configuration') {
+      setExamData(initialExamData);
+      setQuestions([]);
+    }
+  }, [activeView]);
+
+  // Error boundary for individual components
+  const ErrorBoundary = ({ children }) => {
+    return (
+      <div className="p-4 rounded-lg border border-destructive/10 bg-destructive/5 mb-4">
+        {children}
+      </div>
+    );
+  };
+
+  // Save to localStorage instantly on every change
+  useEffect(() => {
+    const teacherId = teacherData?._id || '';
+    const teacherClass = teacherData?.className || teacherData?.class || '';
+    const key = `examDraft_${teacherId}_${teacherClass}_${currentTerm}`;
+    const draft = {
+      examData,
+      questions
+    };
+    localStorage.setItem(key, JSON.stringify(draft));
+  }, [examData, questions, teacherData, currentTerm]);
+
+  // Restore from localStorage on mount (before backend fetch)
+  useEffect(() => {
+    const teacherId = teacherData?._id || '';
+    const teacherClass = teacherData?.className || teacherData?.class || '';
+    const key = `examDraft_${teacherId}_${teacherClass}_${currentTerm}`;
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        const draft = JSON.parse(saved);
+        if (draft.examData) setExamData(draft.examData);
+        if (draft.questions) setQuestions(draft.questions);
+      } catch {}
+    }
+  }, [teacherData, currentTerm]);
+
+  // Fetch saved draft on mount (or when teacher/class/term changes)
+  useEffect(() => {
+    async function fetchDraftExam() {
+      if (!teacherData?._id || !currentTerm) return;
+      try {
+        const teacherClass = teacherData?.className || teacherData?.class;
+        const res = await fetch(`${API_BASE_URL}/api/exams/draft?teacherId=${teacherData._id}&class=${teacherClass}&term=${currentTerm}`);
+        if (!res.ok) return;
+        const draft = await res.json();
+        if (draft && draft._id) {
+          setExamData(draft);
+          setQuestions(draft.questions || []);
+        }
+      } catch (err) {
+        // Ignore errors, just start with empty
+      }
+    }
+    fetchDraftExam();
+  }, [teacherData, currentTerm]);
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -382,15 +492,6 @@ const ExamCreationManagement = () => {
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-3 mt-4 lg:mt-0 w-full sm:w-auto">
-              <Button
-                variant="outline"
-                onClick={() => setShowQuestionBank(true)}
-                iconName="Database"
-                iconPosition="left"
-                className="w-full sm:w-auto"
-              >
-                Question Bank
-              </Button>
               <Button
                 variant="outline"
                 onClick={() => setShowPreview(true)}
@@ -462,6 +563,7 @@ const ExamCreationManagement = () => {
                     isLoading={isLoading}
                     questions={questions}
                     setQuestions={setQuestions}
+                    onAddQuestion={handleAddQuestion} // <-- Pass this prop
                   />
                 </div>
 

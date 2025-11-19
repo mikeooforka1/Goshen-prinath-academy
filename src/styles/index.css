@@ -308,27 +308,75 @@ blockquote, .quote {
   justify-content: center;
   cursor: pointer;
 }
-
-/* --- Print styles for Results Table --- */
-@media print {
-  body * {
-    visibility: hidden !important;
-  }
-  .print-area, .print-area * {
-    visibility: visible !important;
-  }
-  .print-area {
-    page-break-before: auto !important;
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-  }
-}
 button.publish-btn {
-  background: linear-gradient(90deg, #c819dfa8 0%, #9f1cb9 100%) !important; /* red */
+  background: linear-gradient(90deg, #c819dfa8 0%, #9f1cb9 100%) !important; 
   color: #fff !important;
 }
 
 button.draft-btn {
-  background: linear-gradient(90deg, #dbd80d 0%, #c7db13 100%) !important; /* green */
+  background: linear-gradient(90deg, #dbd80d 0%, #c7db13 100%) !important; 
   color: #fff !important;
+}
+
+.icon-delete-btn {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0.5rem !important;
+  border-radius: 0.5rem !important;
+  color: #dc2626 !important; /* Tailwind red-600 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.icon-delete-btn:hover {
+  background: #fee2e2 !important; /* Tailwind red-100 */
+}
+
+/* Reduce color intensity and opacity for buttons in Exam Configuration Panel */
+.exam-config-panel button {
+  filter: brightness(0.92) opacity(0.85);
+  color: #64748b !important; /* Tailwind slate-500 for muted text */
+}
+/* Responsive Results Table */
+/* Responsive Results Table: keep table layout, shrink font/padding on mobile */
+.results-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.results-table-responsive table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.results-table-responsive th,
+.results-table-responsive td {
+  padding: 8px 4px;
+  font-size: 14px;
+  word-break: break-word;
+  white-space: normal;
+}
+
+@media (max-width: 900px) {
+  .results-table-responsive th,
+  .results-table-responsive td {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .results-table-responsive th,
+  .results-table-responsive td {
+    padding: 4px 1px;
+    font-size: 10px;
+  }
+  .results-table-responsive table {
+    font-size: 10px;
+    min-width: 700px;
+  }
 }
