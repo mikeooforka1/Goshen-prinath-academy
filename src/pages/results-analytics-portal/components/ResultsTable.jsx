@@ -93,19 +93,19 @@ const ResultsTable = ({ results, className = '' }) => {
         <p className="font-body text-sm text-muted-foreground">Complete history of your academic performance</p>
       </div>
       <div className="results-table-responsive">
-        <table className="w-full table-fixed md:table-auto text-xs md:text-sm">
+        <table className="w-full table-fixed md:table-auto text-xs md:text-sm border border-border rounded-lg overflow-hidden">
           <thead className="bg-muted">
             <tr>
-              <th className="px-2 py-2 break-words">Subject</th>
-              <th className="px-2 py-2 break-words">Project<br /><span className="text-xs text-muted-foreground">(10%)</span></th>
-              <th className="px-2 py-2 break-words">1st C.A.T<br /><span className="text-xs text-muted-foreground">(20%)</span></th>
-              <th className="px-2 py-2 break-words">2nd C.A.T<br /><span className="text-xs text-muted-foreground">(20%)</span></th>
-              <th className="px-2 py-2 break-words">Exam<br /><span className="text-xs text-muted-foreground">(50%)</span></th>
-              <th className="px-2 py-2 break-words">Total<br /><span className="text-xs text-muted-foreground">(100%)</span></th>
-              <th className="px-2 py-2 break-words">Max Score</th>
-              <th className="px-2 py-2 break-words">Min Score</th>
-              <th className="px-2 py-2 break-words">Grade</th>
-              <th className="px-2 py-2 break-words">Remark</th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Subject</th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Project<br /><span className="text-xs text-muted-foreground">(10%)</span></th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">1st C.A.T<br /><span className="text-xs text-muted-foreground">(20%)</span></th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">2nd C.A.T<br /><span className="text-xs text-muted-foreground">(20%)</span></th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Exam<br /><span className="text-xs text-muted-foreground">(50%)</span></th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Total<br /><span className="text-xs text-muted-foreground">(100%)</span></th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Max Score</th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Min Score</th>
+              <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Grade</th>
+              <th className="px-2 py-2 bg-muted/50 text-center">Remark</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -115,16 +115,52 @@ const ResultsTable = ({ results, className = '' }) => {
                 const exam = groupedResults[subject].exam || {};
                 return (
                   <tr key={subject} className="hover:bg-muted/50 transition-colors">
-                    <td className="px-2 py-2 break-words">{subject}</td>
-                    <td className="px-2 py-2 break-words">{exam.projectScore ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.firstCatScore ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.secondCatScore ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.examScore ?? exam.score ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.totalScore ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.maxScore ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.minScore ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.grade ?? 'N/A'}</td>
-                    <td className="px-2 py-2 break-words">{exam.remark ?? 'N/A'}</td>
+                    <td className="px-2 py-2 border-r border-border bg-white font-semibold text-center">{subject}</td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-primary/10 border border-primary/20">
+                        {exam.projectScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-warning/10 border border-warning/20">
+                        {exam.firstCatScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-warning/10 border border-warning/20">
+                        {exam.secondCatScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-success/10 border border-success/20">
+                        {exam.examScore ?? exam.score ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-muted/10 border border-muted/20">
+                        {exam.totalScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-info/10 border border-info/20">
+                        {exam.maxScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className="block p-1 rounded bg-error/10 border border-error/20">
+                        {exam.minScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 border-r border-border bg-white text-center">
+                      <span className={`block p-1 rounded border ${getGradeColor(exam.grade)} border-border`}>
+                        {exam.grade ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 bg-white text-center">
+                      <span className="block p-1 rounded bg-muted/10 border border-muted/20">
+                        {exam.remark ?? <span className="italic text-muted-foreground">N/A</span>}
+                      </span>
+                    </td>
                   </tr>
                 );
               })}
