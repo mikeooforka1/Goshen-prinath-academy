@@ -30,6 +30,35 @@ const ResultPortal = () => {
     const [caScores, setCaScores] = useState({});
     const [selectedStudent, setSelectedStudent] = useState(null);
 
+    // 1. Insert this function after your state declarations (after all useState calls):
+    const buildSaveAllPayload = (studentId) => {
+      const payload = {
+        studentId: studentId,
+        teacherId: teacherData._id,
+        className: teacherData.className,
+        term: selectedTerm,
+        subjects: subjects,
+        caScores: caScores[studentId] || {},
+        // Meta/header fields
+        ...overall[studentId],
+        ...results[studentId],
+      };
+
+      // For each subject, add project/cat/exam/min/max/grade/remark fields
+      subjects.forEach(subject => {
+        payload[`${subject}_project`] = results[studentId]?.[`${subject}_project`] || 0;
+        payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] || 0;
+        payload[`${subject}_cat2`] = results[studentId]?.[`${subject}_cat2`] || 0;
+        payload[`${subject}_exam`] = results[studentId]?.[`${subject}_exam`] || 0;
+        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] || 0;
+        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] || 0;
+        payload[`${subject}_grade`] = results[studentId]?.[`${subject}_grade`] || '';
+        payload[`${subject}_remark`] = results[studentId]?.[`${subject}_remark`] || '';
+      });
+
+      return payload;
+    };
+
     // Get teacher data from localStorage
     useEffect(() => {
         const stored = localStorage.getItem('teacherData');
@@ -421,78 +450,75 @@ const ResultPortal = () => {
     };
 
     // Load saved result data for selected student
-useEffect(() => {
-  if (selectedStudent) {
-    const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      setResults(prev => ({
-        ...prev,
-        [selectedStudent._id]: parsed.results || {},
-      }));
-      setCaScores(prev => ({
-        ...prev,
-        [selectedStudent._id]: parsed.caScores || {},
-      }));
-      setOverall(prev => ({
-        ...prev,
-        [selectedStudent._id]: parsed.overall || {},
-      }));
-      // Only set subjects if you want to restore the tray, but be careful!
-      // If you want to keep new subjects, don't overwrite subjects here.
-      // if (parsed.subjects) setSubjects(parsed.subjects);
-    }
-  }
-  // Optionally, clear on class/term change
-}, [selectedStudent, teacherData, selectedTerm]);
-
-// Save result data for selected student to localStorage
-useEffect(() => {
-  if (selectedStudent) {
-    localStorage.setItem(
-      `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`,
-      JSON.stringify({
-        results: results[selectedStudent._id] || {},
-        caScores: caScores[selectedStudent._id] || {},
-        overall: overall[selectedStudent._id] || {},
-        subjects,
-      })
-    );
-  }
-}, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
-
-// Autosave result data for selected student to backend (debounced)
-useEffect(() => {
-  if (selectedStudent) {
-    const timeout = setTimeout(() => {
-      const payload = {
-        studentId: selectedStudent._id,
-        teacherId: teacherData?._id,
-        className: teacherData?.className,
-        term: selectedTerm,
-        subjects,
-        caScores: caScores[selectedStudent._id] || {},
-        ...results[selectedStudent._id],
-        ...overall[selectedStudent._id],
-      };
-      // Only autosave if there is some data to save
-      if (
-        Object.keys(results[selectedStudent._id] || {}).length > 0 ||
-        Object.keys(caScores[selectedStudent._id] || {}).length > 0 ||
-        Object.keys(overall[selectedStudent._id] || {}).length > 0
-      ) {
-        fetch(`${API_BASE_URL}/api/results/save-all`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+    useEffect(() => {
+      if (selectedStudent) {
+        const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setResults(prev => ({
+            ...prev,
+            [selectedStudent._id]: parsed.results || {},
+          }));
+          setCaScores(prev => ({
+            ...prev,
+            [selectedStudent._id]: parsed.caScores || {},
+          }));
+          setOverall(prev => ({
+            ...prev,
+            [selectedStudent._id]: parsed.overall || {},
+          }));
+        }
       }
-    }, 17000); // 17 seconds debounce
+      // Optionally, clear on class/term change
+    }, [selectedStudent, teacherData, selectedTerm]);
 
-    return () => clearTimeout(timeout);
-  }
-}, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
+    // Save result data for selected student to localStorage
+    useEffect(() => {
+      if (selectedStudent) {
+        localStorage.setItem(
+          `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`,
+          JSON.stringify({
+            results: results[selectedStudent._id] || {},
+            caScores: caScores[selectedStudent._id] || {},
+            overall: overall[selectedStudent._id] || {},
+            subjects,
+          })
+        );
+      }
+    }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
+
+    // Autosave result data for selected student to backend (debounced)
+    useEffect(() => {
+      if (selectedStudent) {
+        const timeout = setTimeout(() => {
+          const payload = {
+            studentId: selectedStudent._id,
+            teacherId: teacherData?._id,
+            className: teacherData?.className,
+            term: selectedTerm,
+            subjects,
+            caScores: caScores[selectedStudent._id] || {},
+            ...results[selectedStudent._id],
+            ...overall[selectedStudent._id],
+          };
+          // Only autosave if there is some data to save
+          if (
+            Object.keys(results[selectedStudent._id] || {}).length > 0 ||
+            Object.keys(caScores[selectedStudent._id] || {}).length > 0 ||
+            Object.keys(overall[selectedStudent._id] || {}).length > 0
+          ) {
+            fetch(`${API_BASE_URL}/api/results/save-all`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+          }
+        }, 17000); // 17 seconds debounce
+
+        return () => clearTimeout(timeout);
+      }
+    }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
 
     // Term selection before entering main page
     if (!selectedTerm) {
@@ -884,48 +910,40 @@ useEffect(() => {
                               </div>
                             </div>
                             <div className="flex gap-4 mt-4">
+                                {/* 2. In your Save button handler, replace the payload logic with this: */}
                                 <Button
-                                    variant="secondary"
-                                    type="button"
-                                    disabled={isSubmitting}
-                                    className="w-full"
-                                    onClick={async () => {
-                                      setSuccessMsg('');
-                                      setErrorMsg('');
-                                      setIsSubmitting(true);
+                                  variant="secondary"
+                                  type="button"
+                                  disabled={isSubmitting}
+                                  className="w-full"
+                                  onClick={async () => {
+                                    setSuccessMsg('');
+                                    setErrorMsg('');
+                                    setIsSubmitting(true);
 
-                                      // Prepare the payload with all fields for the selected student
-                                      const payload = {
-                                        studentId: selectedStudent._id,
-                                        teacherId: teacherData._id,
-                                        className: teacherData.className,
-                                        term: selectedTerm,
-                                        subject: 'Overall', // or loop through subjects if needed
-                                        ...results[selectedStudent._id], // includes all input fields
-                                        ...overall[selectedStudent._id], // includes overallScore, position, etc.
-                                        // You can also add caScores if needed, or send separate requests for each subject
-                                      };
+                                    // Use the new payload builder here:
+                                    const payload = buildSaveAllPayload(selectedStudent._id);
 
-                                      try {
-                                        const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-                                          method: 'POST',
-                                          headers: { 'Content-Type': 'application/json' },
-                                          body: JSON.stringify(payload),
-                                        });
-                                        const data = await res.json();
-                                        if (data.success) {
-                                          setSuccessMsg('Result saved to backend. You can push later.');
-                                        } else {
-                                          setErrorMsg('Failed to save result. Please try again.');
-                                        }
-                                      } catch (err) {
+                                    try {
+                                      const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(payload),
+                                      });
+                                      const data = await res.json();
+                                      if (data.success) {
+                                        setSuccessMsg('All results saved to backend.');
+                                      } else {
                                         setErrorMsg('Failed to save result. Please try again.');
                                       }
-                                      setIsSubmitting(false);
-                                    }}
+                                    } catch (err) {
+                                      setErrorMsg('Failed to save result. Please try again.');
+                                    }
+                                    setIsSubmitting(false);
+                                  }}
                                 >
-                                    <Icon name="Save" size={16} className="mr-2" />
-                                    Save
+                                  <Icon name="Save" size={16} className="mr-2" />
+                                  Save
                                 </Button>
                                 <Button
                                     variant="primary"

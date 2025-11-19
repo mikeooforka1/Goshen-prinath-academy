@@ -52,23 +52,7 @@ const ResultsAnalyticsPortal = () => {
   const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
   // Fetch real subjects and exam types from backend
-  useEffect(() => {
-    if (!studentData?._id) return;
-    async function fetchStudentMeta() {
-      try {
-        const subjectsRes = await fetch(`${API_BASE_URL}/api/results/student/subjects/${studentData._id}`);
-        const examTypesRes = await fetch(`${API_BASE_URL}/api/student/exam-types`);
-        const subjectsData = await subjectsRes.json();
-        const examTypesData = await examTypesRes.json();
-        setSubjects(subjectsData || []);
-        setExamTypes(examTypesData || []);
-      } catch (err) {
-        setSubjects([]);
-        setExamTypes([]);
-      }
-    }
-    fetchStudentMeta();
-  }, [API_BASE_URL, studentData]);
+  
 
   // Fetch results pushed by teacher for this student and term
   const [examResults, setExamResults] = useState([]);
@@ -119,6 +103,11 @@ const ResultsAnalyticsPortal = () => {
           });
 
           setExamResults(formattedResults);
+
+          // --- ADD THIS LINE ---
+          const subjectsList = [...new Set(formattedResults.filter(r => r.subject && r.subject !== 'Overall').map(r => r.subject))];
+          setSubjects(subjectsList);
+
           setIsLoadingResults(false);
         })
         .catch(err => {

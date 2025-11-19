@@ -461,6 +461,66 @@ const ExamCreationManagement = () => {
     fetchDraftExam();
   }, [teacherData, currentTerm]);
 
+  // Example: Call this when saving results
+  const handleSaveAllResults = async ({
+    subjects, // Array of subject result objects
+    overall,  // Object with overall/meta fields
+    studentId,
+    teacherId,
+    className,
+    term,
+    academicYear,
+    date,
+  }) => {
+    setIsLoading(true);
+
+    // Build payload: one object per subject, plus one for "Overall"
+    const payload = [
+      ...subjects.map(sub => ({
+        subject: sub.subject,
+        score: sub.score,
+        ca: sub.ca,
+        keyRating: sub.keyRating,
+        comments: sub.comments,
+        studentId,
+        teacherId,
+        className,
+        term,
+        academicYear,
+        date,
+        // add other fields as needed
+      })),
+      {
+        subject: "Overall",
+        ...overall,
+        studentId,
+        teacherId,
+        className,
+        term,
+        academicYear,
+        date,
+      }
+    ];
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        alert('Results saved successfully!');
+        // Optionally reset form or update UI
+      } else {
+        setErrorMsg(result.error || 'Failed to save results.');
+      }
+    } catch (err) {
+      setErrorMsg('Network error. Please try again.');
+    }
+    setIsLoading(false);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
