@@ -42,11 +42,23 @@ const ResultsTable = ({ results, className = '' }) => {
     }
   });
 
-  const getGradeColor = (percentage) => {
-    if (percentage >= 90) return 'text-success';
-    if (percentage >= 80) return 'text-primary';
-    if (percentage >= 70) return 'text-warning';
-    return 'text-error';
+  const getGradeColor = (grade) => {
+    switch (String(grade).toUpperCase()) {
+      case 'A':
+        return 'text-success';      // Green
+      case 'B':
+        return 'text-primary';      // Blue
+      case 'C':
+        return 'text-warning';      // Yellow/Amber
+      case 'D':
+        return 'text-info';         // Light Blue
+      case 'E':
+        return 'text-muted-foreground'; // Grey
+      case 'F':
+        return 'text-error';        // Red
+      default:
+        return 'text-muted-foreground'; // Default Grey
+    }
   };
 
   const getPerformanceCategory = (percentage) => {
