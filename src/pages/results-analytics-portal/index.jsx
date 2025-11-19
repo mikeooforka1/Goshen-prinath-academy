@@ -56,7 +56,7 @@ const ResultsAnalyticsPortal = () => {
     if (!studentData?._id) return;
     async function fetchStudentMeta() {
       try {
-        const subjectsRes = await fetch(`${API_BASE_URL}/api/student/subjects`);
+        const subjectsRes = await fetch(`${API_BASE_URL}/api/results/student/subjects/${studentData._id}`);
         const examTypesRes = await fetch(`${API_BASE_URL}/api/student/exam-types`);
         const subjectsData = await subjectsRes.json();
         const examTypesData = await examTypesRes.json();
