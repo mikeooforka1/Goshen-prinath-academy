@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TbFidgetSpinner } from "react-icons/tb";
 import RoleBasedHeader from '../../../components/ui/RoleBasedHeader';
 import Button from '../../../components/ui/Button';
@@ -30,6 +30,16 @@ const ResultPortal = () => {
     const [caScores, setCaScores] = useState({});
     const [selectedStudent, setSelectedStudent] = useState(null);
 
+    // Confirmation modals
+    const [showGeneralPushConfirm, setShowGeneralPushConfirm] = useState(false);
+    const [showIndividualPushConfirm, setShowIndividualPushConfirm] = useState(false);
+    const [pendingIndividualPushId, setPendingIndividualPushId] = useState(null);
+
+    // Pushed state tracking
+    const [pushedMap, setPushedMap] = useState({}); // { [studentId]: true/false }
+    const [initialStudentData, setInitialStudentData] = useState({}); // for change detection
+    const [hasChanged, setHasChanged] = useState({}); // { [studentId]: true/false }
+
     // 1. Insert this function after your state declarations (after all useState calls):
     const buildSaveAllPayload = (studentId) => {
       const payload = {
@@ -39,7 +49,6 @@ const ResultPortal = () => {
         term: selectedTerm,
         subjects: subjects,
         caScores: caScores[studentId] || {},
-        // Meta/header fields
         ...overall[studentId],
         ...results[studentId],
       };
@@ -93,43 +102,64 @@ const ResultPortal = () => {
         }
     }, [teacherData, selectedTerm]);
 
-    // Map fetched results to local state
+    // Map fetched results to local state and track pushed status
     useEffect(() => {
         if (teacherResults.length && students.length && subjects.length) {
-            // Map subject scores
-            const newResults = {};
-            const newCaScores = {};
+            // Merge previous state to preserve input
+            const newResults = { ...results };
+            const newCaScores = { ...caScores };
+            const newPushedMap = { ...pushedMap };
+            const newInitialStudentData = { ...initialStudentData };
             students.forEach(student => {
-                newResults[student._id] = {};
-                newCaScores[student._id] = {};
+                // Start with previous results for this student
+                newResults[student._id] = { ...(results[student._id] || {}) };
+                newCaScores[student._id] = { ...(caScores[student._id] || {}) };
+                // Track if pushed (if any subject or overall is pushed)
+                const studentResults = teacherResults.filter(r => r.studentId === student._id);
+                const pushed = studentResults.some(r => r.pushed === true);
+                newPushedMap[student._id] = pushed;
+                // Save initial data for change detection
+                const overallResult = studentResults.find(r => r.subject === 'Overall') || {};
+                newInitialStudentData[student._id] = {
+                  results: { ...newResults[student._id] },
+                  caScores: { ...newCaScores[student._id] },
+                  overall: { ...overall[student._id], ...overallResult }
+                };
                 subjects.forEach(subject => {
-                    // Exam score
-                    const foundExam = teacherResults.find(
-                        r => r.studentId === student._id && r.subject === subject
+                    // Only update if found in teacherResults, otherwise preserve previous value
+                    const foundExam = studentResults.find(
+                        r => r.subject === subject
                     );
                     if (foundExam) {
                         newResults[student._id][subject] = foundExam.score;
+                    } else if (!(subject in newResults[student._id])) {
+                        newResults[student._id][subject] = '';
                     }
                     // C/A score
-                    const foundCA = teacherResults.find(
-                        r => r.studentId === student._id && r.subject === `${subject} C/A`
+                    const foundCA = studentResults.find(
+                        r => r.subject === `${subject} C/A`
                     );
                     if (foundCA) {
                         newCaScores[student._id][subject] = foundCA.score;
+                    } else if (!(subject in newCaScores[student._id])) {
+                        newCaScores[student._id][subject] = '';
                     }
                 });
             });
             setResults(newResults);
             setCaScores(newCaScores);
+            setPushedMap(newPushedMap);
+            setInitialStudentData(newInitialStudentData);
 
-            // Map overall score and position
-            const newOverall = {};
+            // Map overall score and position (merge, don't replace)
+            const newOverall = { ...overall };
             students.forEach(student => {
                 const found = teacherResults.find(
                     r => r.studentId === student._id && r.subject === 'Overall'
                 );
                 if (found) {
                     newOverall[student._id] = {
+                        ...(overall[student._id] || {}),
                         overallScore: found.score,
                         position: found.remarks?.replace('Position:', '').trim() || ''
                     };
@@ -137,16 +167,34 @@ const ResultPortal = () => {
             });
             setOverall(newOverall);
         }
+    // eslint-disable-next-line
     }, [teacherResults, students, subjects]);
+
+    // When mapping backend results, collect all unique subjects and merge into subjects state
+    useEffect(() => {
+      if (teacherResults.length && students.length) {
+        const backendSubjects = new Set(subjects);
+        teacherResults.forEach(r => {
+          if (
+            r.subject &&
+            r.subject !== 'Overall' &&
+            !r.subject.endsWith('C/A')
+          ) {
+            backendSubjects.add(r.subject);
+          }
+        });
+        if (backendSubjects.size !== subjects.length) {
+          setSubjects(Array.from(backendSubjects));
+        }
+      }
+    }, [teacherResults, students]);
 
     // Automatically update overall score and position when subject scores change, unless manually edited
     useEffect(() => {
         if (students.length && subjects.length) {
             const newOverall = { ...overall };
-            // Calculate overall scores for all students
             const scoresArr = students.map(student => {
                 const studentId = student._id;
-                // Sum C/A and Exam for each subject
                 const subjectScores = subjects.map(subject => {
                     const ca = Number(caScores?.[studentId]?.[subject] || 0);
                     const exam = Number(results?.[studentId]?.[subject] || 0);
@@ -163,16 +211,14 @@ const ResultPortal = () => {
                     autoScore,
                 };
             });
-            // Sort by overall score descending for position
             const sorted = [...scoresArr].sort((a, b) => b.autoScore - a.autoScore);
-            // Assign positions (1st, 2nd, 3rd, 4th, ...)
             const positionMap = {};
             let lastScore = null;
             let lastPosition = 0;
             let actualPosition = 1;
             sorted.forEach((item, idx) => {
                 if (lastScore !== null && item.autoScore === lastScore) {
-                    positionMap[item.studentId] = lastPosition; // Same score, same position
+                    positionMap[item.studentId] = lastPosition;
                 } else {
                     positionMap[item.studentId] = actualPosition;
                     lastScore = item.autoScore;
@@ -180,12 +226,10 @@ const ResultPortal = () => {
                 }
                 actualPosition++;
             });
-            // Update overall state
             students.forEach(student => {
                 const studentId = student._id;
                 const autoScore = scoresArr.find(s => s.studentId === studentId)?.autoScore || 0;
                 const autoPosition = positionMap[studentId];
-                // Only update if not manually edited
                 if (!manualOverall[studentId]) {
                     newOverall[studentId] = {
                         ...(newOverall[studentId] || {}),
@@ -196,37 +240,50 @@ const ResultPortal = () => {
             });
             setOverall(newOverall);
         }
-        // eslint-disable-next-line
+    // eslint-disable-next-line
     }, [results, caScores, students, subjects]);
 
     // Add new subject to tray
     const handleAddSubject = () => {
-        const subject = newSubject.trim();
-        if (subject && !subjects.includes(subject)) {
-            setSubjects(prevSubjects => [...prevSubjects, subject]);
-            setNewSubject('');
-            // Only add the new subject for each student, do not reset other subjects
-            setResults(prevResults => {
-                const updatedResults = { ...prevResults };
-                students.forEach(student => {
-                    if (!updatedResults[student._id]) updatedResults[student._id] = {};
-                    if (updatedResults[student._id][subject] === undefined) {
-                        updatedResults[student._id][subject] = '';
-                    }
-                });
-                return updatedResults;
+      const subject = newSubject.trim();
+      if (subject && !subjects.includes(subject)) {
+        setSubjects(prevSubjects => [...prevSubjects, subject]);
+        setNewSubject('');
+        setResults(prevResults => {
+          if (!students || !students.length) return prevResults;
+          const updatedResults = { ...prevResults };
+          students.forEach(student => {
+            updatedResults[student._id] = { ...(prevResults[student._id] || {}) };
+            [
+              `${subject}_project`,
+              `${subject}_cat1`,
+              `${subject}_cat2`,
+              `${subject}_exam`,
+              `${subject}_maxScore`,
+              `${subject}_minScore`,
+              `${subject}_grade`,
+              `${subject}_remark`,
+              `${subject}_overallScore`
+            ].forEach(field => {
+              if (!(field in updatedResults[student._id])) {
+                updatedResults[student._id][field] = '';
+              }
             });
-            setCaScores(prevCaScores => {
-                const updatedCaScores = { ...prevCaScores };
-                students.forEach(student => {
-                    if (!updatedCaScores[student._id]) updatedCaScores[student._id] = {};
-                    if (updatedCaScores[student._id][subject] === undefined) {
-                        updatedCaScores[student._id][subject] = '';
-                    }
-                });
-                return updatedCaScores;
-            });
-        }
+          });
+          return updatedResults;
+        });
+        setCaScores(prevCaScores => {
+          if (!students || !students.length) return prevCaScores;
+          const updatedCaScores = { ...prevCaScores };
+          students.forEach(student => {
+            updatedCaScores[student._id] = { ...(prevCaScores[student._id] || {}) };
+            if (!(subject in updatedCaScores[student._id])) {
+              updatedCaScores[student._id][subject] = '';
+            }
+          });
+          return updatedCaScores;
+        });
+      }
     };
 
     // Remove subject from tray
@@ -248,6 +305,7 @@ const ResultPortal = () => {
           [field]: keyRatingFields.includes(field) && value !== '' ? Number(value) : value
         }
       }));
+      setHasChanged(prev => ({ ...prev, [studentId]: true }));
     };
 
     // Handle overall score and position change (manual edit)
@@ -262,9 +320,23 @@ const ResultPortal = () => {
         if (field === 'overallScore') {
             setManualOverall(prev => ({ ...prev, [studentId]: true }));
         }
+        setHasChanged(prev => ({ ...prev, [studentId]: true }));
     };
 
-    // Submit results for all students
+    // Detect changes for Save/Push button enable/disable
+    useEffect(() => {
+      if (!selectedStudent) return;
+      const studentId = selectedStudent._id;
+      const initial = initialStudentData[studentId];
+      if (!initial) return;
+      const isChanged =
+        JSON.stringify(results[studentId] || {}) !== JSON.stringify(initial.results || {}) ||
+        JSON.stringify(caScores[studentId] || {}) !== JSON.stringify(initial.caScores || {}) ||
+        JSON.stringify(overall[studentId] || {}) !== JSON.stringify(initial.overall || {});
+      setHasChanged(prev => ({ ...prev, [studentId]: isChanged }));
+    }, [results, caScores, overall, selectedStudent, initialStudentData]);
+
+    // Submit results for all students (Push All)
     const handleSubmitResults = async () => {
         setIsSubmitting(true);
         setSuccessMsg('');
@@ -296,7 +368,6 @@ const ResultPortal = () => {
                             allSuccess = false;
                         }
                     }
-                    // Push C/A score (moved inside subject loop)
                     const caScore = caScores?.[student._id]?.[subject];
                     if (caScore !== undefined && caScore !== '') {
                         await fetch(`${API_BASE_URL}/api/results/set`, {
@@ -314,7 +385,6 @@ const ResultPortal = () => {
                         });
                     }
                 }
-                // Save overall score and position
                 const overallScore = overall?.[student._id]?.overallScore;
                 const position = overall?.[student._id]?.position;
                 if (overallScore || position) {
@@ -336,6 +406,16 @@ const ResultPortal = () => {
                         allSuccess = false;
                     }
                 }
+                // Mark all as pushed in backend
+                await fetch(`${API_BASE_URL}/api/results/mark-pushed`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    studentId: student._id,
+                    className: teacherData.className,
+                    term: selectedTerm
+                  })
+                });
                 if (!studentSuccess) {
                     failedStudents.push(student.name || student._id);
                 }
@@ -349,6 +429,14 @@ const ResultPortal = () => {
             setErrorMsg('Failed to push results. Please try again.');
         }
         setIsSubmitting(false);
+        // Refetch results to update pushedMap
+        setTimeout(() => {
+          fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
+            credentials: 'include'
+          })
+            .then(res => res.json())
+            .then(data => setTeacherResults(Array.isArray(data) ? data : []));
+        }, 500);
     };
 
     // Push individual student result
@@ -358,7 +446,6 @@ const ResultPortal = () => {
         setErrorMsg('');
         let success = true;
         try {
-            // Push subjects
             for (const subject of subjects) {
                 const score = results?.[studentId]?.[subject];
                 if (score !== undefined && score !== '') {
@@ -378,7 +465,6 @@ const ResultPortal = () => {
                     if (!res.ok) success = false;
                 }
             }
-            // Push overall score and position
             const overallScore = overall?.[studentId]?.overallScore;
             const position = overall?.[studentId]?.position;
             if (overallScore || position) {
@@ -397,7 +483,6 @@ const ResultPortal = () => {
                 });
                 if (!res.ok) success = false;
             }
-            // Push C/A score
             for (const subject of subjects) {
                 const caScore = caScores?.[studentId]?.[subject];
                 if (caScore !== undefined && caScore !== '') {
@@ -416,7 +501,6 @@ const ResultPortal = () => {
                     });
                 }
             }
-            // Push extra fields
             const extraFields = [
               'academicYear', 'schoolOpened', 'present', 'absent',
               'totalScore', 'projectDefence', 'overallScore', 'average', 'nextTerm'
@@ -438,6 +522,16 @@ const ResultPortal = () => {
                 });
               }
             }
+            // Mark all as pushed in backend
+            await fetch(`${API_BASE_URL}/api/results/mark-pushed`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                studentId,
+                className: teacherData.className,
+                term: selectedTerm
+              })
+            });
             if (success) {
                 setSuccessMsg('Student result has been successfully updated.');
             } else {
@@ -447,6 +541,14 @@ const ResultPortal = () => {
             setErrorMsg('Failed to update student result. Please try again.');
         }
         setIsSubmitting(false);
+        // Refetch results to update pushedMap
+        setTimeout(() => {
+          fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
+            credentials: 'include'
+          })
+            .then(res => res.json())
+            .then(data => setTeacherResults(Array.isArray(data) ? data : []));
+        }, 500);
     };
 
     // Load saved result data for selected student
@@ -470,7 +572,6 @@ const ResultPortal = () => {
           }));
         }
       }
-      // Optionally, clear on class/term change
     }, [selectedStudent, teacherData, selectedTerm]);
 
     // Save result data for selected student to localStorage
@@ -492,17 +593,7 @@ const ResultPortal = () => {
     useEffect(() => {
       if (selectedStudent) {
         const timeout = setTimeout(() => {
-          const payload = {
-            studentId: selectedStudent._id,
-            teacherId: teacherData?._id,
-            className: teacherData?.className,
-            term: selectedTerm,
-            subjects,
-            caScores: caScores[selectedStudent._id] || {},
-            ...results[selectedStudent._id],
-            ...overall[selectedStudent._id],
-          };
-          // Only autosave if there is some data to save
+          const payload = buildSaveAllPayload(selectedStudent._id, false);
           if (
             Object.keys(results[selectedStudent._id] || {}).length > 0 ||
             Object.keys(caScores[selectedStudent._id] || {}).length > 0 ||
@@ -514,8 +605,7 @@ const ResultPortal = () => {
               body: JSON.stringify(payload),
             });
           }
-        }, 17000); // 17 seconds debounce
-
+        }, 17000);
         return () => clearTimeout(timeout);
       }
     }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
@@ -550,8 +640,32 @@ const ResultPortal = () => {
         );
     }
 
+    // Confirmation Modal Component
+    const ConfirmationModal = ({ show, onConfirm, onCancel, message, loading }) => {
+      if (!show) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
+          <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full border border-gray-200">
+            <div className="mb-4 text-center text-lg font-semibold">{message}</div>
+            <div className="flex justify-center gap-4">
+              <Button variant="secondary" onClick={onCancel} disabled={loading}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={onConfirm} disabled={loading}>
+                {loading ? <TbFidgetSpinner className="animate-spin mr-2 inline" /> : null}
+                Confirm
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
     // If a student is selected, show the result entry page for that student
     if (selectedStudent) {
+        const studentId = selectedStudent._id;
+        const isPushed = pushedMap[studentId];
+        const isChanged = hasChanged[studentId];
         return (
             <main className="pt-20 pb-10 bg-background min-h-screen">
                 <div className="max-w-3xl mx-auto px-2 sm:px-4">
@@ -561,9 +675,13 @@ const ResultPortal = () => {
                     </Button>
                     <h2 className="font-heading text-2xl font-bold text-primary mb-2">
                         Enter Result for {selectedStudent.name}
+                        {isPushed && (
+                          <span className="ml-3 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-700 border border-green-300">
+                            <Icon name="CheckCircle" size={14} className="mr-1" /> Pushed
+                          </span>
+                        )}
                     </h2>
                     <div className="bg-card border border-border rounded-xl shadow-lg p-6">
-                        {/* Feedback message area */}
                         {(successMsg || errorMsg) && (
                           <div
                             className={`mb-4 px-4 py-2 rounded-lg font-medium text-center transition-all ${
@@ -588,8 +706,8 @@ const ResultPortal = () => {
                         <form
                             onSubmit={e => {
                                 e.preventDefault();
-                                // Validation removed: you can now push even if no scores are entered
-                                handlePushIndividualResult(selectedStudent._id);
+                                setPendingIndividualPushId(selectedStudent._id);
+                                setShowIndividualPushConfirm(true);
                             }}
                         >
                             <div className="overflow-x-auto">
@@ -914,16 +1032,13 @@ const ResultPortal = () => {
                                 <Button
                                   variant="secondary"
                                   type="button"
-                                  disabled={isSubmitting}
+                                  disabled={isPushed && !isChanged}
                                   className="w-full"
                                   onClick={async () => {
                                     setSuccessMsg('');
                                     setErrorMsg('');
                                     setIsSubmitting(true);
-
-                                    // Use the new payload builder here:
                                     const payload = buildSaveAllPayload(selectedStudent._id);
-
                                     try {
                                       const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
                                         method: 'POST',
@@ -943,12 +1058,12 @@ const ResultPortal = () => {
                                   }}
                                 >
                                   <Icon name="Save" size={16} className="mr-2" />
-                                  Save
+                                  {isPushed && !isChanged ? "Saved (Pushed)" : "Save"}
                                 </Button>
                                 <Button
                                     variant="primary"
                                     type="submit"
-                                    disabled={isSubmitting}
+                                    disabled={isPushed && !isChanged}
                                     className="w-full"
                                 >
                                   {isSubmitting ? (
@@ -959,7 +1074,7 @@ const ResultPortal = () => {
                                   ) : (
                                     <>
                                       <Icon name="Send" size={16} className="mr-2" />
-                                      Save & Push Result
+                                      {isPushed && !isChanged ? "Pushed" : "Save & Push Result"}
                                     </>
                                   )}
                                 </Button>
@@ -967,11 +1082,28 @@ const ResultPortal = () => {
                         </form>
                     </div>
                 </div>
+                <ConfirmationModal
+                  show={showIndividualPushConfirm}
+                  loading={isSubmitting}
+                  message="Are you sure you want to push this student's result?"
+                  onCancel={() => {
+                    setShowIndividualPushConfirm(false);
+                    setPendingIndividualPushId(null);
+                  }}
+                  onConfirm={async () => {
+                    setShowIndividualPushConfirm(false);
+                    if (pendingIndividualPushId) {
+                      await handlePushIndividualResult(pendingIndividualPushId);
+                      setPendingIndividualPushId(null);
+                    }
+                  }}
+                />
             </main>
         );
     }
 
     // Otherwise, show the student list
+    const allPushed = students.length > 0 && students.every(s => pushedMap[s._id]);
     return (
         <>
             <RoleBasedHeader
@@ -981,13 +1113,38 @@ const ResultPortal = () => {
             />
             <main className="pt-20 pb-10 bg-background min-h-screen">
                 <div className="max-w-5xl mx-auto px-2 sm:px-4">
-                    <div className="mb-8">
-                        <h1 className="font-heading text-3xl font-bold text-primary mb-2">
-                            Result Portal - {terms.find(t => t.value === selectedTerm)?.label}
-                        </h1>
-                        <p className="text-muted-foreground text-lg">
-                            Click a student to enter their result.
-                        </p>
+                    <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h1 className="font-heading text-3xl font-bold text-primary mb-2">
+                                Result Portal - {terms.find(t => t.value === selectedTerm)?.label}
+                            </h1>
+                            <p className="text-muted-foreground text-lg">
+                                Click a student to enter their result.
+                            </p>
+                        </div>
+                        <Button
+                          variant="primary"
+                          className="w-full sm:w-auto"
+                          disabled={isSubmitting || students.length === 0 || allPushed}
+                          onClick={() => setShowGeneralPushConfirm(true)}
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <TbFidgetSpinner className="animate-spin mr-2" />
+                              Pushing All...
+                            </>
+                          ) : allPushed ? (
+                            <>
+                              <Icon name="CheckCircle" size={16} className="mr-2" />
+                              All Pushed
+                            </>
+                          ) : (
+                            <>
+                              <Icon name="Send" size={16} className="mr-2" />
+                              Push All Results
+                            </>
+                          )}
+                        </Button>
                     </div>
                     {isLoadingStudents ? (
                         <div className="flex flex-col items-center justify-center py-12">
@@ -1007,13 +1164,17 @@ const ResultPortal = () => {
                                     </span>
                                     <span className="font-body font-medium text-foreground">{student.name}</span>
                                     <span className="text-xs text-muted-foreground">{student.className}</span>
+                                    {pushedMap[student._id] && (
+                                      <span className="mt-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-700 border border-green-300">
+                                        <Icon name="CheckCircle" size={14} className="mr-1" /> Pushed
+                                      </span>
+                                    )}
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
             </main>
-            {/* Feedback message area for student list */}
             {(successMsg || errorMsg) && (
               <div
                 className={`fixed bottom-6 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded-lg font-medium text-center shadow-lg z-50 transition-all ${
@@ -1036,6 +1197,16 @@ const ResultPortal = () => {
                 </button>
               </div>
             )}
+            <ConfirmationModal
+              show={showGeneralPushConfirm}
+              loading={isSubmitting}
+              message="Are you sure you want to push results for all students in this class?"
+              onCancel={() => setShowGeneralPushConfirm(false)}
+              onConfirm={async () => {
+                setShowGeneralPushConfirm(false);
+                await handleSubmitResults();
+              }}
+            />
         </>
     );
 };

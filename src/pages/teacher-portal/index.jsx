@@ -167,3 +167,4 @@ const TeacherPortal = () => {
 export default TeacherPortal;
 
 // --- Mobile adaptive styles are handled by Tailwind's responsive classes (e.g. px-2, w-full, sm:w-auto, grid-cols-1, md:grid-cols-2, etc).
+
