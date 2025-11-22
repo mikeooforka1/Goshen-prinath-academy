@@ -336,87 +336,56 @@ const ResultPortal = () => {
       setHasChanged(prev => ({ ...prev, [studentId]: isChanged }));
     }, [results, caScores, overall, selectedStudent, initialStudentData]);
 
+    // Helper: Check if a student has at least one subject or overall result filled
+    const getStudentsWithEmptyResults = () => {
+      return students.filter(student => {
+        // Check if at least one subject or overall score is filled
+        const hasSubjectScore = subjects.some(
+          subject =>
+            results?.[student._id]?.[subject] !== undefined &&
+            results?.[student._id]?.[subject] !== '' &&
+            results?.[student._id]?.[subject] !== null
+        );
+        const hasOverall = overall?.[student._id]?.overallScore !== undefined &&
+          overall?.[student._id]?.overallScore !== '' &&
+          overall?.[student._id]?.overallScore !== null;
+        return !hasSubjectScore && !hasOverall;
+      });
+    };
+
     // Submit results for all students (Push All)
     const handleSubmitResults = async () => {
         setIsSubmitting(true);
         setSuccessMsg('');
         setErrorMsg('');
+
+        // Check for students with empty results
+        const emptyStudents = getStudentsWithEmptyResults();
+        if (emptyStudents.length > 0) {
+          setErrorMsg(
+            `Cannot push results. The following students have no result data entered: ${emptyStudents
+              .map(s => s.name || s._id)
+              .join(', ')}. Please enter at least one subject or overall score for each student before pushing.`
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
         let allSuccess = true;
         let failedStudents = [];
 
         try {
             for (const student of students) {
-                let studentSuccess = true;
-                for (const subject of subjects) {
-                    const score = results?.[student._id]?.[subject];
-                    if (score !== undefined && score !== '') {
-                        const res = await fetch(`${API_BASE_URL}/api/results/set`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                studentId: student._id,
-                                teacherId: teacherData._id,
-                                className: teacherData.className,
-                                term: selectedTerm,
-                                subject,
-                                score: Number(score),
-                                remarks: ''
-                            })
-                        });
-                        if (!res.ok) {
-                            studentSuccess = false;
-                            allSuccess = false;
-                        }
-                    }
-                    const caScore = caScores?.[student._id]?.[subject];
-                    if (caScore !== undefined && caScore !== '') {
-                        await fetch(`${API_BASE_URL}/api/results/set`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                studentId: student._id,
-                                teacherId: teacherData._id,
-                                className: teacherData.className,
-                                term: selectedTerm,
-                                subject: `${subject} C/A`,
-                                score: Number(caScore),
-                                remarks: ''
-                            })
-                        });
-                    }
-                }
-                const overallScore = overall?.[student._id]?.overallScore;
-                const position = overall?.[student._id]?.position;
-                if (overallScore || position) {
-                    const res = await fetch(`${API_BASE_URL}/api/results/set`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            studentId: student._id,
-                            teacherId: teacherData._id,
-                            className: teacherData.className,
-                            term: selectedTerm,
-                            subject: 'Overall',
-                            score: Number(overallScore) || 0,
-                            remarks: `Position: ${position || ''}`
-                        })
-                    });
-                    if (!res.ok) {
-                        studentSuccess = false;
-                        allSuccess = false;
-                    }
-                }
-                // Mark all as pushed in backend
-                await fetch(`${API_BASE_URL}/api/results/mark-pushed`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    studentId: student._id,
-                    className: teacherData.className,
-                    term: selectedTerm
-                  })
+                const payload = buildSaveAllPayload(student._id);
+                payload.pushed = true;
+                const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
                 });
-                if (!studentSuccess) {
+                const data = await res.json();
+                if (!data.success) {
+                    allSuccess = false;
                     failedStudents.push(student.name || student._id);
                 }
             }
@@ -429,126 +398,46 @@ const ResultPortal = () => {
             setErrorMsg('Failed to push results. Please try again.');
         }
         setIsSubmitting(false);
-        // Refetch results to update pushedMap
         setTimeout(() => {
-          fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
-            credentials: 'include'
-          })
-            .then(res => res.json())
-            .then(data => setTeacherResults(Array.isArray(data) ? data : []));
+            fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
+              credentials: 'include'
+            })
+              .then(res => res.json())
+              .then(data => setTeacherResults(Array.isArray(data) ? data : []));
         }, 500);
     };
 
     // Push individual student result
     const handlePushIndividualResult = async (studentId) => {
-        setIsSubmitting(true);
-        setSuccessMsg('');
-        setErrorMsg('');
-        let success = true;
-        try {
-            for (const subject of subjects) {
-                const score = results?.[studentId]?.[subject];
-                if (score !== undefined && score !== '') {
-                    const res = await fetch(`${API_BASE_URL}/api/results/set`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            studentId,
-                            teacherId: teacherData._id,
-                            className: teacherData.className,
-                            term: selectedTerm,
-                            subject,
-                            score: Number(score),
-                            remarks: ''
-                        })
-                    });
-                    if (!res.ok) success = false;
-                }
-            }
-            const overallScore = overall?.[studentId]?.overallScore;
-            const position = overall?.[studentId]?.position;
-            if (overallScore || position) {
-                const res = await fetch(`${API_BASE_URL}/api/results/set`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        studentId,
-                        teacherId: teacherData._id,
-                        className: teacherData.className,
-                        term: selectedTerm,
-                        subject: 'Overall',
-                        score: Number(overallScore) || 0,
-                        remarks: `Position: ${position || ''}`
-                    })
-                });
-                if (!res.ok) success = false;
-            }
-            for (const subject of subjects) {
-                const caScore = caScores?.[studentId]?.[subject];
-                if (caScore !== undefined && caScore !== '') {
-                    await fetch(`${API_BASE_URL}/api/results/set`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            studentId,
-                            teacherId: teacherData._id,
-                            className: teacherData.className,
-                            term: selectedTerm,
-                            subject: `${subject} C/A`,
-                            score: Number(caScore),
-                            remarks: ''
-                        })
-                    });
-                }
-            }
-            const extraFields = [
-              'academicYear', 'schoolOpened', 'present', 'absent',
-              'totalScore', 'projectDefence', 'overallScore', 'average', 'nextTerm'
-            ];
-            for (const field of extraFields) {
-              const value = results?.[studentId]?.[field];
-              if (value !== undefined && value !== '') {
-                await fetch(`${API_BASE_URL}/api/results/set-meta`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    studentId,
-                    teacherId: teacherData._id,
-                    className: teacherData.className,
-                    term: selectedTerm,
-                    field,
-                    value
-                  })
-                });
-              }
-            }
-            // Mark all as pushed in backend
-            await fetch(`${API_BASE_URL}/api/results/mark-pushed`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                studentId,
-                className: teacherData.className,
-                term: selectedTerm
-              })
-            });
-            if (success) {
-                setSuccessMsg('Student result has been successfully updated.');
-            } else {
-                setErrorMsg('Failed to update student result. Please try again.');
-            }
-        } catch (err) {
-            setErrorMsg('Failed to update student result. Please try again.');
+      setIsSubmitting(true);
+      setSuccessMsg('');
+      setErrorMsg('');
+      try {
+        const payload = buildSaveAllPayload(studentId);
+        payload.pushed = true;
+        const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) {
+          setSuccessMsg('Student result has been successfully updated.');
+        } else {
+          setErrorMsg('Failed to update student result. Please try again.');
         }
-        setIsSubmitting(false);
-        // Refetch results to update pushedMap
-        setTimeout(() => {
-          fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
-            credentials: 'include'
-          })
-            .then(res => res.json())
-            .then(data => setTeacherResults(Array.isArray(data) ? data : []));
-        }, 500);
+      } catch (err) {
+        setErrorMsg('Failed to update student result. Please try again.');
+      }
+      setIsSubmitting(false);
+      // Refetch results to update pushedMap
+      setTimeout(() => {
+        fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
+          credentials: 'include'
+        })
+          .then(res => res.json())
+          .then(data => setTeacherResults(Array.isArray(data) ? data : []));
+      }, 500);
     };
 
     // Load saved result data for selected student
@@ -1104,6 +993,8 @@ const ResultPortal = () => {
 
     // Otherwise, show the student list
     const allPushed = students.length > 0 && students.every(s => pushedMap[s._id]);
+    const hasAnyEmptyStudent = getStudentsWithEmptyResults().length > 0;
+
     return (
         <>
             <RoleBasedHeader
@@ -1125,7 +1016,12 @@ const ResultPortal = () => {
                         <Button
                           variant="primary"
                           className="w-full sm:w-auto"
-                          disabled={isSubmitting || students.length === 0 || allPushed}
+                          disabled={
+                            isSubmitting ||
+                            students.length === 0 ||
+                            allPushed ||
+                            hasAnyEmptyStudent
+                          }
                           onClick={() => setShowGeneralPushConfirm(true)}
                         >
                           {isSubmitting ? (
@@ -1137,6 +1033,11 @@ const ResultPortal = () => {
                             <>
                               <Icon name="CheckCircle" size={16} className="mr-2" />
                               All Pushed
+                            </>
+                          ) : hasAnyEmptyStudent ? (
+                            <>
+                              <Icon name="AlertCircle" size={16} className="mr-2" />
+                              Complete All Results First
                             </>
                           ) : (
                             <>

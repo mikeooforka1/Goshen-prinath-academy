@@ -70,7 +70,7 @@ const ResultsAnalyticsPortal = () => {
     ) {
       setIsLoadingResults(true);
       setResultsError('');
-      fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
+      fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}?pushed=true`)
         .then(res => {
           if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
           return res.json();
@@ -259,14 +259,6 @@ const ResultsAnalyticsPortal = () => {
     : 0;
   const goalAvg = 90;
   const pointsToGoal = Math.max(0, Math.round(goalAvg - currentAvg));
-
-  useEffect(() => {
-    if (examResults.length === 0) {
-      setShowNoResultsModal(true);
-    } else {
-      setShowNoResultsModal(false);
-    }
-  }, [examResults]);
 
   useEffect(() => {
     // Only hide modal if there are real results (excluding "Overall" row)
