@@ -60,6 +60,7 @@ const ResultsAnalyticsPortal = () => {
   const [resultsError, setResultsError] = useState('');
 
   const [hasSelected, setHasSelected] = useState(false);
+  const [isCheckingResults, setIsCheckingResults] = useState(false);
 
   useEffect(() => {
     if (
@@ -69,6 +70,7 @@ const ResultsAnalyticsPortal = () => {
       hasSelected // <-- Only fetch after selection
     ) {
       setIsLoadingResults(true);
+      setIsCheckingResults(true); // <-- Start checking
       setResultsError('');
       fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}?pushed=true`)
         .then(res => {
@@ -109,15 +111,17 @@ const ResultsAnalyticsPortal = () => {
           setSubjects(subjectsList);
 
           setIsLoadingResults(false);
+          setIsCheckingResults(false); // <-- Done checking
         })
         .catch(err => {
           setExamResults([]);
           setIsLoadingResults(false);
+          setIsCheckingResults(false); // <-- Done checking
           setResultsError('Could not fetch results. Please check your network or try again later.');
           console.error('Error fetching results:', err);
         });
     }
-  }, [studentData, selectedTerm, selectedClass, API_BASE_URL, hasSelected]); // <-- add hasSelected
+  }, [studentData, selectedTerm, selectedClass, API_BASE_URL, hasSelected]);
 
   // Fetch achievements if you have a backend endpoint for them
 
@@ -265,10 +269,10 @@ const ResultsAnalyticsPortal = () => {
     const realResults = examResults.filter(r => r.subject && r.subject !== 'Overall');
     if (realResults.length > 0) {
       setShowNoResultsModal(false);
-    } else {
+    } else if (!isCheckingResults && hasSelected) {
       setShowNoResultsModal(true);
     }
-  }, [examResults]);
+  }, [examResults, isCheckingResults, hasSelected]);
 
   // --- ADD THIS LINE RIGHT BEFORE RETURN ---
   const overallResult = filteredResults.find(r => r.subject === 'Overall');
@@ -280,7 +284,7 @@ const ResultsAnalyticsPortal = () => {
       @media print {
         @page {
           size: A3;
-          margin: 20mm;
+          margin: 10mm;
         }
         body * {
           visibility: hidden !important;
@@ -293,20 +297,49 @@ const ResultsAnalyticsPortal = () => {
           left: 0;
           top: 0;
           width: 100vw !important;
+          max-width: 100vw !important;
+          min-width: 0 !important;
           margin: 0 !important;
           background: none !important;
           box-shadow: none !important;
-          /* Ensure background image prints */
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
           background-image: url("/assets/images/school_logo-1754996036714.jpg") !important;
           background-repeat: no-repeat !important;
           background-position: center center !important;
           background-size: 60% !important;
+          font-size: 14px !important;
+          overflow-wrap: break-word !important;
         }
-        /* Ensure subheading is visible */
-        #result-print-section h2 {
-          visibility: visible !important;
+        #result-print-section h1, #result-print-section h2, #result-print-section h3 {
+          font-size: 1.2em !important;
+          word-break: break-word !important;
+        }
+        #result-print-section table {
+          width: 100% !important;
+          font-size: 12px !important;
+          table-layout: auto !important;
+          word-break: break-word !important;
+        }
+        #result-print-section td, #result-print-section th {
+          word-break: break-word !important;
+          padding: 2px 4px !important;
+        }
+        /* Mobile-specific print adjustments */
+        @media print and (max-width: 600px) {
+          #result-print-section {
+            width: 100vw !important;
+            max-width: 100vw !important;
+            font-size: 11px !important;
+            background-size: 90% !important;
+            padding: 0 !important;
+          }
+          #result-print-section table {
+            font-size: 10px !important;
+          }
+          #result-print-section h1, #result-print-section h2 {
+            font-size: 1em !important;
+          }
         }
       }
     `;
@@ -614,7 +647,7 @@ const ResultsAnalyticsPortal = () => {
         }}
       />
 
-      {showNoResultsModal && (
+      {showNoResultsModal && !isCheckingResults && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
           <div className="bg-white rounded-lg shadow-xl p-8 max-w-sm w-full text-center">
             <Icon name="Info" size={32} color="#2563eb" className="mb-4" />
@@ -636,6 +669,18 @@ const ResultsAnalyticsPortal = () => {
                 Cancel
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {isCheckingResults && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+          <div className="bg-white rounded-lg shadow-xl p-8 max-w-sm w-full text-center">
+            <Icon name="Loader" size={32} className="animate-spin text-primary mb-4" />
+            <h2 className="font-heading text-xl font-bold mb-2 text-primary">Checking for Results...</h2>
+            <p className="font-body text-sm text-muted-foreground mb-6">
+              Please wait while we check if your results have been published.
+            </p>
           </div>
         </div>
       )}
