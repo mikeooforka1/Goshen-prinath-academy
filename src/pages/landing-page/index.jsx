@@ -247,6 +247,8 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+      {/* Founder Welcome Address Section */}
+      <FounderWelcomeAddress />
       {/* School Promo Image Section */}
       <section className="py-12 bg-muted/10">
         <div className="container mx-auto px-0 lg:px-0">
@@ -687,5 +689,67 @@ const LandingPage = () => {
     </div>
   );
 };
+
+function FounderWelcomeAddress() {
+  const [showFull, setShowFull] = useState(false);
+
+  // Short and full address text
+  const shortText = (
+    <>
+      <p className="text-base text-muted-foreground mb-4 font-body">
+        Dear Parents, Students, and Friends,<br />
+        Welcome to Goshen Prinath Academy—a place where dreams are nurtured, values are instilled, and every child is empowered to reach their highest potential. Our mission is to provide a holistic education that shapes not just the mind, but also the heart and character of every student.
+      </p>
+    </>
+  );
+
+  const fullText = (
+    <>
+      <p className="text-base text-muted-foreground mb-4 font-body">
+        Dear Parents, Students, and Friends,<br />
+        Welcome to Goshen Prinath Academy—a place where dreams are nurtured, values are instilled, and every child is empowered to reach their highest potential. Our mission is to provide a holistic education that shapes not just the mind, but also the heart and character of every student.<br /><br />
+        At Goshen Prinath Academy, we believe that education is a partnership between the school, the family, and the wider community. We are committed to fostering an environment where curiosity is encouraged, talents are discovered, and lifelong learning is celebrated.<br /><br />
+        Our dedicated teachers and staff work tirelessly to create a safe, inclusive, and stimulating environment. We blend academic rigor with moral instruction, leadership training, and creative opportunities, ensuring that our students are well-prepared for the challenges of tomorrow.<br /><br />
+        I invite you to be active partners in this journey. Your support, encouragement, and involvement are vital to the success of our students and the fulfillment of our vision.<br /><br />
+        Thank you for entrusting us with the education and formation of your children. Together, let us build a legacy of excellence, integrity, and service.<br /><br />
+        With warm regards,<br />
+        <span className="font-heading font-bold text-primary">Mr. Nnamdi Nkaru</span><br />
+        Founder & Visionary Leader
+      </p>
+    </>
+  );
+
+  return (
+    <section className="py-16 bg-card/80 border-y border-border">
+      <div className="container mx-auto px-4 lg:px-6 flex flex-col md:flex-row items-center gap-10">
+        {/* Founder Image */}
+        <div className="flex-shrink-0 w-full md:w-64 flex justify-center mb-8 md:mb-0">
+          <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-primary/30 shadow-lg bg-white flex items-center justify-center">
+            <Image
+              src="/assets/images/founder.jpg"
+              alt="Mr. Nnamdi Nkaru"
+              className="w-full h-full object-cover object-top"
+            />
+          </div>
+        </div>
+        {/* Welcome Address Content */}
+        <div className="flex-1">
+          <h2 className="text-2xl lg:text-3xl font-heading font-bold text-primary mb-4">
+            Welcome Address from the Founder
+          </h2>
+          {!showFull ? shortText : fullText}
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-primary border-primary"
+            onClick={() => setShowFull((prev) => !prev)}
+          >
+            {showFull ? "Show Less" : "Read More"}
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default LandingPage;

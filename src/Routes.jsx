@@ -25,21 +25,8 @@ import AdminDashboard from './pages/admin';
 // import Announcements from './pages/announcements';
 // import AdminDashboard from './pages/admin-dashboard';
 
-// Add this component for public route protection
-const PublicRoute = ({ element: Element }) => {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
-    const isAuthenticated = user && user.isAuthenticated;
-    if (isAuthenticated) {
-      localStorage.removeItem("user");
-      window.location.replace("/login-authentication");
-    }
-  }, []);
-
-  return <Element />;
-};
+// PublicRoute should just render the element
+const PublicRoute = ({ element: Element }) => <Element />;
 
 // Added ProtectedRouteGuard component
 const ProtectedRouteGuard = ({ children }) => {
@@ -98,7 +85,7 @@ const AppWrapper = ({ children }) => {
         localStorage.removeItem("user");
         alert("Session expired due to inactivity.");
         window.location.replace("/login-authentication");
-      }, 30 * 60 * 1000); // 30 minutes
+      }, 60 * 60 * 1000); // 1 hour (increased from 30 minutes)
     };
 
     // Attach listeners only once per mount
