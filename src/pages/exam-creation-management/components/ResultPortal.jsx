@@ -12,11 +12,15 @@ const terms = [
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // Use deployed backend URL
 
+const DEFAULT_SUBJECTS = ['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry'];
+const SUBJECTS_KEY = (teacherData, selectedTerm) =>
+  `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}`;
+
 const ResultPortal = () => {
     const [teacherData, setTeacherData] = useState(null);
     const [selectedTerm, setSelectedTerm] = useState('');
     const [students, setStudents] = useState([]);
-    const [subjects, setSubjects] = useState(['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry']);
+    const [subjects, setSubjects] = useState(DEFAULT_SUBJECTS);
     const [newSubject, setNewSubject] = useState('');
     const [results, setResults] = useState({});
     const [overall, setOverall] = useState({});
@@ -170,7 +174,38 @@ const ResultPortal = () => {
     // eslint-disable-next-line
     }, [teacherResults, students, subjects]);
 
-    // When mapping backend results, collect all unique subjects and merge into subjects state
+    // Load subjects from localStorage (or fallback to default)
+    useEffect(() => {
+      if (teacherData?.className && selectedTerm) {
+        const key = SUBJECTS_KEY(teacherData, selectedTerm);
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setSubjects(parsed);
+            } else {
+              setSubjects(DEFAULT_SUBJECTS);
+            }
+          } catch {
+            setSubjects(DEFAULT_SUBJECTS);
+          }
+        } else {
+          setSubjects(DEFAULT_SUBJECTS);
+        }
+      }
+      // eslint-disable-next-line
+    }, [teacherData, selectedTerm]);
+
+    // Save subjects to localStorage whenever they change
+    useEffect(() => {
+      if (teacherData?.className && selectedTerm) {
+        const key = SUBJECTS_KEY(teacherData, selectedTerm);
+        localStorage.setItem(key, JSON.stringify(subjects));
+      }
+    }, [subjects, teacherData, selectedTerm]);
+
+    // When mapping backend results, merge only new subjects (don't restore deleted defaults)
     useEffect(() => {
       if (teacherResults.length && students.length) {
         const backendSubjects = new Set(subjects);
@@ -183,8 +218,10 @@ const ResultPortal = () => {
             backendSubjects.add(r.subject);
           }
         });
-        if (backendSubjects.size !== subjects.length) {
-          setSubjects(Array.from(backendSubjects));
+        // Only add new subjects, don't restore deleted ones
+        const merged = Array.from(backendSubjects).filter(s => subjects.includes(s) || !DEFAULT_SUBJECTS.includes(s));
+        if (merged.length !== subjects.length) {
+          setSubjects(merged);
         }
       }
     }, [teacherResults, students]);
@@ -826,13 +863,13 @@ const ResultPortal = () => {
                             </div>
                             <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                               <div>
-                                <label className="font-semibold">Academic Season:</label>
+                                <label className="font-semibold">Academic Section:</label>
                                 <input
                                   type="text"
                                   className="border rounded px-2 py-1 w-full"
                                   value={results?.[selectedStudent._id]?.academicYear || ''}
                                   onChange={e => handleResultChange(selectedStudent._id, 'academicYear', e.target.value)}
-                                  placeholder="Academic Season"
+                                  placeholder="Academic Section"
                                 />
                               </div>
                               <div>
