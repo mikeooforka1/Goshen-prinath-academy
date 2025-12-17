@@ -109,16 +109,13 @@ const ResultPortal = () => {
     // Map fetched results to local state and track pushed status
     useEffect(() => {
         if (teacherResults.length && students.length && subjects.length) {
-            // Merge previous state to preserve input
             const newResults = { ...results };
             const newCaScores = { ...caScores };
             const newPushedMap = { ...pushedMap };
             const newInitialStudentData = { ...initialStudentData };
             students.forEach(student => {
-                // Start with previous results for this student
                 newResults[student._id] = { ...(results[student._id] || {}) };
                 newCaScores[student._id] = { ...(caScores[student._id] || {}) };
-                // Track if pushed (if any subject or overall is pushed)
                 const studentResults = teacherResults.filter(r => r.studentId === student._id);
                 const pushed = studentResults.some(r => r.pushed === true);
                 newPushedMap[student._id] = pushed;
@@ -136,8 +133,16 @@ const ResultPortal = () => {
                     );
                     if (foundExam && foundExam.score !== undefined && foundExam.score !== null) {
                         newResults[student._id][subject] = foundExam.score;
+                        // Map all subject fields
+                        newResults[student._id][`${subject}_project`] = foundExam.projectScore ?? '';
+                        newResults[student._id][`${subject}_cat1`] = foundExam.firstCatScore ?? '';
+                        newResults[student._id][`${subject}_cat2`] = foundExam.secondCatScore ?? '';
+                        newResults[student._id][`${subject}_exam`] = foundExam.examScore ?? '';
+                        newResults[student._id][`${subject}_maxScore`] = foundExam.maxScore ?? '';
+                        newResults[student._id][`${subject}_minScore`] = foundExam.minScore ?? '';
+                        newResults[student._id][`${subject}_grade`] = foundExam.grade ?? '';
+                        newResults[student._id][`${subject}_remark`] = foundExam.remark ?? '';
                     }
-                    // If not found, do NOT reset or overwrite the value!
                     // C/A score
                     const foundCA = studentResults.find(
                         r => r.subject === `${subject} C/A`
@@ -145,7 +150,6 @@ const ResultPortal = () => {
                     if (foundCA && foundCA.score !== undefined && foundCA.score !== null) {
                         newCaScores[student._id][subject] = foundCA.score;
                     }
-                    // If not found, do NOT reset or overwrite the value!
                 });
             });
             setResults(newResults);
@@ -153,7 +157,7 @@ const ResultPortal = () => {
             setPushedMap(newPushedMap);
             setInitialStudentData(newInitialStudentData);
 
-            // Map overall score and position (merge, don't replace)
+            // Map overall score, header, remarks, key ratings, etc.
             const newOverall = { ...overall };
             students.forEach(student => {
                 const found = teacherResults.find(
@@ -162,8 +166,7 @@ const ResultPortal = () => {
                 if (found) {
                     newOverall[student._id] = {
                         ...(overall[student._id] || {}),
-                        overallScore: found.score,
-                        position: found.remarks?.replace('Position:', '').trim() || ''
+                        ...found // This spreads all header, key rating, and remark fields
                     };
                 }
             });
