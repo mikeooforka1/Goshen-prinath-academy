@@ -182,7 +182,7 @@ const ResultPortal = () => {
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) {
+            if (Array.isArray(parsed)) {
               setSubjects(parsed);
             } else {
               setSubjects(DEFAULT_SUBJECTS);
@@ -205,25 +205,33 @@ const ResultPortal = () => {
       }
     }, [subjects, teacherData, selectedTerm]);
 
-    // When mapping backend results, merge only new subjects (don't restore deleted defaults)
+    // When mapping backend results, NEVER restore deleted subjects
     useEffect(() => {
       if (teacherResults.length && students.length) {
-        const backendSubjects = new Set(subjects);
+        // Only add subjects that are not in the current subjects list AND not in the original default subjects if deleted
+        const currentSubjects = new Set(subjects);
+        let changed = false;
         teacherResults.forEach(r => {
           if (
             r.subject &&
             r.subject !== 'Overall' &&
-            !r.subject.endsWith('C/A')
+            !r.subject.endsWith('C/A') &&
+            !currentSubjects.has(r.subject)
           ) {
-            backendSubjects.add(r.subject);
+            // Only add if teacher explicitly adds it (not auto from backend)
+            // So do nothing here!
+            // If you want to allow new backend subjects (never seen before), you can add:
+            // if (!DEFAULT_SUBJECTS.includes(r.subject)) {
+            //   currentSubjects.add(r.subject);
+            //   changed = true;
+            // }
           }
         });
-        // Only add new subjects, don't restore deleted ones
-        const merged = Array.from(backendSubjects).filter(s => subjects.includes(s) || !DEFAULT_SUBJECTS.includes(s));
-        if (merged.length !== subjects.length) {
-          setSubjects(merged);
-        }
+        // If you want to allow only truly new (never seen before) subjects from backend, uncomment above
+        // For now, do NOT auto-add any backend subject not in subjects list
+        // So, nothing to do here
       }
+      // eslint-disable-next-line
     }, [teacherResults, students]);
 
     // Automatically update overall score and position when subject scores change, unless manually edited
@@ -325,7 +333,14 @@ const ResultPortal = () => {
 
     // Remove subject from tray
     const handleRemoveSubject = (subject) => {
-        setSubjects(subjects.filter(s => s !== subject));
+        const updatedSubjects = subjects.filter(s => s !== subject);
+        setSubjects(updatedSubjects);
+
+        // Save updated subjects to localStorage immediately so deletion persists
+        if (teacherData?.className && selectedTerm) {
+          const key = SUBJECTS_KEY(teacherData, selectedTerm);
+          localStorage.setItem(key, JSON.stringify(updatedSubjects));
+        }
     };
 
     const keyRatingFields = [
@@ -499,6 +514,98 @@ const ResultPortal = () => {
         }
       }
     }, [selectedStudent, teacherData, selectedTerm]);
+
+    // Load saved result data for selected student from backend first, fallback to localStorage
+    useEffect(() => {
+  const fetchStudentResults = async () => {
+    if (selectedStudent && teacherData?.className && selectedTerm) {
+      try {
+        // Try to fetch from backend
+        const res = await fetch(
+          `${API_BASE_URL}/api/results/student/${selectedStudent._id}/${selectedTerm}/${teacherData.className}`,
+          { credentials: 'include' }
+        );
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          // Map backend data to local state
+          const resultObj = {};
+          const caObj = {};
+          let overallObj = {};
+          data.forEach(r => {
+            if (r.subject === 'Overall') {
+              overallObj = { ...r };
+            } else if (r.subject.endsWith('C/A')) {
+              const subj = r.subject.replace(' C/A', '');
+              caObj[subj] = r.score;
+            } else {
+              // Map all subject fields
+              resultObj[`${r.subject}_project`] = r.projectScore || '';
+              resultObj[`${r.subject}_cat1`] = r.firstCatScore || '';
+              resultObj[`${r.subject}_cat2`] = r.secondCatScore || '';
+              resultObj[`${r.subject}_exam`] = r.examScore || '';
+              resultObj[`${r.subject}_maxScore`] = r.maxScore || '';
+              resultObj[`${r.subject}_minScore`] = r.minScore || '';
+              resultObj[`${r.subject}_grade`] = r.grade || '';
+              resultObj[`${r.subject}_remark`] = r.remark || '';
+              resultObj[r.subject] = r.score || '';
+            }
+          });
+          setResults(prev => ({
+            ...prev,
+            [selectedStudent._id]: resultObj,
+          }));
+          setCaScores(prev => ({
+            ...prev,
+            [selectedStudent._id]: caObj,
+          }));
+          setOverall(prev => ({
+            ...prev,
+            [selectedStudent._id]: overallObj,
+          }));
+        } else {
+          // Fallback to localStorage for unsaved drafts
+          const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
+          const saved = localStorage.getItem(key);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            setResults(prev => ({
+              ...prev,
+              [selectedStudent._id]: parsed.results || {},
+            }));
+            setCaScores(prev => ({
+              ...prev,
+              [selectedStudent._id]: parsed.caScores || {},
+            }));
+            setOverall(prev => ({
+              ...prev,
+              [selectedStudent._id]: parsed.overall || {},
+            }));
+          }
+        }
+      } catch {
+        // Fallback to localStorage if fetch fails
+        const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          setResults(prev => ({
+            ...prev,
+            [selectedStudent._id]: parsed.results || {},
+          }));
+          setCaScores(prev => ({
+            ...prev,
+            [selectedStudent._id]: parsed.caScores || {},
+          }));
+          setOverall(prev => ({
+            ...prev,
+            [selectedStudent._id]: parsed.overall || {},
+          }));
+        }
+      }
+    }
+  };
+  fetchStudentResults();
+}, [selectedStudent, teacherData, selectedTerm]);
 
     // Save result data for selected student to localStorage
     useEffect(() => {
