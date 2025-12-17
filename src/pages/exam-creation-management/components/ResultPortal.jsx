@@ -527,7 +527,29 @@ const ResultPortal = () => {
         );
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          // Map backend data to local state
+          // 1. Collect all unique subjects from backend (excluding 'Overall' and C/A)
+          const backendSubjects = data
+            .filter(r => r.subject && r.subject !== 'Overall' && !r.subject.endsWith('C/A'))
+            .map(r => r.subject);
+
+          // 2. Merge with local subjects, but do NOT restore deleted subjects
+          const key = SUBJECTS_KEY(teacherData, selectedTerm);
+          const savedSubjects = localStorage.getItem(key);
+          let currentSubjects = DEFAULT_SUBJECTS;
+          if (savedSubjects) {
+            try {
+              const parsed = JSON.parse(savedSubjects);
+              if (Array.isArray(parsed)) currentSubjects = parsed;
+            } catch {}
+          }
+          // Only add backend subjects that are not deleted (i.e., not missing from currentSubjects)
+          const mergedSubjects = [
+            ...currentSubjects,
+            ...backendSubjects.filter(s => !currentSubjects.includes(s))
+          ];
+          setSubjects(mergedSubjects);
+
+          // 3. Map backend data to local state (all fields)
           const resultObj = {};
           const caObj = {};
           let overallObj = {};
@@ -548,6 +570,18 @@ const ResultPortal = () => {
               resultObj[`${r.subject}_grade`] = r.grade || '';
               resultObj[`${r.subject}_remark`] = r.remark || '';
               resultObj[r.subject] = r.score || '';
+              // Key ratings, header info, etc.
+              [
+                'handwriting', 'punctuality', 'initiative', 'obedience', 'honesty',
+                'neatness', 'attentiveness', 'respect', 'attitude', 'creativity',
+                'teacherComment', 'signatureDate', 'headTeacherRemark',
+                'academicYear', 'schoolOpened', 'present', 'absent',
+                'totalScore', 'projectDefence', 'overallScore', 'average', 'nextTerm'
+              ].forEach(field => {
+                if (r[field] !== undefined && r[field] !== null) {
+                  resultObj[field] = r[field];
+                }
+              });
             }
           });
           setResults(prev => ({
@@ -568,6 +602,7 @@ const ResultPortal = () => {
           const saved = localStorage.getItem(key);
           if (saved) {
             const parsed = JSON.parse(saved);
+            setSubjects(parsed.subjects || DEFAULT_SUBJECTS);
             setResults(prev => ({
               ...prev,
               [selectedStudent._id]: parsed.results || {},
@@ -588,6 +623,7 @@ const ResultPortal = () => {
         const saved = localStorage.getItem(key);
         if (saved) {
           const parsed = JSON.parse(saved);
+          setSubjects(parsed.subjects || DEFAULT_SUBJECTS);
           setResults(prev => ({
             ...prev,
             [selectedStudent._id]: parsed.results || {},
