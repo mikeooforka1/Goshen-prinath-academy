@@ -59,14 +59,14 @@ const ResultPortal = () => {
 
       // For each subject, add project/cat/exam/min/max/grade/remark fields
       subjects.forEach(subject => {
-        payload[`${subject}_project`] = results[studentId]?.[`${subject}_project`] || 0;
-        payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] || 0;
-        payload[`${subject}_cat2`] = results[studentId]?.[`${subject}_cat2`] || 0;
-        payload[`${subject}_exam`] = results[studentId]?.[`${subject}_exam`] || 0;
-        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] || 0;
-        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] || 0;
-        payload[`${subject}_grade`] = results[studentId]?.[`${subject}_grade`] || '';
-        payload[`${subject}_remark`] = results[studentId]?.[`${subject}_remark`] || '';
+        payload[`${subject}_project`] = results[studentId]?.[`${subject}_project`] ?? 0;
+        payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] ?? 0;
+        payload[`${subject}_cat2`] = results[studentId]?.[`${subject}_cat2`] ?? 0;
+        payload[`${subject}_exam`] = results[studentId]?.[`${subject}_exam`] ?? 0;
+        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] ?? 0;
+        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] ?? 0;
+        payload[`${subject}_grade`] = results[studentId]?.[`${subject}_grade`] ?? '';
+        payload[`${subject}_remark`] = results[studentId]?.[`${subject}_remark`] ?? '';
       });
 
       return payload;
@@ -136,9 +136,8 @@ const ResultPortal = () => {
                     );
                     if (foundExam) {
                         newResults[student._id][subject] = foundExam.score;
-                    } else if (!(subject in newResults[student._id])) {
-                        newResults[student._id][subject] = '';
                     }
+                    // Do not overwrite with empty string!
                     // C/A score
                     const foundCA = studentResults.find(
                         r => r.subject === `${subject} C/A`
@@ -564,15 +563,15 @@ useEffect(() => {
               caObj[subj] = r.score;
             } else {
               // Map all subject fields
-              resultObj[`${r.subject}_project`] = r.projectScore || '';
-              resultObj[`${r.subject}_cat1`] = r.firstCatScore || '';
-              resultObj[`${r.subject}_cat2`] = r.secondCatScore || '';
-              resultObj[`${r.subject}_exam`] = r.examScore || '';
-              resultObj[`${r.subject}_maxScore`] = r.maxScore || '';
-              resultObj[`${r.subject}_minScore`] = r.minScore || '';
-              resultObj[`${r.subject}_grade`] = r.grade || '';
-              resultObj[`${r.subject}_remark`] = r.remark || '';
-              resultObj[r.subject] = r.score || '';
+              resultObj[`${r.subject}_project`] = r.projectScore ?? '';
+              resultObj[`${r.subject}_cat1`] = r.firstCatScore ?? '';
+              resultObj[`${r.subject}_cat2`] = r.secondCatScore ?? '';
+              resultObj[`${r.subject}_exam`] = r.examScore ?? '';
+              resultObj[`${r.subject}_maxScore`] = r.maxScore ?? '';
+              resultObj[`${r.subject}_minScore`] = r.minScore ?? '';
+              resultObj[`${r.subject}_grade`] = r.grade ?? '';
+              resultObj[`${r.subject}_remark`] = r.remark ?? '';
+              resultObj[r.subject] = r.score ?? '';
             }
           });
           setResults(prev => ({
