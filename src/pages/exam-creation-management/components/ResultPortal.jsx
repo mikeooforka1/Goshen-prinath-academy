@@ -227,6 +227,44 @@ useEffect(() => {
   // eslint-disable-next-line
 }, [teacherResults, students, teacherData, selectedTerm]);
 
+useEffect(() => {
+  if (
+    teacherResults.length &&
+    students.length &&
+    teacherData?.className &&
+    selectedTerm
+  ) {
+    const key = SUBJECTS_KEY(teacherData, selectedTerm);
+    const savedSubjects = localStorage.getItem(key);
+    let currentSubjects = [];
+    if (savedSubjects) {
+      try {
+        const parsed = JSON.parse(savedSubjects);
+        if (Array.isArray(parsed)) currentSubjects = parsed;
+      } catch {}
+    }
+    // Find backend subjects not in the tray
+    const backendSubjects = Array.from(
+      new Set(
+        teacherResults
+          .filter(
+            (r) =>
+              r.subject &&
+              r.subject !== "Overall" &&
+              !r.subject.endsWith("C/A")
+          )
+          .map((r) => r.subject)
+      )
+    );
+    const missingSubjects = backendSubjects.filter(s => !currentSubjects.includes(s));
+    if (missingSubjects.length > 0) {
+      const mergedSubjects = [...currentSubjects, ...missingSubjects];
+      setSubjects(mergedSubjects);
+      localStorage.setItem(key, JSON.stringify(mergedSubjects));
+    }
+  }
+  // eslint-disable-next-line
+}, [teacherResults, students, teacherData, selectedTerm]);
     // Load subjects from localStorage (or fallback to default ONLY if tray is empty)
     useEffect(() => {
   if (teacherData?.className && selectedTerm) {
