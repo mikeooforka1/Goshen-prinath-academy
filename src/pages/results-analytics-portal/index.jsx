@@ -89,7 +89,16 @@ const ResultsAnalyticsPortal = () => {
             totalMarks: 100,
             percentage: result.score,
             duration: '',
-            remarks: result.remarks || '',
+            // Use both remark and remarks for compatibility
+            remarks: result.remark || result.remarks || '',
+            grade: result.grade || '',
+            projectScore: result.projectScore,
+            firstCatScore: result.firstCatScore,
+            secondCatScore: result.secondCatScore,
+            examScore: result.examScore,
+            totalScore: result.totalScore,
+            maxScore: result.maxScore,
+            minScore: result.minScore,
             term: result.term,
             className: result.className
           }));
