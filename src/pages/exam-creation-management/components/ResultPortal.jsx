@@ -528,12 +528,7 @@ useEffect(() => {
         );
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          // 1. Collect all unique subjects from backend (excluding 'Overall' and C/A)
-          const backendSubjects = data
-            .filter(r => r.subject && r.subject !== 'Overall' && !r.subject.endsWith('C/A'))
-            .map(r => r.subject);
-
-          // 2. Merge with local subjects, but do NOT restore deleted subjects
+          // 1. Always use subjects from localStorage (the tray) as the source of truth
           const key = SUBJECTS_KEY(teacherData, selectedTerm);
           const savedSubjects = localStorage.getItem(key);
           let currentSubjects = DEFAULT_SUBJECTS;
@@ -543,14 +538,9 @@ useEffect(() => {
               if (Array.isArray(parsed)) currentSubjects = parsed;
             } catch {}
           }
-          // Only add backend subjects that are not deleted (i.e., not missing from currentSubjects)
-          const mergedSubjects = [
-            ...currentSubjects,
-            ...backendSubjects.filter(s => !currentSubjects.includes(s))
-          ];
-          setSubjects(mergedSubjects);
+          setSubjects(currentSubjects);
 
-          // 3. Map backend data to local state (all fields)
+          // 2. Map backend data to local state (all fields)
           const resultObj = {};
           const caObj = {};
           let overallObj = {};
