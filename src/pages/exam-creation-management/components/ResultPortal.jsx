@@ -172,6 +172,43 @@ const ResultPortal = () => {
     // eslint-disable-next-line
     }, [teacherResults, students, subjects]);
 
+    // ...existing code...
+
+// Merge backend subjects into tray on first load for robustness across devices
+useEffect(() => {
+  if (teacherResults.length && students.length && teacherData?.className && selectedTerm) {
+    // Get all unique subjects from backend (excluding 'Overall' and C/A)
+    const backendSubjects = Array.from(
+      new Set(
+        teacherResults
+          .filter(r => r.subject && r.subject !== 'Overall' && !r.subject.endsWith('C/A'))
+          .map(r => r.subject)
+      )
+    );
+    // Load tray from localStorage or default
+    const key = SUBJECTS_KEY(teacherData, selectedTerm);
+    const savedSubjects = localStorage.getItem(key);
+    let currentSubjects = DEFAULT_SUBJECTS;
+    if (savedSubjects) {
+      try {
+        const parsed = JSON.parse(savedSubjects);
+        if (Array.isArray(parsed)) currentSubjects = parsed;
+      } catch {}
+    }
+    // Merge backend subjects only if not already in tray
+    const mergedSubjects = [
+      ...currentSubjects,
+      ...backendSubjects.filter(s => !currentSubjects.includes(s))
+    ];
+    if (mergedSubjects.length !== currentSubjects.length) {
+      setSubjects(mergedSubjects);
+      localStorage.setItem(key, JSON.stringify(mergedSubjects));
+    }
+  }
+  // eslint-disable-next-line
+}, [teacherResults, students, teacherData, selectedTerm]);
+
+// ...existing code...
     // Load subjects from localStorage (or fallback to default)
     useEffect(() => {
       if (teacherData?.className && selectedTerm) {
