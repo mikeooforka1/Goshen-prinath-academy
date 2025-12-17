@@ -175,61 +175,71 @@ const ResultPortal = () => {
     // eslint-disable-next-line
     }, [teacherResults, students, subjects]);
 
-    // ...existing code...
-
-// Merge backend subjects into tray on first load for robustness across devices
+    // Merge backend subjects into tray ONLY if tray is empty (first load, e.g. on a new device)
 useEffect(() => {
-  if (teacherResults.length && students.length && teacherData?.className && selectedTerm) {
-    // Get all unique subjects from backend (excluding 'Overall' and C/A)
-    const backendSubjects = Array.from(
-      new Set(
-        teacherResults
-          .filter(r => r.subject && r.subject !== 'Overall' && !r.subject.endsWith('C/A'))
-          .map(r => r.subject)
-      )
-    );
-    // Load tray from localStorage or default
+  if (
+    teacherResults.length &&
+    students.length &&
+    teacherData?.className &&
+    selectedTerm
+  ) {
     const key = SUBJECTS_KEY(teacherData, selectedTerm);
     const savedSubjects = localStorage.getItem(key);
-    let currentSubjects = DEFAULT_SUBJECTS;
+    let currentSubjects = [];
     if (savedSubjects) {
       try {
         const parsed = JSON.parse(savedSubjects);
         if (Array.isArray(parsed)) currentSubjects = parsed;
       } catch {}
     }
-    // Merge backend subjects only if not already in tray
-    const mergedSubjects = [
-      ...currentSubjects,
-      ...backendSubjects.filter(s => !currentSubjects.includes(s))
-    ];
-    if (mergedSubjects.length !== currentSubjects.length) {
-      setSubjects(mergedSubjects);
-      localStorage.setItem(key, JSON.stringify(mergedSubjects));
+    // Only if tray is empty (first load), initialize with backend subjects
+    if (currentSubjects.length === 0) {
+      const backendSubjects = Array.from(
+        new Set(
+          teacherResults
+            .filter(
+              (r) =>
+                r.subject &&
+                r.subject !== "Overall" &&
+                !r.subject.endsWith("C/A")
+            )
+            .map((r) => r.subject)
+        )
+      );
+      if (backendSubjects.length > 0) {
+        setSubjects(backendSubjects);
+        localStorage.setItem(key, JSON.stringify(backendSubjects));
+      } else {
+        setSubjects(DEFAULT_SUBJECTS);
+        localStorage.setItem(key, JSON.stringify(DEFAULT_SUBJECTS));
+      }
     }
+    // Otherwise, do nothing: tray is the only source of truth!
   }
   // eslint-disable-next-line
 }, [teacherResults, students, teacherData, selectedTerm]);
 
-// ...existing code...
-    // Load subjects from localStorage (or fallback to default)
+    // Load subjects from localStorage (or fallback to default ONLY if tray is empty)
     useEffect(() => {
-      if (teacherData?.className && selectedTerm) {
-        const key = SUBJECTS_KEY(teacherData, selectedTerm);
-        const saved = localStorage.getItem(key);
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed)) {
-              setSubjects(parsed);
-            }
-          } catch {}
-        } else {
-          setSubjects(DEFAULT_SUBJECTS);
+  if (teacherData?.className && selectedTerm) {
+    const key = SUBJECTS_KEY(teacherData, selectedTerm);
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Only set subjects from localStorage if it's a valid array
+        if (Array.isArray(parsed)) {
+          setSubjects(parsed);
+          return; // <-- Prevents falling through to DEFAULT_SUBJECTS
         }
-      }
-      // eslint-disable-next-line
-    }, [teacherData, selectedTerm]);
+      } catch {}
+    }
+    // Only set DEFAULT_SUBJECTS if there is no tray at all for this class/term
+    setSubjects(DEFAULT_SUBJECTS);
+    localStorage.setItem(key, JSON.stringify(DEFAULT_SUBJECTS));
+  }
+  // eslint-disable-next-line
+}, [teacherData, selectedTerm]);
 
     // Save subjects to localStorage whenever they change
     useEffect(() => {
@@ -252,20 +262,9 @@ useEffect(() => {
             !r.subject.endsWith('C/A') &&
             !currentSubjects.has(r.subject)
           ) {
-            // Only add if teacher explicitly adds it (not auto from backend)
-            // So do nothing here!
-            // If you want to allow new backend subjects (never seen before), you can add:
-            // if (!DEFAULT_SUBJECTS.includes(r.subject)) {
-            //   currentSubjects.add(r.subject);
-            //   changed = true;
-            // }
           }
         });
-        // If you want to allow only truly new (never seen before) subjects from backend, uncomment above
-        // For now, do NOT auto-add any backend subject not in subjects list
-        // So, nothing to do here
       }
-      // eslint-disable-next-line
     }, [teacherResults, students]);
 
     // Automatically update overall score and position when subject scores change, unless manually edited
