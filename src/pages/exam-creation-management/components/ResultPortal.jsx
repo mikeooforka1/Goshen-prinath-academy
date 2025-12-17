@@ -863,13 +863,13 @@ const ResultPortal = () => {
                             </div>
                             <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                               <div>
-                                <label className="font-semibold">Academic Section:</label>
+                                <label className="font-semibold">Academic Session</label>
                                 <input
                                   type="text"
                                   className="border rounded px-2 py-1 w-full"
                                   value={results?.[selectedStudent._id]?.academicYear || ''}
                                   onChange={e => handleResultChange(selectedStudent._id, 'academicYear', e.target.value)}
-                                  placeholder="Academic Section"
+                                  placeholder="Academic Session"
                                 />
                               </div>
                               <div>

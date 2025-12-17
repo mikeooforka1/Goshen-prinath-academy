@@ -526,7 +526,7 @@ const ResultsAnalyticsPortal = () => {
                 <div>Term: <span className="font-bold">{selectedTerm || 'N/A'}</span></div>
               </div>
               <div className="flex flex-wrap justify-between items-center mt-2 text-sm text-gray-700 gap-2 px-2 w-full">
-                <div>Academic Season: <span className="font-bold">{overallResult?.academicYear || '____'}</span></div>
+                <div>Academic Session: <span className="font-bold">{overallResult?.academicYear || '____'}</span></div>
                 <div>No. of Times School Opened: <span className="font-bold">{overallResult?.schoolOpened || '____'}</span></div>
                 <div>No. of Time Present: <span className="font-bold">{overallResult?.present || '____'}</span></div>
                 <div>No. of Time Absent: <span className="font-bold">{overallResult?.absent || '____'}</span></div>
