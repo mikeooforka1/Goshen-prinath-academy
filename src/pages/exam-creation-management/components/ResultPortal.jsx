@@ -222,12 +222,8 @@ useEffect(() => {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed)) {
               setSubjects(parsed);
-            } else {
-              setSubjects(DEFAULT_SUBJECTS);
             }
-          } catch {
-            setSubjects(DEFAULT_SUBJECTS);
-          }
+          } catch {}
         } else {
           setSubjects(DEFAULT_SUBJECTS);
         }
