@@ -134,19 +134,18 @@ const ResultPortal = () => {
                     const foundExam = studentResults.find(
                         r => r.subject === subject
                     );
-                    if (foundExam) {
+                    if (foundExam && foundExam.score !== undefined && foundExam.score !== null) {
                         newResults[student._id][subject] = foundExam.score;
                     }
-                    // Do not overwrite with empty string!
+                    // If not found, do NOT reset or overwrite the value!
                     // C/A score
                     const foundCA = studentResults.find(
                         r => r.subject === `${subject} C/A`
                     );
-                    if (foundCA) {
+                    if (foundCA && foundCA.score !== undefined && foundCA.score !== null) {
                         newCaScores[student._id][subject] = foundCA.score;
-                    } else if (!(subject in newCaScores[student._id])) {
-                        newCaScores[student._id][subject] = '';
                     }
+                    // If not found, do NOT reset or overwrite the value!
                 });
             });
             setResults(newResults);
