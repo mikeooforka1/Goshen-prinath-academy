@@ -54,10 +54,9 @@ const ResultPortal = () => {
         subjects: subjects,
         caScores: caScores[studentId] || {},
         ...overall[studentId],
-        ...results[studentId],
       };
 
-      // For each subject, add project/cat/exam/min/max/grade/remark fields
+      // Only include result fields for subjects currently in the tray
       subjects.forEach(subject => {
         payload[`${subject}_project`] = results[studentId]?.[`${subject}_project`] ?? 0;
         payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] ?? 0;
@@ -67,6 +66,15 @@ const ResultPortal = () => {
         payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] ?? 0;
         payload[`${subject}_grade`] = results[studentId]?.[`${subject}_grade`] ?? '';
         payload[`${subject}_remark`] = results[studentId]?.[`${subject}_remark`] ?? '';
+      });
+
+      // Remove any stray subject fields from previous results (defensive)
+      Object.keys(payload).forEach(key => {
+        // If the key is a subject field but not for a subject in the tray, remove it
+        const match = key.match(/^(.*)_(project|cat1|cat2|exam|maxScore|minScore|grade|remark)$/);
+        if (match && !subjects.includes(match[1])) {
+          delete payload[key];
+        }
       });
 
       return payload;
