@@ -516,7 +516,8 @@ const ResultPortal = () => {
     }, [selectedStudent, teacherData, selectedTerm]);
 
     // Load saved result data for selected student from backend first, fallback to localStorage
-    useEffect(() => {
+   // Load saved result data for selected student from backend first, fallback to localStorage
+useEffect(() => {
   const fetchStudentResults = async () => {
     if (selectedStudent && teacherData?.className && selectedTerm) {
       try {
@@ -556,6 +557,18 @@ const ResultPortal = () => {
           data.forEach(r => {
             if (r.subject === 'Overall') {
               overallObj = { ...r };
+              // Extract key rating, header, and remark fields from 'Overall'
+              [
+                'handwriting', 'punctuality', 'initiative', 'obedience', 'honesty',
+                'neatness', 'attentiveness', 'respect', 'attitude', 'creativity',
+                'teacherComment', 'signatureDate', 'headTeacherRemark',
+                'academicYear', 'schoolOpened', 'present', 'absent',
+                'totalScore', 'projectDefence', 'overallScore', 'average', 'nextTerm'
+              ].forEach(field => {
+                if (r[field] !== undefined && r[field] !== null) {
+                  resultObj[field] = r[field];
+                }
+              });
             } else if (r.subject.endsWith('C/A')) {
               const subj = r.subject.replace(' C/A', '');
               caObj[subj] = r.score;
@@ -570,18 +583,6 @@ const ResultPortal = () => {
               resultObj[`${r.subject}_grade`] = r.grade || '';
               resultObj[`${r.subject}_remark`] = r.remark || '';
               resultObj[r.subject] = r.score || '';
-              // Key ratings, header info, etc.
-              [
-                'handwriting', 'punctuality', 'initiative', 'obedience', 'honesty',
-                'neatness', 'attentiveness', 'respect', 'attitude', 'creativity',
-                'teacherComment', 'signatureDate', 'headTeacherRemark',
-                'academicYear', 'schoolOpened', 'present', 'absent',
-                'totalScore', 'projectDefence', 'overallScore', 'average', 'nextTerm'
-              ].forEach(field => {
-                if (r[field] !== undefined && r[field] !== null) {
-                  resultObj[field] = r[field];
-                }
-              });
             }
           });
           setResults(prev => ({
