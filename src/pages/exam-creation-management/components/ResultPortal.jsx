@@ -135,7 +135,7 @@ const ResultPortal = () => {
                   overall: { ...overall[student._id], ...overallResult }
                 };
                 subjects.forEach(subject => {
-                    // Only update if found in teacherResults, otherwise preserve previous value
+                    // Only update if found in teacherResults AND subject is in tray
                     const foundExam = studentResults.find(
                         r => r.subject === subject
                     );
@@ -223,45 +223,6 @@ useEffect(() => {
       }
     }
     // Otherwise, do nothing: tray is the only source of truth!
-  }
-  // eslint-disable-next-line
-}, [teacherResults, students, teacherData, selectedTerm]);
-
-useEffect(() => {
-  if (
-    teacherResults.length &&
-    students.length &&
-    teacherData?.className &&
-    selectedTerm
-  ) {
-    const key = SUBJECTS_KEY(teacherData, selectedTerm);
-    const savedSubjects = localStorage.getItem(key);
-    let currentSubjects = [];
-    if (savedSubjects) {
-      try {
-        const parsed = JSON.parse(savedSubjects);
-        if (Array.isArray(parsed)) currentSubjects = parsed;
-      } catch {}
-    }
-    // Find backend subjects not in the tray
-    const backendSubjects = Array.from(
-      new Set(
-        teacherResults
-          .filter(
-            (r) =>
-              r.subject &&
-              r.subject !== "Overall" &&
-              !r.subject.endsWith("C/A")
-          )
-          .map((r) => r.subject)
-      )
-    );
-    const missingSubjects = backendSubjects.filter(s => !currentSubjects.includes(s));
-    if (missingSubjects.length > 0) {
-      const mergedSubjects = [...currentSubjects, ...missingSubjects];
-      setSubjects(mergedSubjects);
-      localStorage.setItem(key, JSON.stringify(mergedSubjects));
-    }
   }
   // eslint-disable-next-line
 }, [teacherResults, students, teacherData, selectedTerm]);
@@ -412,15 +373,49 @@ useEffect(() => {
 
     // Remove subject from tray
     const handleRemoveSubject = (subject) => {
-        const updatedSubjects = subjects.filter(s => s !== subject);
-        setSubjects(updatedSubjects);
+  const updatedSubjects = subjects.filter(s => s !== subject);
+  setSubjects(updatedSubjects);
 
-        // Save updated subjects to localStorage immediately so deletion persists
-        if (teacherData?.className && selectedTerm) {
-          const key = SUBJECTS_KEY(teacherData, selectedTerm);
-          localStorage.setItem(key, JSON.stringify(updatedSubjects));
-        }
-    };
+  // Remove subject fields from results and caScores for all students
+  setResults(prevResults => {
+    const updatedResults = { ...prevResults };
+    students.forEach(student => {
+      if (updatedResults[student._id]) {
+        [
+          `${subject}_project`,
+          `${subject}_cat1`,
+          `${subject}_cat2`,
+          `${subject}_exam`,
+          `${subject}_maxScore`,
+          `${subject}_minScore`,
+          `${subject}_grade`,
+          `${subject}_remark`,
+          subject // the main score field
+        ].forEach(field => {
+          delete updatedResults[student._id][field];
+        });
+      }
+    });
+    return updatedResults;
+  });
+
+  setCaScores(prevCaScores => {
+    const updatedCaScores = { ...prevCaScores };
+    students.forEach(student => {
+      if (updatedCaScores[student._id]) {
+        delete updatedCaScores[student._id][subject];
+      }
+    });
+    return updatedCaScores;
+  });
+
+  // Save updated subjects to localStorage immediately so deletion persists
+  if (teacherData?.className && selectedTerm) {
+    const key = SUBJECTS_KEY(teacherData, selectedTerm);
+    localStorage.setItem(key, JSON.stringify(updatedSubjects));
+  }
+};
+
 
     const keyRatingFields = [
       'handwriting', 'punctuality', 'initiative', 'obedience', 'honesty',
@@ -1019,8 +1014,8 @@ useEffect(() => {
                                     <label className="text-sm font-medium capitalize mb-1">{key}</label>
                                     <select
                                       className="border rounded px-2 py-1 w-full"
-                                      value={results?.[selectedStudent._id]?.[key] || ''}
-                                      onChange={e => handleResultChange(selectedStudent._id, key, e.target.value)}
+                                      value={overall?.[selectedStudent._id]?.[key] || ''}
+                                      onChange={e => handleOverallChange(selectedStudent._id, key, e.target.value)}
                                     >
                                       <option value="">Not marked</option>
                                       <option value="5">5-Excellent</option>
@@ -1043,36 +1038,36 @@ useEffect(() => {
 
                             {/* Teacher's Comment, Signature, Head Teacher's Remark */}
                             <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div>
-                                    <label className="font-semibold">Form Teacher's Comment:</label>
-                                    <textarea
-                                        className="border rounded px-2 py-1 w-full"
-                                        rows={2}
-                                        value={results?.[selectedStudent._id]?.teacherComment || ''}
-                                        onChange={e => handleResultChange(selectedStudent._id, 'teacherComment', e.target.value)}
-                                        placeholder="Comment"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="font-semibold">Signature & Date:</label>
-                                    <input
-                                        type="text"
-                                        className="border rounded px-2 py-1 w-full"
-                                        value={results?.[selectedStudent._id]?.signatureDate || ''}
-                                        onChange={e => handleResultChange(selectedStudent._id, 'signatureDate', e.target.value)}
-                                        placeholder="Signature & Date"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="font-semibold">Head Teacher's Remark:</label>
-                                    <textarea
-                                        className="border rounded px-2 py-1 w-full"
-                                        rows={2}
-                                        value={results?.[selectedStudent._id]?.headTeacherRemark || ''}
-                                        onChange={e => handleResultChange(selectedStudent._id, 'headTeacherRemark', e.target.value)}
-                                        placeholder="Head Teacher's Remark"
-                                    />
-                                </div>
+                              <div>
+                                <label className="font-semibold">Form Teacher's Comment:</label>
+                                <textarea
+                                  className="border rounded px-2 py-1 w-full"
+                                  rows={2}
+                                  value={overall?.[selectedStudent._id]?.teacherComment || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'teacherComment', e.target.value)}
+                                  placeholder="Comment"
+                                />
+                              </div>
+                              <div>
+                                <label className="font-semibold">Signature & Date:</label>
+                                <input
+                                  type="text"
+                                  className="border rounded px-2 py-1 w-full"
+                                  value={overall?.[selectedStudent._id]?.signatureDate || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'signatureDate', e.target.value)}
+                                  placeholder="Signature & Date"
+                                />
+                              </div>
+                              <div>
+                                <label className="font-semibold">Head Teacher's Remark:</label>
+                                <textarea
+                                    className="border rounded px-2 py-1 w-full"
+                                    rows={2}
+                                    value={overall?.[selectedStudent._id]?.headTeacherRemark || ''}
+                                    onChange={e => handleOverallChange(selectedStudent._id, 'headTeacherRemark', e.target.value)}
+                                    placeholder="Head Teacher's Remark"
+                                />
+                              </div>
                             </div>
                             <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                               <div>
@@ -1080,8 +1075,8 @@ useEffect(() => {
                                 <input
                                   type="text"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.academicYear || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'academicYear', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.academicYear || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'academicYear', e.target.value)}
                                   placeholder="Academic Session"
                                 />
                               </div>
@@ -1090,8 +1085,8 @@ useEffect(() => {
                                 <input
                                   type="number"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.schoolOpened || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'schoolOpened', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.schoolOpened || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'schoolOpened', e.target.value)}
                                   placeholder="School Opened"
                                 />
                               </div>
@@ -1100,8 +1095,8 @@ useEffect(() => {
                                 <input
                                   type="number"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.present || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'present', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.present || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'present', e.target.value)}
                                   placeholder="Present"
                                 />
                               </div>
@@ -1110,8 +1105,8 @@ useEffect(() => {
                                 <input
                                   type="number"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.absent || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'absent', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.absent || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'absent', e.target.value)}
                                   placeholder="Absent"
                                 />
                               </div>
@@ -1120,8 +1115,8 @@ useEffect(() => {
                                 <input
                                   type="number"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.totalScore || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'totalScore', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.totalScore || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'totalScore', e.target.value)}
                                   placeholder="Total Score"
                                 />
                               </div>
@@ -1130,8 +1125,8 @@ useEffect(() => {
                                 <input
                                   type="text"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.projectDefence || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'projectDefence', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.projectDefence || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'projectDefence', e.target.value)}
                                   placeholder="Project Defence"
                                 />
                               </div>
@@ -1140,8 +1135,8 @@ useEffect(() => {
                                 <input
                                   type="number"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.overallScore || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'overallScore', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.overallScore || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'overallScore', e.target.value)}
                                   placeholder="Over-all Score"
                                 />
                               </div>
@@ -1150,8 +1145,8 @@ useEffect(() => {
                                 <input
                                   type="number"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.average || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'average', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.average || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'average', e.target.value)}
                                   placeholder="Average"
                                 />
                               </div>
@@ -1160,8 +1155,8 @@ useEffect(() => {
                                 <input
                                   type="text"
                                   className="border rounded px-2 py-1 w-full"
-                                  value={results?.[selectedStudent._id]?.nextTerm || ''}
-                                  onChange={e => handleResultChange(selectedStudent._id, 'nextTerm', e.target.value)}
+                                  value={overall?.[selectedStudent._id]?.nextTerm || ''}
+                                  onChange={e => handleOverallChange(selectedStudent._id, 'nextTerm', e.target.value)}
                                   placeholder="Next Term Begins"
                                 />
                               </div>
