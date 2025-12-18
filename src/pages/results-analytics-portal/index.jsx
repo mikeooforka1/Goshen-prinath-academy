@@ -69,10 +69,13 @@ const ResultsAnalyticsPortal = () => {
       selectedClass &&
       hasSelected // <-- Only fetch after selection
     ) {
+      
       setIsLoadingResults(true);
-      setIsCheckingResults(true); // <-- Start checking
+      setIsCheckingResults(true); // <-- Start checking    
       setResultsError('');
-      fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}?pushed=true`)
+      // subjects is your tray array
+      const subjectsParam = subjects.join(',');
+      fetch(`/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}?subjects=${subjectsParam}`)
         .then(res => {
           if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
           return res.json();
