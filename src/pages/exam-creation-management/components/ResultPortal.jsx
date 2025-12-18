@@ -1154,12 +1154,12 @@ useEffect(() => {
                               <div>
                                 <label className="font-semibold">No. of Time Absent:</label>
                                 <input
-                                  type="number"
-                                  className="border rounded px-2 py-1 w-full"
-                                  value={overall?.[selectedStudent._id]?.absent || ''}
-                                  onChange={e => handleOverallChange(selectedStudent._id, 'absent', e.target.value)}
-                                  placeholder="Absent"
-                                />
+  type="number"
+  className="border rounded px-2 py-1 w-full"
+  value={overall?.[selectedStudent._id]?.absent ?? ''}
+  onChange={e => handleOverallChange(selectedStudent._id, 'absent', e.target.value)}
+  placeholder="Absent"
+/>
                               </div>
                               <div>
                                 <label className="font-semibold">Total Score:</label>
