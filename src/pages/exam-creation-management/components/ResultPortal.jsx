@@ -108,12 +108,12 @@ const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
 
       // Only include result fields for subjects currently in the tray
       subjects.forEach(subject => {
-        payload[`${subject}_project`] = results[studentId]?.[`${subject}_project`] ?? 0;
-        payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] ?? 0;
-        payload[`${subject}_cat2`] = results[studentId]?.[`${subject}_cat2`] ?? 0;
-        payload[`${subject}_exam`] = results[studentId]?.[`${subject}_exam`] ?? 0;
-        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] ?? 0;
-        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] ?? 0;
+        payload[`${subject}_project`] = results[studentId]?.[`${subject}_project`] ?? '';
+        payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] ?? '';
+        payload[`${subject}_cat2`] = results[studentId]?.[`${subject}_cat2`] ?? '';
+        payload[`${subject}_exam`] = results[studentId]?.[`${subject}_exam`] ?? '';
+        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] ?? '';
+        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] ?? '';
         payload[`${subject}_grade`] = results[studentId]?.[`${subject}_grade`] ?? '';
         payload[`${subject}_remark`] = results[studentId]?.[`${subject}_remark`] ?? '';
       });
