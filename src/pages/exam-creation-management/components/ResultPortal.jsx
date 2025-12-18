@@ -200,7 +200,7 @@ useEffect(() => {
         if (Array.isArray(parsed)) currentSubjects = parsed;
       } catch {}
     }
-    // Merge backend subjects not in the tray
+    // Only merge backend subjects that are present in teacherResults (already filtered for deleted: { $ne: true })
     const backendSubjects = Array.from(
       new Set(
         teacherResults
@@ -213,11 +213,18 @@ useEffect(() => {
           .map((r) => r.subject)
       )
     );
+    // Only add backend subjects that are not already in the tray
     const missingSubjects = backendSubjects.filter(s => !currentSubjects.includes(s));
     if (missingSubjects.length > 0) {
       const mergedSubjects = [...currentSubjects, ...missingSubjects];
       setSubjects(mergedSubjects);
       localStorage.setItem(key, JSON.stringify(mergedSubjects));
+    }
+    // Optionally, remove any subject from the tray that is NOT in backendSubjects (to keep tray in sync)
+    const filteredSubjects = currentSubjects.filter(s => backendSubjects.includes(s));
+    if (filteredSubjects.length !== currentSubjects.length) {
+      setSubjects(filteredSubjects);
+      localStorage.setItem(key, JSON.stringify(filteredSubjects));
     }
   }
   // eslint-disable-next-line
