@@ -147,12 +147,16 @@ const ResultsTable = ({ results, className = '' }) => {
                     </td>
                     <td className="px-2 py-2 border-r border-border bg-white text-center">
                       <span className="block p-1 rounded bg-info/10 border border-info/20">
-                        {exam.maxScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                        {exam.maxScore !== undefined && exam.maxScore !== null && exam.maxScore !== ''
+                          ? exam.maxScore
+                          : <span className="italic text-muted-foreground">N/A</span>}
                       </span>
                     </td>
                     <td className="px-2 py-2 border-r border-border bg-white text-center">
                       <span className="block p-1 rounded bg-error/10 border border-error/20">
-                        {exam.minScore ?? <span className="italic text-muted-foreground">N/A</span>}
+                        {exam.minScore !== undefined && exam.minScore !== null && exam.minScore !== ''
+                          ? exam.minScore
+                          : <span className="italic text-muted-foreground">N/A</span>}
                       </span>
                     </td>
                     <td className="px-2 py-2 border-r border-border bg-white text-center">
