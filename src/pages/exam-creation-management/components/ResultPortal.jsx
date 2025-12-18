@@ -40,6 +40,7 @@ const ResultPortal = () => {
     const [manualOverall, setManualOverall] = useState({});
     const [caScores, setCaScores] = useState({});
     const [selectedStudent, setSelectedStudent] = useState(null);
+    const [subjectScoreLimits, setSubjectScoreLimits] = useState({});
 
     // Confirmation modals
     const [showGeneralPushConfirm, setShowGeneralPushConfirm] = useState(false);
@@ -190,6 +191,23 @@ const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
                 }
             });
             setOverall(newOverall);
+
+            // After mapping results:
+            const limits = {};
+            subjects.forEach(subject => {
+              for (const student of students) {
+                const max = newResults[student._id]?.[`${subject}_maxScore`];
+                const min = newResults[student._id]?.[`${subject}_minScore`];
+                if (max !== undefined || min !== undefined) {
+                  limits[subject] = {
+                    maxScore: max ?? '',
+                    minScore: min ?? ''
+                  };
+                  break;
+                }
+              }
+            });
+            setSubjectScoreLimits(limits);
         }
     // eslint-disable-next-line
     }, [teacherResults, students, subjects]);
@@ -302,7 +320,7 @@ useEffect(() => {
           if (
             r.subject &&
             r.subject !== 'Overall' &&
-            !r.subject.endsWith('C/A') &&
+            r.deleted === true &&
             !currentSubjects.has(r.subject)
           ) {
           }
@@ -985,8 +1003,26 @@ useEffect(() => {
                                           <input
                                             type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
-                                            value={results?.[selectedStudent._id]?.[`${subject}_maxScore`] || ''}
-                                            onChange={e => handleResultChange(selectedStudent._id, `${subject}_maxScore`, e.target.value)}
+                                            value={subjectScoreLimits[subject]?.maxScore ?? ''}
+                                            onChange={e => {
+                                              const value = e.target.value;
+                                              setSubjectScoreLimits(prev => ({
+                                                ...prev,
+                                                [subject]: {
+                                                  ...prev[subject],
+                                                  maxScore: value
+                                                }
+                                              }));
+                                              // Also update for all students in results state
+                                              setResults(prevResults => {
+                                                const updated = { ...prevResults };
+                                                students.forEach(student => {
+                                                  updated[student._id] = { ...(updated[student._id] || {}) };
+                                                  updated[student._id][`${subject}_maxScore`] = value;
+                                                });
+                                                return updated;
+                                              });
+                                            }}
                                             placeholder="Max"
                                           />
                                         </td>
@@ -994,8 +1030,25 @@ useEffect(() => {
                                           <input
                                             type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
-                                            value={results?.[selectedStudent._id]?.[`${subject}_minScore`] || ''}
-                                            onChange={e => handleResultChange(selectedStudent._id, `${subject}_minScore`, e.target.value)}
+                                            value={subjectScoreLimits[subject]?.minScore ?? ''}
+                                            onChange={e => {
+                                              const value = e.target.value;
+                                              setSubjectScoreLimits(prev => ({
+                                                ...prev,
+                                                [subject]: {
+                                                  ...prev[subject],
+                                                  minScore: value
+                                                }
+                                              }));
+                                              setResults(prevResults => {
+                                                const updated = { ...prevResults };
+                                                students.forEach(student => {
+                                                  updated[student._id] = { ...(updated[student._id] || {}) };
+                                                  updated[student._id][`${subject}_minScore`] = value;
+                                                });
+                                                return updated;
+                                              });
+                                            }}
                                             placeholder="Min"
                                           />
                                         </td>
