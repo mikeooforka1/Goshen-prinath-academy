@@ -45,12 +45,15 @@ const ResultPortal = () => {
     const [showGeneralPushConfirm, setShowGeneralPushConfirm] = useState(false);
     const [showIndividualPushConfirm, setShowIndividualPushConfirm] = useState(false);
     const [pendingIndividualPushId, setPendingIndividualPushId] = useState(null);
+const isSS2PerStudentSubject = (className, subject) =>
+  /ss2/i.test(className || '') && ['Geography', 'Economics'].includes(subject);
 
     // Pushed state tracking
     const [pushedMap, setPushedMap] = useState({}); // { [studentId]: true/false }
     const [initialStudentData, setInitialStudentData] = useState({}); // for change detection
     const [hasChanged, setHasChanged] = useState({}); // { [studentId]: true/false }
-
+const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
+  `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}_${studentId || ''}`;
     // 1. Insert this function after your state declarations (after all useState calls):
     const buildSaveAllPayload = (studentId) => {
       const payload = {
@@ -941,9 +944,7 @@ useEffect(() => {
                                         <td className="px-2 py-2">{subject}</td>
                                         <td className="px-2 py-2">
                                           <input
-                                            type="number"
-                                            min="0"
-                                            max="10"
+                                            type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
                                             value={results?.[selectedStudent._id]?.[`${subject}_project`] || ''}
                                             onChange={e => handleResultChange(selectedStudent._id, `${subject}_project`, e.target.value)}
@@ -952,9 +953,7 @@ useEffect(() => {
                                         </td>
                                         <td className="px-2 py-2">
                                           <input
-                                            type="number"
-                                            min="0"
-                                            max="20"
+                                            type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
                                             value={results?.[selectedStudent._id]?.[`${subject}_cat1`] || ''}
                                             onChange={e => handleResultChange(selectedStudent._id, `${subject}_cat1`, e.target.value)}
@@ -963,9 +962,7 @@ useEffect(() => {
                                         </td>
                                         <td className="px-2 py-2">
                                           <input
-                                            type="number"
-                                            min="0"
-                                            max="20"
+                                            type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
                                             value={results?.[selectedStudent._id]?.[`${subject}_cat2`] || ''}
                                             onChange={e => handleResultChange(selectedStudent._id, `${subject}_cat2`, e.target.value)}
@@ -974,9 +971,7 @@ useEffect(() => {
                                         </td>
                                         <td className="px-2 py-2">
                                           <input
-                                            type="number"
-                                            min="0"
-                                            max="50"
+                                            type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
                                             value={results?.[selectedStudent._id]?.[`${subject}_exam`] || ''}
                                             onChange={e => handleResultChange(selectedStudent._id, `${subject}_exam`, e.target.value)}
@@ -988,9 +983,7 @@ useEffect(() => {
                                         </td>
                                         <td className="px-2 py-2">
                                           <input
-                                            type="number"
-                                            min="0"
-                                            max="100"
+                                            type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
                                             value={results?.[selectedStudent._id]?.[`${subject}_maxScore`] || ''}
                                             onChange={e => handleResultChange(selectedStudent._id, `${subject}_maxScore`, e.target.value)}
@@ -999,9 +992,7 @@ useEffect(() => {
                                         </td>
                                         <td className="px-2 py-2">
                                           <input
-                                            type="number"
-                                            min="0"
-                                            max="100"
+                                            type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
                                             value={results?.[selectedStudent._id]?.[`${subject}_minScore`] || ''}
                                             onChange={e => handleResultChange(selectedStudent._id, `${subject}_minScore`, e.target.value)}
