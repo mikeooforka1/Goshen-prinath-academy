@@ -13,8 +13,8 @@ const terms = [
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // Use deployed backend URL
 
 const DEFAULT_SUBJECTS = ['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry'];
-const SUBJECTS_KEY = (teacherData, selectedTerm) =>
-  `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}`;
+const SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
+  `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}_${studentId || ''}`;
 
 const ResultPortal = () => {
     const [teacherData, setTeacherData] = useState(null);
@@ -189,9 +189,10 @@ useEffect(() => {
     teacherResults.length &&
     students.length &&
     teacherData?.className &&
-    selectedTerm
+    selectedTerm &&
+    selectedStudent
   ) {
-    const key = SUBJECTS_KEY(teacherData, selectedTerm);
+    const key = SUBJECTS_KEY(teacherData, selectedTerm, selectedStudent._id);
     const savedSubjects = localStorage.getItem(key);
     let currentSubjects = [];
     if (savedSubjects) {
@@ -200,7 +201,22 @@ useEffect(() => {
         if (Array.isArray(parsed)) currentSubjects = parsed;
       } catch {}
     }
-    // Only merge backend subjects that are present in teacherResults (already filtered for deleted: { $ne: true })
+
+    // Find all subjects that have been soft-deleted for the selected student
+    const softDeletedSubjects = new Set(
+      teacherResults
+        .filter(
+          (r) =>
+            r.subject &&
+            r.subject !== "Overall" &&
+            !r.subject.endsWith("C/A") &&
+            r.studentId === selectedStudent._id &&
+            r.deleted === true
+        )
+        .map((r) => r.subject)
+    );
+
+    // Only merge backend subjects that are present in teacherResults and NOT soft-deleted for this student
     const backendSubjects = Array.from(
       new Set(
         teacherResults
@@ -208,7 +224,10 @@ useEffect(() => {
             (r) =>
               r.subject &&
               r.subject !== "Overall" &&
-              !r.subject.endsWith("C/A")
+              !r.subject.endsWith("C/A") &&
+              r.studentId === selectedStudent._id &&
+              r.deleted !== true &&
+              !softDeletedSubjects.has(r.subject)
           )
           .map((r) => r.subject)
       )
@@ -220,7 +239,7 @@ useEffect(() => {
       setSubjects(mergedSubjects);
       localStorage.setItem(key, JSON.stringify(mergedSubjects));
     }
-    // Optionally, remove any subject from the tray that is NOT in backendSubjects (to keep tray in sync)
+    // Remove any subject from the tray that is NOT in backendSubjects (to keep tray in sync)
     const filteredSubjects = currentSubjects.filter(s => backendSubjects.includes(s));
     if (filteredSubjects.length !== currentSubjects.length) {
       setSubjects(filteredSubjects);
@@ -228,7 +247,7 @@ useEffect(() => {
     }
   }
   // eslint-disable-next-line
-}, [teacherResults, students, teacherData, selectedTerm]);
+}, [teacherResults, students, teacherData, selectedTerm, selectedStudent]);
     // Load subjects from localStorage (or fallback to default ONLY if tray is empty)
     useEffect(() => {
   if (teacherData?.className && selectedTerm) {
@@ -376,63 +395,56 @@ useEffect(() => {
 
     // Remove subject from tray
     const handleRemoveSubject = async (subject) => {
+  // Call backend to soft-delete for this student only
+  if (teacherData?.className && selectedTerm && selectedStudent) {
+    await fetch(`${API_BASE_URL}/api/results/delete-subject`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        className: teacherData.className,
+        term: selectedTerm,
+        subject,
+        studentId: selectedStudent._id,
+      }),
+    });
+  }
+
   const updatedSubjects = subjects.filter(s => s !== subject);
   setSubjects(updatedSubjects);
 
-  // Remove subject fields from results and caScores for all students (already present)
+  // Remove subject fields from results and caScores for this student only
   setResults(prevResults => {
     const updatedResults = { ...prevResults };
-    students.forEach(student => {
-      if (updatedResults[student._id]) {
-        [
-          `${subject}_project`,
-          `${subject}_cat1`,
-          `${subject}_cat2`,
-          `${subject}_exam`,
-          `${subject}_maxScore`,
-          `${subject}_minScore`,
-          `${subject}_grade`,
-          `${subject}_remark`,
-          subject // the main score field
-        ].forEach(field => {
-          delete updatedResults[student._id][field];
-        });
-      }
-    });
+    if (updatedResults[selectedStudent._id]) {
+      [
+        `${subject}_project`,
+        `${subject}_cat1`,
+        `${subject}_cat2`,
+        `${subject}_exam`,
+        `${subject}_maxScore`,
+        `${subject}_minScore`,
+        `${subject}_grade`,
+        `${subject}_remark`,
+        subject // the main score field
+      ].forEach(field => {
+        delete updatedResults[selectedStudent._id][field];
+      });
+    }
     return updatedResults;
   });
 
   setCaScores(prevCaScores => {
     const updatedCaScores = { ...prevCaScores };
-    students.forEach(student => {
-      if (updatedCaScores[student._id]) {
-        delete updatedCaScores[student._id][subject];
-      }
-    });
+    if (updatedCaScores[selectedStudent._id]) {
+      delete updatedCaScores[selectedStudent._id][subject];
+    }
     return updatedCaScores;
   });
 
-  // Save updated subjects to localStorage immediately so deletion persists
+  // Save updated subjects to localStorage for this student
   if (teacherData?.className && selectedTerm) {
     const key = SUBJECTS_KEY(teacherData, selectedTerm);
     localStorage.setItem(key, JSON.stringify(updatedSubjects));
-  }
-
-  // NEW: Immediately mark as deleted in backend for all students in this class/term
-  if (teacherData?.className && selectedTerm && students.length) {
-    for (const student of students) {
-      await fetch(`${API_BASE_URL}/api/results/save-all`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId: student._id,
-          teacherId: teacherData._id,
-          className: teacherData.className,
-          term: selectedTerm,
-          subjects: updatedSubjects, // Only the current tray!
-        }),
-      });
-    }
   }
 };
 
