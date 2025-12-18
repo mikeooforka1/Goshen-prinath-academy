@@ -375,11 +375,11 @@ useEffect(() => {
     };
 
     // Remove subject from tray
-    const handleRemoveSubject = (subject) => {
+    const handleRemoveSubject = async (subject) => {
   const updatedSubjects = subjects.filter(s => s !== subject);
   setSubjects(updatedSubjects);
 
-  // Remove subject fields from results and caScores for all students
+  // Remove subject fields from results and caScores for all students (already present)
   setResults(prevResults => {
     const updatedResults = { ...prevResults };
     students.forEach(student => {
@@ -416,6 +416,23 @@ useEffect(() => {
   if (teacherData?.className && selectedTerm) {
     const key = SUBJECTS_KEY(teacherData, selectedTerm);
     localStorage.setItem(key, JSON.stringify(updatedSubjects));
+  }
+
+  // NEW: Immediately mark as deleted in backend for all students in this class/term
+  if (teacherData?.className && selectedTerm && students.length) {
+    for (const student of students) {
+      await fetch(`${API_BASE_URL}/api/results/save-all`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: student._id,
+          teacherId: teacherData._id,
+          className: teacherData.className,
+          term: selectedTerm,
+          subjects: updatedSubjects, // Only the current tray!
+        }),
+      });
+    }
   }
 };
 
