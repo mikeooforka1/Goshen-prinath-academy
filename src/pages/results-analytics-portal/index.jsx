@@ -76,7 +76,7 @@ const ResultsAnalyticsPortal = () => {
       // const subjectsParam = subjects.join(',');
       // fetch(`/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}?subjects=${subjectsParam}`)
       // REPLACE WITH:
-      fetch(`/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
+      fetch(`${API_BASE_URL}/api/results/student/${studentData._id}/${selectedTerm}/${selectedClass}`)
         .then(res => {
           if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
           return res.json();
