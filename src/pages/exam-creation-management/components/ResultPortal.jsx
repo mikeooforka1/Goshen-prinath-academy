@@ -200,29 +200,25 @@ useEffect(() => {
         if (Array.isArray(parsed)) currentSubjects = parsed;
       } catch {}
     }
-    // Only if tray is empty (first load), initialize with backend subjects
-    if (currentSubjects.length === 0) {
-      const backendSubjects = Array.from(
-        new Set(
-          teacherResults
-            .filter(
-              (r) =>
-                r.subject &&
-                r.subject !== "Overall" &&
-                !r.subject.endsWith("C/A")
-            )
-            .map((r) => r.subject)
-        )
-      );
-      if (backendSubjects.length > 0) {
-        setSubjects(backendSubjects);
-        localStorage.setItem(key, JSON.stringify(backendSubjects));
-      } else {
-        setSubjects(DEFAULT_SUBJECTS);
-        localStorage.setItem(key, JSON.stringify(DEFAULT_SUBJECTS));
-      }
+    // Merge backend subjects not in the tray
+    const backendSubjects = Array.from(
+      new Set(
+        teacherResults
+          .filter(
+            (r) =>
+              r.subject &&
+              r.subject !== "Overall" &&
+              !r.subject.endsWith("C/A")
+          )
+          .map((r) => r.subject)
+      )
+    );
+    const missingSubjects = backendSubjects.filter(s => !currentSubjects.includes(s));
+    if (missingSubjects.length > 0) {
+      const mergedSubjects = [...currentSubjects, ...missingSubjects];
+      setSubjects(mergedSubjects);
+      localStorage.setItem(key, JSON.stringify(mergedSubjects));
     }
-    // Otherwise, do nothing: tray is the only source of truth!
   }
   // eslint-disable-next-line
 }, [teacherResults, students, teacherData, selectedTerm]);
