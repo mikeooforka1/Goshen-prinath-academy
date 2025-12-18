@@ -173,16 +173,17 @@ const ResultPortal = () => {
             setInitialStudentData(newInitialStudentData);
 
             // Map overall score, header, remarks, key ratings, etc.
-            const newOverall = { ...overall };
+            const newOverall = {};
             students.forEach(student => {
+                // Always use the backend "Overall" result as source of truth
                 const found = teacherResults.find(
                     r => r.studentId === student._id && r.subject === 'Overall'
                 );
                 if (found) {
-                    newOverall[student._id] = {
-                        ...(overall[student._id] || {}),
-                        ...found // This spreads all header, key rating, and remark fields
-                    };
+                    newOverall[student._id] = { ...found };
+                } else {
+                    // If not found, preserve any local unsaved edits
+                    newOverall[student._id] = overall[student._id] || {};
                 }
             });
             setOverall(newOverall);
