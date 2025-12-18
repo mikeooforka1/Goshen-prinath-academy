@@ -43,22 +43,14 @@ const ResultsTable = ({ results, className = '' }) => {
   });
 
   const getGradeColor = (grade) => {
-    switch (String(grade).toUpperCase()) {
-      case 'A':
-        return 'text-success';      // Green
-      case 'B':
-        return 'text-primary';      // Blue
-      case 'C':
-        return 'text-warning';      // Yellow/Amber
-      case 'D':
-        return 'text-info';         // Light Blue
-      case 'E':
-        return 'text-muted-foreground'; // Grey
-      case 'F':
-        return 'text-error';        // Red
-      default:
-        return 'text-muted-foreground'; // Default Grey
-    }
+    const g = String(grade).toUpperCase();
+    if (g.startsWith('A')) return 'text-success';      // Green
+    if (g.startsWith('B')) return 'text-primary';      // Blue
+    if (g.startsWith('C')) return 'text-warning';      // Yellow/Amber
+    if (g.startsWith('D')) return 'text-info';         // Light Blue
+    if (g.startsWith('E')) return 'text-muted-foreground'; // Grey
+    if (g.startsWith('F')) return 'text-error';        // Red
+    return 'text-muted-foreground'; // Default Grey
   };
 
   const getPerformanceCategory = (percentage) => {
