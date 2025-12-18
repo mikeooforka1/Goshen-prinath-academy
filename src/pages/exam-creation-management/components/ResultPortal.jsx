@@ -23,6 +23,45 @@ const getDefaultSubjects = (className) => {
   return ['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry'];
 };
 
+// Add this helper function before your ResultPortal component:
+const autoGradeAndRemark = (score) => {
+  let grade = '';
+  let remark = '';
+  const n = Number(score);
+  if (score === '' || score === null || score === undefined || isNaN(n)) {
+    return { grade: '', remark: '' };
+  }
+  if (n >= 80 && n <= 100) {
+    grade = 'A1';
+    remark = 'Excellent';
+  } else if (n >= 70 && n <= 79) {
+    grade = 'B2';
+    remark = 'Good';
+  } else if (n >= 65 && n <= 69) {
+    grade = 'B3';
+    remark = 'Good';
+  } else if (n >= 60 && n <= 64) {
+    grade = 'C4';
+    remark = 'Good';
+  } else if (n >= 55 && n <= 59) {
+    grade = 'C5';
+    remark = 'Good';
+  } else if (n >= 50 && n <= 54) {
+    grade = 'C6';
+    remark = 'Good';
+  } else if (n >= 45 && n <= 49) {
+    grade = 'D7';
+    remark = 'Pass';
+  } else if (n >= 40 && n <= 44) {
+    grade = 'E8';
+    remark = 'Pass';
+  } else if (n >= 0 && n <= 39) {
+    grade = 'F9';
+    remark = 'Fail';
+  }
+  return { grade, remark };
+};
+
 const ResultPortal = () => {
     const [teacherData, setTeacherData] = useState(null);
     const [selectedTerm, setSelectedTerm] = useState('');
@@ -512,13 +551,34 @@ useEffect(() => {
 
     // Handle result input change
     const handleResultChange = (studentId, field, value) => {
-      setResults(prev => ({
-        ...prev,
-        [studentId]: {
-          ...(prev[studentId] || {}),
-          [field]: keyRatingFields.includes(field) && value !== '' ? Number(value) : value
+      setResults(prev => {
+        const updated = {
+          ...prev,
+          [studentId]: {
+            ...(prev[studentId] || {}),
+            [field]: keyRatingFields.includes(field) && value !== '' ? Number(value) : value
+          }
+        };
+
+        // Auto-calculate grade and remark for subject total
+        // Only if the field is a subject score (project/cat1/cat2/exam), recalculate total, grade, remark
+        const subjectMatch = field.match(/^(.*)_(project|cat1|cat2|exam)$/);
+        if (subjectMatch) {
+          const subject = subjectMatch[1];
+          const project = Number(updated[studentId][`${subject}_project`] || 0);
+          const cat1 = Number(updated[studentId][`${subject}_cat1`] || 0);
+          const cat2 = Number(updated[studentId][`${subject}_cat2`] || 0);
+          const exam = Number(updated[studentId][`${subject}_exam`] || 0);
+          const total = project + cat1 + cat2 + exam;
+          updated[studentId][subject] = total;
+
+          // Auto grade and remark
+          const { grade, remark } = autoGradeAndRemark(total);
+          updated[studentId][`${subject}_grade`] = grade;
+          updated[studentId][`${subject}_remark`] = remark;
         }
-      }));
+        return updated;
+      });
       setHasChanged(prev => ({ ...prev, [studentId]: true }));
     };
 
