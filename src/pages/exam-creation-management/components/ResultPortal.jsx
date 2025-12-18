@@ -16,11 +16,18 @@ const DEFAULT_SUBJECTS = ['Mathematics', 'English', 'Biology', 'Physics', 'Chemi
 const SUBJECTS_KEY = (teacherData, selectedTerm) =>
   `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}`;
 
+const getDefaultSubjects = (className) => {
+  if (/jss1|jss2|jss3/i.test(className || '')) {
+    return ['Mathematics', 'English'];
+  }
+  return ['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry'];
+};
+
 const ResultPortal = () => {
     const [teacherData, setTeacherData] = useState(null);
     const [selectedTerm, setSelectedTerm] = useState('');
     const [students, setStudents] = useState([]);
-    const [subjects, setSubjects] = useState(DEFAULT_SUBJECTS);
+    const [subjects, setSubjects] = useState([]);
     const [newSubject, setNewSubject] = useState('');
     const [results, setResults] = useState({});
     const [overall, setOverall] = useState({});
@@ -214,6 +221,10 @@ useEffect(() => {
         .map((r) => r.subject)
     );
 
+    const forbiddenSubjects = /jss1|jss2|jss3/i.test(teacherData.className || '')
+      ? new Set(['Chemistry', 'Physics', 'Biology'])
+      : new Set();
+
     // Only merge backend subjects that are present in teacherResults and NOT soft-deleted for any student
     const backendSubjects = Array.from(
       new Set(
@@ -224,7 +235,8 @@ useEffect(() => {
               r.subject !== "Overall" &&
               !r.subject.endsWith("C/A") &&
               r.deleted !== true &&
-              !softDeletedSubjects.has(r.subject)
+              !softDeletedSubjects.has(r.subject) &&
+              !forbiddenSubjects.has(r.subject) // <-- filter out for JSS1-3
           )
           .map((r) => r.subject)
       )
@@ -260,8 +272,10 @@ useEffect(() => {
         }
       } catch {}
     }
-    setSubjects(DEFAULT_SUBJECTS);
-    localStorage.setItem(key, JSON.stringify(DEFAULT_SUBJECTS));
+    // Use dynamic default subjects based on class
+    const defaults = getDefaultSubjects(teacherData.className);
+    setSubjects(defaults);
+    localStorage.setItem(key, JSON.stringify(defaults));
   }
   // eslint-disable-next-line
 }, [teacherData, selectedTerm]);
