@@ -308,58 +308,73 @@ useEffect(() => {
     }, [teacherResults, students]);
 
     // Automatically update overall score and position when subject scores change, unless manually edited
-    useEffect(() => {
-        if (students.length && subjects.length) {
-            const newOverall = { ...overall };
-            const scoresArr = students.map(student => {
-                const studentId = student._id;
-                const subjectScores = subjects.map(subject => {
-                    const ca = Number(caScores?.[studentId]?.[subject] || 0);
-                    const exam = Number(results?.[studentId]?.[subject] || 0);
-                    let total = ca + exam;
-                    if (total < 0) total = 0;
-                    if (total > 100) total = 100;
-                    return total;
-                });
-                const autoScore = subjectScores.length
-                    ? Math.round(subjectScores.reduce((a, b) => a + b, 0) / subjectScores.length)
-                    : 0;
-                return {
-                    studentId,
-                    autoScore,
+    // ...existing code...
+
+useEffect(() => {
+    if (students.length && subjects.length) {
+        const newOverall = { ...overall };
+        const scoresArr = students.map(student => {
+            const studentId = student._id;
+            const subjectScores = subjects.map(subject => {
+                const ca = Number(caScores?.[studentId]?.[subject] || 0);
+                const exam = Number(results?.[studentId]?.[subject] || 0);
+                let total = ca + exam;
+                if (total < 0) total = 0;
+                if (total > 100) total = 100;
+                return total;
+            });
+            const autoScore = subjectScores.length
+                ? Math.round(subjectScores.reduce((a, b) => a + b, 0) / subjectScores.length)
+                : 0;
+            return {
+                studentId,
+                autoScore,
+            };
+        });
+        const sorted = [...scoresArr].sort((a, b) => b.autoScore - a.autoScore);
+        const positionMap = {};
+        let lastScore = null;
+        let lastPosition = 0;
+        let actualPosition = 1;
+        sorted.forEach((item, idx) => {
+            if (lastScore !== null && item.autoScore === lastScore) {
+                positionMap[item.studentId] = lastPosition;
+            } else {
+                positionMap[item.studentId] = actualPosition;
+                lastScore = item.autoScore;
+                lastPosition = actualPosition;
+            }
+            actualPosition++;
+        });
+        students.forEach(student => {
+            const studentId = student._id;
+            const autoScore = scoresArr.find(s => s.studentId === studentId)?.autoScore || 0;
+            const autoPosition = positionMap[studentId];
+
+            // Only set auto values if the field is truly undefined (not empty string, not 0, not any value)
+            // This ensures any keyed/saved value (including 0 or large numbers) is preserved
+            if (
+                newOverall[studentId]?.overallScore === undefined ||
+                newOverall[studentId]?.overallScore === null
+            ) {
+                newOverall[studentId] = {
+                    ...(newOverall[studentId] || {}),
+                    overallScore: autoScore,
+                    position: autoPosition ? `${autoPosition}${autoPosition === 1 ? 'st' : autoPosition === 2 ? 'nd' : autoPosition === 3 ? 'rd' : 'th'}` : ''
                 };
-            });
-            const sorted = [...scoresArr].sort((a, b) => b.autoScore - a.autoScore);
-            const positionMap = {};
-            let lastScore = null;
-            let lastPosition = 0;
-            let actualPosition = 1;
-            sorted.forEach((item, idx) => {
-                if (lastScore !== null && item.autoScore === lastScore) {
-                    positionMap[item.studentId] = lastPosition;
-                } else {
-                    positionMap[item.studentId] = actualPosition;
-                    lastScore = item.autoScore;
-                    lastPosition = actualPosition;
-                }
-                actualPosition++;
-            });
-            students.forEach(student => {
-                const studentId = student._id;
-                const autoScore = scoresArr.find(s => s.studentId === studentId)?.autoScore || 0;
-                const autoPosition = positionMap[studentId];
-                if (!manualOverall[studentId]) {
-                    newOverall[studentId] = {
-                        ...(newOverall[studentId] || {}),
-                        overallScore: autoScore,
-                        position: autoPosition ? `${autoPosition}${autoPosition === 1 ? 'st' : autoPosition === 2 ? 'nd' : autoPosition === 3 ? 'rd' : 'th'}` : ''
-                    };
-                }
-            });
-            setOverall(newOverall);
-        }
-    // eslint-disable-next-line
-    }, [results, caScores, students, subjects]);
+            } else {
+                // Always update position if not manually set, but never touch overallScore
+                newOverall[studentId] = {
+                    ...(newOverall[studentId] || {}),
+                    position: newOverall[studentId]?.position || (autoPosition ? `${autoPosition}${autoPosition === 1 ? 'st' : autoPosition === 2 ? 'nd' : autoPosition === 3 ? 'rd' : 'th'}` : ''),
+                    overallScore: newOverall[studentId]?.overallScore
+                };
+            }
+        });
+        setOverall(newOverall);
+    }
+// eslint-disable-next-line
+}, [results, caScores, students, subjects]);
 
     // Add new subject to tray
     const handleAddSubject = () => {
