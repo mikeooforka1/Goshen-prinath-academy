@@ -82,6 +82,7 @@ const ResultsAnalyticsPortal = () => {
           return res.json();
         })
         .then(data => {
+          console.log('Raw fetched results:', data); // <--- Add this
           const formattedResults = data.map((result, idx) => ({
             ...result,
             id: idx + 1,
@@ -106,6 +107,7 @@ const ResultsAnalyticsPortal = () => {
             term: result.term,
             className: result.className
           }));
+          console.log('Formatted results:', formattedResults); // <--- Add this
 
           const totalScore = formattedResults.reduce((sum, r) => sum + (r.score || 0), 0);
           const totalMarks = formattedResults.reduce((sum, r) => sum + (r.totalMarks || 0), 0);

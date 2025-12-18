@@ -652,6 +652,7 @@ useEffect(() => {
             for (const student of students) {
                 const payload = buildSaveAllPayload(student._id);
                 payload.pushed = true;
+                console.log('Payload being pushed:', payload);
                 const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -689,6 +690,7 @@ useEffect(() => {
       try {
         const payload = buildSaveAllPayload(studentId);
         payload.pushed = true;
+        console.log('Payload being pushed:', payload);
         const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

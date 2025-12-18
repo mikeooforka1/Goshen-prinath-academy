@@ -117,6 +117,7 @@ const ResultsTable = ({ results, className = '' }) => {
               .filter(subject => subject !== 'Overall')
               .map(subject => {
                 const exam = groupedResults[subject].exam || {};
+                console.log('Exam row for subject:', subject, exam); // <--- Add this
                 return (
                   <tr key={subject} className="hover:bg-muted/50 transition-colors">
                     <td className="px-2 py-2 border-r border-border bg-white font-semibold text-center">{subject}</td>
