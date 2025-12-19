@@ -112,8 +112,12 @@ const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
         payload[`${subject}_cat1`] = results[studentId]?.[`${subject}_cat1`] ?? '';
         payload[`${subject}_cat2`] = results[studentId]?.[`${subject}_cat2`] ?? '';
         payload[`${subject}_exam`] = results[studentId]?.[`${subject}_exam`] ?? '';
-        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] ?? '';
-        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] ?? '';
+        payload[`${subject}_maxScore`] = results[studentId]?.[`${subject}_maxScore`] !== undefined && results[studentId]?.[`${subject}_maxScore`] !== null
+    ? String(results[studentId][`${subject}_maxScore`])
+    : '';
+        payload[`${subject}_minScore`] = results[studentId]?.[`${subject}_minScore`] !== undefined && results[studentId]?.[`${subject}_minScore`] !== null
+    ? String(results[studentId][`${subject}_minScore`])
+    : '';
         payload[`${subject}_grade`] = results[studentId]?.[`${subject}_grade`] ?? '';
         payload[`${subject}_remark`] = results[studentId]?.[`${subject}_remark`] ?? '';
       });
@@ -237,13 +241,11 @@ const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
               for (const student of students) {
                 const max = newResults[student._id]?.[`${subject}_maxScore`];
                 const min = newResults[student._id]?.[`${subject}_minScore`];
-                if (max !== undefined || min !== undefined) {
-                  limits[subject] = {
-                    maxScore: max ?? '',
-                    minScore: min ?? ''
-                  };
-                  break;
-                }
+                limits[subject] = {
+                  maxScore: max !== undefined && max !== null ? String(max) : '',
+                  minScore: min !== undefined && min !== null ? String(min) : ''
+                };
+                break;
               }
             });
             setSubjectScoreLimits(limits);
