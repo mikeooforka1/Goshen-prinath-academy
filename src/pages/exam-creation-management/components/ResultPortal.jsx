@@ -84,15 +84,13 @@ const ResultPortal = () => {
     const [showGeneralPushConfirm, setShowGeneralPushConfirm] = useState(false);
     const [showIndividualPushConfirm, setShowIndividualPushConfirm] = useState(false);
     const [pendingIndividualPushId, setPendingIndividualPushId] = useState(null);
-const isSS2PerStudentSubject = (className, subject) =>
-  /ss2/i.test(className || '') && ['Geography', 'Economics'].includes(subject);
+
 
     // Pushed state tracking
     const [pushedMap, setPushedMap] = useState({}); // { [studentId]: true/false }
     const [initialStudentData, setInitialStudentData] = useState({}); // for change detection
     const [hasChanged, setHasChanged] = useState({}); // { [studentId]: true/false }
-const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
-  `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}_${studentId || ''}`;
+
     // 1. Insert this function after your state declarations (after all useState calls):
     const buildSaveAllPayload = (studentId) => {
       const payload = {
@@ -104,6 +102,13 @@ const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
         caScores: caScores[studentId] || {},
         ...overall[studentId],
       };
+
+      // Ensure absent is set as (nil) if 0
+      if ('absent' in payload) {
+        if (payload.absent === 0 || payload.absent === '0') {
+          payload.absent = '(nil)';
+        }
+      }
 
       // Only include result fields for subjects currently in the tray
       subjects.forEach(subject => {
@@ -570,18 +575,21 @@ useEffect(() => {
 
     // Handle overall score and position change (manual edit)
     const handleOverallChange = (studentId, field, value) => {
-        setOverall(prev => ({
-            ...prev,
-            [studentId]: {
-                ...(prev[studentId] || {}),
-                [field]: value
-            }
-        }));
-        if (field === 'overallScore') {
-            setManualOverall(prev => ({ ...prev, [studentId]: true }));
-        }
-        setHasChanged(prev => ({ ...prev, [studentId]: true }));
-    };
+  setOverall(prev => ({
+    ...prev,
+    [studentId]: {
+      ...(prev[studentId] || {}),
+      [field]:
+        field === 'absent'
+          ? (value === '' ? '' : (value === '0' || value === 0 ? '(nil)' : Number(value)))
+          : value
+    }
+  }));
+  if (field === 'overallScore') {
+    setManualOverall(prev => ({ ...prev, [studentId]: true }));
+  }
+  setHasChanged(prev => ({ ...prev, [studentId]: true }));
+};
 
     // Detect changes for Save/Push button enable/disable
     useEffect(() => {
