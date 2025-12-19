@@ -686,37 +686,66 @@ useEffect(() => {
 
     // Push individual student result
     const handlePushIndividualResult = async (studentId) => {
-      setIsSubmitting(true);
-      setSuccessMsg('');
-      setErrorMsg('');
-      try {
-        const payload = buildSaveAllPayload(studentId);
-        payload.pushed = true;
-        console.log('Payload being pushed:', payload);
-        const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (data.success) {
-          setSuccessMsg('Student result has been successfully updated.');
-        } else {
-          setErrorMsg('Failed to update student result. Please try again.');
-        }
-      } catch (err) {
-        setErrorMsg('Failed to update student result. Please try again.');
+  setIsSubmitting(true);
+  setSuccessMsg('');
+  setErrorMsg('');
+  try {
+    // 1. Push for the selected student
+    const payload = buildSaveAllPayload(studentId);
+    payload.pushed = true;
+    console.log('Payload being pushed:', payload);
+    const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    // 2. ALSO push max/min for all other students (but only max/min fields)
+   for (const student of students) {
+  if (student._id !== studentId) {
+    const partialPayload = buildSaveAllPayload(student._id);
+    // Only keep max/min fields for each subject
+    Object.keys(partialPayload).forEach(key => {
+      if (
+        !key.endsWith('_maxScore') &&
+        !key.endsWith('_minScore') &&
+        key !== 'studentId' &&
+        key !== 'teacherId' &&
+        key !== 'className' &&
+        key !== 'term' &&
+        key !== 'subjects'
+      ) {
+        delete partialPayload[key];
       }
-      setIsSubmitting(false);
-      // Refetch results to update pushedMap
-      setTimeout(() => {
-        fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
-          credentials: 'include'
-        })
-          .then(res => res.json())
-          .then(data => setTeacherResults(Array.isArray(data) ? data : []));
-      }, 500);
-    };
+    });
+    // Do NOT set partialPayload.pushed = true;
+    await fetch(`${API_BASE_URL}/api/results/save-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(partialPayload),
+    });
+  }
+}
+
+    if (data.success) {
+      setSuccessMsg('Student result has been successfully updated.');
+    } else {
+      setErrorMsg('Failed to update student result. Please try again.');
+    }
+  } catch (err) {
+    setErrorMsg('Failed to update student result. Please try again.');
+  }
+  setIsSubmitting(false);
+  // Refetch results to update pushedMap
+  setTimeout(() => {
+    fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
+      credentials: 'include'
+    })
+      .then(res => res.json())
+      .then(data => setTeacherResults(Array.isArray(data) ? data : []));
+  }, 500);
+};
 
     // Load saved result data for selected student
     useEffect(() => {
