@@ -79,7 +79,6 @@ const ResultPortal = () => {
     const [manualOverall, setManualOverall] = useState({});
     const [caScores, setCaScores] = useState({});
     const [selectedStudent, setSelectedStudent] = useState(null);
-    const [subjectScoreLimits, setSubjectScoreLimits] = useState({});
 
     // Confirmation modals
     const [showGeneralPushConfirm, setShowGeneralPushConfirm] = useState(false);
@@ -234,21 +233,6 @@ const STUDENT_SUBJECTS_KEY = (teacherData, selectedTerm, studentId) =>
                 }
             });
             setOverall(newOverall);
-
-            // After mapping results:
-            const limits = {};
-            subjects.forEach(subject => {
-              for (const student of students) {
-                const max = newResults[student._id]?.[`${subject}_maxScore`];
-                const min = newResults[student._id]?.[`${subject}_minScore`];
-                limits[subject] = {
-                  maxScore: max !== undefined && max !== null ? String(max) : '',
-                  minScore: min !== undefined && min !== null ? String(min) : ''
-                };
-                break;
-              }
-            });
-            setSubjectScoreLimits(limits);
         }
     // eslint-disable-next-line
     }, [teacherResults, students, subjects]);
@@ -685,48 +669,23 @@ useEffect(() => {
     };
 
     // Push individual student result
-    const handlePushIndividualResult = async (studentId) => {
+   // ...existing code...
+
+// Update handlePushIndividualResult to only push/save the selected student's result (no global max/min logic)
+const handlePushIndividualResult = async (studentId) => {
   setIsSubmitting(true);
   setSuccessMsg('');
   setErrorMsg('');
   try {
-    // 1. Push for the selected student
+    // Only push for the selected student (no global max/min logic)
     const payload = buildSaveAllPayload(studentId);
     payload.pushed = true;
-    console.log('Payload being pushed:', payload);
     const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     const data = await res.json();
-
-    // 2. ALSO push max/min for all other students (but only max/min fields)
-   for (const student of students) {
-  if (student._id !== studentId) {
-    const partialPayload = buildSaveAllPayload(student._id);
-    // Only keep max/min fields for each subject
-    Object.keys(partialPayload).forEach(key => {
-      if (
-        !key.endsWith('_maxScore') &&
-        !key.endsWith('_minScore') &&
-        key !== 'studentId' &&
-        key !== 'teacherId' &&
-        key !== 'className' &&
-        key !== 'term' &&
-        key !== 'subjects'
-      ) {
-        delete partialPayload[key];
-      }
-    });
-    // Do NOT set partialPayload.pushed = true;
-    await fetch(`${API_BASE_URL}/api/results/save-all`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(partialPayload),
-    });
-  }
-}
 
     if (data.success) {
       setSuccessMsg('Student result has been successfully updated.');
@@ -746,6 +705,7 @@ useEffect(() => {
       .then(data => setTeacherResults(Array.isArray(data) ? data : []));
   }, 500);
 };
+// ...existing code...
 
     // Load saved result data for selected student
     useEffect(() => {
@@ -1096,26 +1056,8 @@ useEffect(() => {
                                           <input
                                             type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
-                                            value={subjectScoreLimits[subject]?.maxScore ?? ''}
-                                            onChange={e => {
-                                              const value = e.target.value;
-                                              setSubjectScoreLimits(prev => ({
-                                                ...prev,
-                                                [subject]: {
-                                                  ...prev[subject],
-                                                  maxScore: value
-                                                }
-                                              }));
-                                              // Also update for all students in results state
-                                              setResults(prevResults => {
-                                                const updated = { ...prevResults };
-                                                students.forEach(student => {
-                                                  updated[student._id] = { ...(updated[student._id] || {}) };
-                                                  updated[student._id][`${subject}_maxScore`] = value;
-                                                });
-                                                return updated;
-                                              });
-                                            }}
+                                            value={results?.[selectedStudent._id]?.[`${subject}_maxScore`] || ''}
+                                            onChange={e => handleResultChange(selectedStudent._id, `${subject}_maxScore`, e.target.value)}
                                             placeholder="Max"
                                           />
                                         </td>
@@ -1123,25 +1065,8 @@ useEffect(() => {
                                           <input
                                             type="text"
                                             className="w-16 border rounded-lg px-2 py-1"
-                                            value={subjectScoreLimits[subject]?.minScore ?? ''}
-                                            onChange={e => {
-                                              const value = e.target.value;
-                                              setSubjectScoreLimits(prev => ({
-                                                ...prev,
-                                                [subject]: {
-                                                  ...prev[subject],
-                                                  minScore: value
-                                                }
-                                              }));
-                                              setResults(prevResults => {
-                                                const updated = { ...prevResults };
-                                                students.forEach(student => {
-                                                  updated[student._id] = { ...(updated[student._id] || {}) };
-                                                  updated[student._id][`${subject}_minScore`] = value;
-                                                });
-                                                return updated;
-                                              });
-                                            }}
+                                            value={results?.[selectedStudent._id]?.[`${subject}_minScore`] || ''}
+                                            onChange={e => handleResultChange(selectedStudent._id, `${subject}_minScore`, e.target.value)}
                                             placeholder="Min"
                                           />
                                         </td>
