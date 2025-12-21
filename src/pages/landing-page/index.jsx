@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Image from '../../components/AppImage';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
@@ -7,6 +7,19 @@ import { MdMenu } from "react-icons/md"; // <-- Import the menu icon
 
 const LandingPage = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // Modal state
+  const [showXmasModal, setShowXmasModal] = useState(true);
+
+  // Optional: Prevent background scroll when modal is open
+  useEffect(() => {
+    if (showXmasModal) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [showXmasModal]);
 
   const achievements = [
     {
@@ -66,6 +79,70 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Christmas & New Year Modal */}
+      <AnimatePresence>
+        {showXmasModal && (
+          <motion.div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 24 }}
+              className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center relative border-4 border-primary"
+              style={{
+                boxShadow: '0 8px 48px #2563eb33',
+                background: 'linear-gradient(135deg, #f0f6ff 0%, #e0e7ef 100%)'
+              }}
+            >
+              {/* Santa Head Icon */}
+              <div className="flex justify-center mb-4">
+                <img
+                  src="/assets/images/santa-head.png"
+                  alt="Santa Claus"
+                  style={{ width: 80, height: 80 }}
+                  className="mx-auto drop-shadow-lg"
+                  onError={e => { e.target.style.display = 'none'; }}
+                />
+              </div>
+              {/* Festive Icons */}
+              <div className="flex justify-center gap-3 mb-2">
+                <Icon name="Gift" size={32} className="text-red-500" />
+                <Icon name="Snowflake" size={32} className="text-blue-400" />
+                <Icon name="Star" size={32} className="text-yellow-400" />
+                <Icon name="Sparkles" size={32} className="text-green-500" />
+              </div>
+              <h2 className="text-2xl font-heading font-bold text-primary mb-2">
+                Merry Christmas & Happy New Year!
+              </h2>
+              <p className="text-lg text-muted-foreground mb-4 font-body">
+                Wishing you and your family a joyful Christmas and a prosperous New Year.<br />
+                May your days be filled with peace, love, and success.<br />
+                <span className="font-semibold text-primary">— Goshen Prinath Academy</span>
+              </p>
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full mt-2"
+                onClick={() => setShowXmasModal(false)}
+              >
+                <Icon name="CheckCircle" size={20} className="mr-2" />
+                Close
+              </Button>
+              {/* Decorative snow at the bottom */}
+              <div className="absolute left-0 right-0 bottom-0 flex justify-center pointer-events-none">
+                <Icon name="Snowflake" size={24} className="text-blue-200 mx-1" />
+                <Icon name="Snowflake" size={28} className="text-blue-100 mx-1" />
+                <Icon name="Snowflake" size={20} className="text-blue-300 mx-1" />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Navigation Header */}
       <header className="fixed top-0 left-0 right-0 bg-card/95 backdrop-blur-md border-b border-border z-50">
         <div className="container mx-auto px-4 lg:px-6">
