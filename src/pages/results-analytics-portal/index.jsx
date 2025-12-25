@@ -715,7 +715,13 @@ const ResultsAnalyticsPortal = () => {
 
       {/* Mobile Print Warning */}
       {showMobilePrintWarning && (
-        <div className="fixed top-0 left-0 w-full z-50 flex items-center justify-center bg-yellow-100 border-b border-yellow-400 py-2 px-4">
+        <div
+          className="fixed left-0 w-full flex items-center justify-center bg-yellow-100 border-b border-yellow-400 py-2 px-4"
+          style={{
+            top: '4rem', // adjust to your header's height
+            zIndex: 1050
+          }}
+        >
           <span className="text-yellow-800 font-semibold text-sm">
             For best results, please print or save your result PDF from a desktop browser.
           </span>
