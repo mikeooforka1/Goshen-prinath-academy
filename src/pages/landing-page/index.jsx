@@ -99,11 +99,11 @@ const LandingPage = () => {
                 background: 'linear-gradient(135deg, #f0f6ff 0%, #e0e7ef 100%)'
               }}
             >
-              {/* Santa Head Icon */}
+              {/* Festive Icon (optional: fireworks or party hat) */}
               <div className="flex justify-center mb-4">
                 <img
-                  src="/assets/images/santa-head.png"
-                  alt="Santa Claus"
+                  src="/assets/images/new-year-hat.png"
+                  alt="New Year Hat"
                   style={{ width: 80, height: 80 }}
                   className="mx-auto drop-shadow-lg"
                   onError={e => { e.target.style.display = 'none'; }}
@@ -111,18 +111,19 @@ const LandingPage = () => {
               </div>
               {/* Festive Icons */}
               <div className="flex justify-center gap-3 mb-2">
-                <Icon name="Gift" size={32} className="text-red-500" />
-                <Icon name="Snowflake" size={32} className="text-blue-400" />
+                <Icon name="Sparkles" size={32} className="text-yellow-500" />
+                <Icon name="PartyPopper" size={32} className="text-pink-400" />
                 <Icon name="Star" size={32} className="text-yellow-400" />
-                <Icon name="Sparkles" size={32} className="text-green-500" />
+                <Icon name="Gift" size={32} className="text-green-500" />
               </div>
               <h2 className="text-2xl font-heading font-bold text-primary mb-2">
-                Merry Christmas & Happy New Year!
+                Happy New Year!
               </h2>
               <p className="text-lg text-muted-foreground mb-4 font-body">
-                Wishing you and your family a joyful Christmas and a prosperous New Year.<br />
-                May your days be filled with peace, love, and success.<br />
-                <span className="font-semibold text-primary">— Goshen Prinath Academy</span>
+                Wishing you a joyful, prosperous, and successful New Year.<br />
+                May 2026 bring you happiness, growth, and new opportunities.<br />
+                <span className="font-semibold text-primary">— Goshen Prinath Academy</span><br />
+                <span className="block mt-2 text-primary font-bold">Happy New Year to you!</span>
               </p>
               <Button
                 variant="primary"
@@ -133,11 +134,11 @@ const LandingPage = () => {
                 <Icon name="CheckCircle" size={20} className="mr-2" />
                 Close
               </Button>
-              {/* Decorative snow at the bottom */}
+              {/* Decorative stars at the bottom */}
               <div className="absolute left-0 right-0 bottom-0 flex justify-center pointer-events-none">
-                <Icon name="Snowflake" size={24} className="text-blue-200 mx-1" />
-                <Icon name="Snowflake" size={28} className="text-blue-100 mx-1" />
-                <Icon name="Snowflake" size={20} className="text-blue-300 mx-1" />
+                <Icon name="Star" size={24} className="text-yellow-200 mx-1" />
+                <Icon name="Star" size={28} className="text-yellow-100 mx-1" />
+                <Icon name="Star" size={20} className="text-yellow-300 mx-1" />
               </div>
             </motion.div>
           </motion.div>
