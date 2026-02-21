@@ -96,8 +96,8 @@ const ResultsTable = ({ results, className = '' }) => {
         <h3 className="font-heading text-lg font-semibold text-foreground">Exam Results</h3>
         <p className="font-body text-sm text-muted-foreground">Complete history of your academic performance</p>
       </div>
-      <div className="w-full overflow-x-auto">
-        <table className="min-w-[800px] w-full table-fixed md:table-auto text-xs md:text-sm border border-border rounded-lg overflow-hidden">
+      <div className="w-full">
+        <table className="w-full table-fixed text-xs md:text-sm border border-border rounded-lg overflow-hidden">
           <thead className="bg-muted">
             <tr>
               <th className="px-2 py-2 border-r border-border bg-muted/50 text-center">Subject</th>

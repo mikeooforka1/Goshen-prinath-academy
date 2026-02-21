@@ -8,19 +8,6 @@ import { MdMenu } from "react-icons/md"; // <-- Import the menu icon
 const LandingPage = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // Modal state
-  const [showXmasModal, setShowXmasModal] = useState(true);
-
-  // Optional: Prevent background scroll when modal is open
-  useEffect(() => {
-    if (showXmasModal) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [showXmasModal]);
-
   const achievements = [
     {
       icon: 'Award',
@@ -79,71 +66,7 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Christmas & New Year Modal */}
-      <AnimatePresence>
-        {showXmasModal && (
-          <motion.div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 24 }}
-              className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center relative border-4 border-primary"
-              style={{
-                boxShadow: '0 8px 48px #2563eb33',
-                background: 'linear-gradient(135deg, #f0f6ff 0%, #e0e7ef 100%)'
-              }}
-            >
-              {/* Festive Icon (optional: fireworks or party hat) */}
-              <div className="flex justify-center mb-4">
-                <img
-                  src="/assets/images/new-year-hat.png"
-                  alt="New Year Hat"
-                  style={{ width: 80, height: 80 }}
-                  className="mx-auto drop-shadow-lg"
-                  onError={e => { e.target.style.display = 'none'; }}
-                />
-              </div>
-              {/* Festive Icons */}
-              <div className="flex justify-center gap-3 mb-2">
-                <Icon name="Sparkles" size={32} className="text-yellow-500" />
-                <Icon name="PartyPopper" size={32} className="text-pink-400" />
-                <Icon name="Star" size={32} className="text-yellow-400" />
-                <Icon name="Gift" size={32} className="text-green-500" />
-              </div>
-              <h2 className="text-2xl font-heading font-bold text-primary mb-2">
-                Happy New Year!
-              </h2>
-              <p className="text-lg text-muted-foreground mb-4 font-body">
-                Wishing you a joyful, prosperous, and successful New Year.<br />
-                May 2026 bring you happiness, growth, and new opportunities.<br />
-                <span className="font-semibold text-primary">— Goshen Prinath Academy</span><br />
-                <span className="block mt-2 text-primary font-bold">Happy New Year to you!</span>
-              </p>
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full mt-2"
-                onClick={() => setShowXmasModal(false)}
-              >
-                <Icon name="CheckCircle" size={20} className="mr-2" />
-                Close
-              </Button>
-              {/* Decorative stars at the bottom */}
-              <div className="absolute left-0 right-0 bottom-0 flex justify-center pointer-events-none">
-                <Icon name="Star" size={24} className="text-yellow-200 mx-1" />
-                <Icon name="Star" size={28} className="text-yellow-100 mx-1" />
-                <Icon name="Star" size={20} className="text-yellow-300 mx-1" />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+     
       {/* Navigation Header */}
       <header className="fixed top-0 left-0 right-0 bg-card/95 backdrop-blur-md border-b border-border z-50">
         <div className="container mx-auto px-4 lg:px-6">
