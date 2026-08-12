@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthHeader from './components/AuthHeader';
 import LoginForm from './components/LoginForm';
 import SecurityBadges from './components/SecurityBadges';
@@ -121,6 +121,26 @@ const LoginAuthentication = () => {
                   onLogin={handleLogin}
                   isLoading={isLoading}
                 />
+
+                <div className="border-t border-border pt-4 text-center">
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    By signing in, you agree to our{' '}
+                    <Link
+                      to="/terms-of-service"
+                      className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-sm"
+                    >
+                      Terms of Service
+                    </Link>{' '}
+                    and acknowledge our{' '}
+                    <Link
+                      to="/privacy-policy"
+                      className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-sm"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                </div>
               </div>
             </div>
           </div>
