@@ -83,24 +83,111 @@
     <changefreq>monthly</changefreq>
   </url>
 
-  <!-- Add additional important pages for SEO -->
+  <!-- Additional school domain -->
   <url>
-    <loc>https://goshenacademy.site/privacy-policy</loc>
+    <loc>https://goshenprinathacademy.site/</loc>
+    <lastmod>2026-09-25</lastmod>
+    <priority>0.9</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+
+  <!-- Goshen Prinath Academy site -->
+  <url>
+    <loc>https://goshenprinathacademy.site/</loc>
+    <lastmod>2026-09-25</lastmod>
+    <priority>1.0</priority>
+    <changefreq>daily</changefreq>
+  </url>
+
+  <url>
+    <loc>https://goshenprinathacademy.site/landing-page</loc>
+    <priority>0.9</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/about-page</loc>
+    <priority>0.9</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/admissions</loc>
+    <priority>0.9</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/computer-based-testing-cbt-platform</loc>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/login-authentication</loc>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/contact</loc>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+
+  <url>
+    <loc>https://goshenprinathacademy.site/student-dashboard</loc>
+    <priority>0.7</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/teacher-portal</loc>
+    <priority>0.7</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/exam-creation-management</loc>
+    <priority>0.7</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/exam-creation-management/result-portal</loc>
+    <priority>0.6</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/results-analytics-portal</loc>
+    <priority>0.7</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/profile</loc>
+    <priority>0.6</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/account-settings</loc>
+    <priority>0.6</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://goshenprinathacademy.site/post-announcement</loc>
+    <priority>0.5</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+
+  <url>
+    <loc>https://goshenprinathacademy.site/privacy-policy</loc>
     <priority>0.4</priority>
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://goshenacademy.site/terms-of-service</loc>
+    <loc>https://goshenprinathacademy.site/terms-of-service</loc>
     <priority>0.4</priority>
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://goshenacademy.site/faq</loc>
+    <loc>https://goshenprinathacademy.site/faq</loc>
     <priority>0.5</priority>
     <changefreq>monthly</changefreq>
   </url>
   <url>
-    <loc>https://goshenacademy.site/blog</loc>
+    <loc>https://goshenprinathacademy.site/blog</loc>
     <priority>0.5</priority>
     <changefreq>weekly</changefreq>
   </url>
