@@ -9,23 +9,28 @@ const LoginAuthentication = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // <-- Use env variable
+  const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
   const handleLogin = async (credentials) => {
     setIsLoading(true);
     setErrorMsg('');
 
     try {
+      const cleanRole = String(credentials.role || '').trim().toLowerCase();
+      const cleanClassName = cleanRole === 'admin' ? '' : String(credentials.className || '').trim();
+      const cleanToken = String(credentials.token || '').trim();
+
       const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
         credentials: 'include',
         body: JSON.stringify({
-          name: credentials.name.trim(),
-          className: credentials.className.trim(),
-          role: String(credentials.role).trim().toLowerCase(),
-          token: credentials.token,
-          term: String(credentials.term).trim().toLowerCase()
+          className: cleanClassName,
+          role: cleanRole,
+          token: cleanToken
         })
       });
 
@@ -37,53 +42,54 @@ const LoginAuthentication = () => {
         return;
       }
 
-      // Ensure _id exists before storing
       if (!result.user || !result.user._id) {
         setErrorMsg('Login failed: Missing user ID.');
         setIsLoading(false);
         return;
       }
 
-      // Store user data in localStorage for global access
-      localStorage.setItem('user', JSON.stringify({
-        name: result.user.name,
-        role: result.user.role,
-        className: result.user.className,
-        term: result.user.term,
-        _id: result.user._id,
+      const sanitizedUser = {
+        name: String(result.user.name || ''),
+        role: String(result.user.role || ''),
+        className: String(result.user.className || ''),
+        term: String(result.user.term || ''),
+        _id: String(result.user._id || ''),
         isAuthenticated: true,
         loginTime: new Date().toISOString()
-      }));
+      };
 
-      localStorage.setItem('userName', result.user.name);
+      localStorage.setItem('user', JSON.stringify(sanitizedUser));
+      localStorage.setItem('userName', sanitizedUser.name);
 
-      // Teacher-specific navigation and storage
       if (result.user.role === 'teacher') {
         localStorage.setItem('teacherData', JSON.stringify({
           ...result.user,
-          _id: result.user._id // Ensure _id is present
+          _id: result.user._id
         }));
         window.location.replace('/teacher-portal');
         setIsLoading(false);
         return;
       }
 
-      // Student-specific navigation and storage
       if (result.user.role === 'student') {
         localStorage.setItem('studentData', JSON.stringify({
           ...result.user,
-          _id: result.user._id // Ensure _id is present
+          _id: result.user._id,
+          gradeLevel: result.user.gradeLevel || result.user.className || "",
+          personal: result.user.personal || {},
+          academic: result.user.academic || {},
+          className: result.user.className || "",
+          term: result.user.term || ""
         }));
         window.location.replace('/student-dashboard');
         setIsLoading(false);
         return;
       }
 
-      // Admin-specific navigation and storage
       if (result.user.role === 'admin') {
         localStorage.setItem('adminData', JSON.stringify({
           ...result.user,
-          _id: result.user._id // Ensure _id is present
+          _id: result.user._id
         }));
         window.location.replace('/admin');
         setIsLoading(false);
@@ -100,12 +106,10 @@ const LoginAuthentication = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Background Pattern */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-secondary/5"></div>
       <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23000000%22%20fill-opacity%3D%220.02%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2230%22%20r%3D%222%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-40"></div>
 
       <div className="relative z-10 min-h-screen flex">
-        {/* Main Content */}
         <div className="flex-1 flex items-center justify-center p-4 lg:p-8">
           <div className="w-full max-w-md">
             <div className="bg-card border border-border rounded-xl shadow-elevation p-6 lg:p-8">
@@ -146,7 +150,6 @@ const LoginAuthentication = () => {
           </div>
         </div>
 
-        {/* Security Information Sidebar - Desktop Only */}
         <div className="hidden lg:flex lg:w-96 lg:items-center lg:justify-center lg:p-8">
           <div className="w-full max-w-sm">
             <SecurityBadges />
@@ -154,7 +157,6 @@ const LoginAuthentication = () => {
         </div>
       </div>
 
-      {/* Mobile Security Info */}
       <div className="lg:hidden bg-muted/30 border-t border-border p-4">
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-center space-x-6 text-xs text-muted-foreground">

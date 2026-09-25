@@ -1,18 +1,26 @@
 import React, { useState } from 'react';
 
-const terms = [
-  { value: 'first', label: 'First Term' },
-  { value: 'second', label: 'Second Term' },
-  { value: 'third', label: 'Third Term' }
-];
-
 const roles = [
   { value: 'student', label: 'Student' },
   { value: 'teacher', label: 'Teacher' },
-  { value: 'admin', label: 'Admin' } // <-- Added admin role
+  { value: 'admin', label: 'Admin' }
 ];
 
-// Spinner SVG
+const classes = [
+  'JSS1', 'JSS2', 'JSS3', 'SS1', 'SS2', 'SS3'
+];
+const sections = ['A', 'B', 'C'];
+
+const classOptions = [];
+classes.forEach(cls => {
+  // Base class option (e.g., JSS1)
+  classOptions.push({ value: cls, label: cls });
+  // Arm/Section options (e.g., JSS1 A, JSS1 B, JSS1 C)
+  sections.forEach(sec => {
+    classOptions.push({ value: `${cls}${sec}`, label: `${cls} ${sec}` });
+  });
+});
+
 const Spinner = () => (
   <svg className="animate-spin h-5 w-5 inline-block mr-2 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -21,8 +29,6 @@ const Spinner = () => (
 );
 
 const LoginForm = ({ onLogin, isLoading }) => {
-  const [name, setName] = useState('');
-  const [term, setTerm] = useState('');
   const [className, setClassName] = useState('');
   const [role, setRole] = useState('');
   const [token, setToken] = useState('');
@@ -30,56 +36,43 @@ const LoginForm = ({ onLogin, isLoading }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // If role is admin, allow login even if className is empty
-    if (role === 'admin') {
-      if (typeof onLogin === 'function') {
-        onLogin({ name, term, className: '', role, token });
-      }
-    } else {
-      if (typeof onLogin === 'function') {
-        onLogin({ name, term, className, role, token });
-      }
+
+    const cleanRole = typeof role === 'string' ? role.trim().toLowerCase() : '';
+    const cleanClass = typeof className === 'string' ? className.trim() : '';
+    const cleanToken = typeof token === 'string' ? token.trim() : '';
+
+    if (!cleanRole || !cleanToken) return;
+    if (cleanRole !== 'admin' && !cleanClass) return;
+
+    if (typeof onLogin === 'function') {
+      onLogin({
+        className: cleanRole === 'admin' ? '' : cleanClass,
+        role: cleanRole,
+        token: cleanToken
+      });
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
+      {/* 1. Select Class */}
       <div>
-        <label className="block text-sm font-medium mb-1">Name</label>
-        <input
-          type="text"
-          className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring"
-          placeholder="Enter your name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          required
-        />
-      </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">Term</label>
+        <label className="block text-sm font-medium mb-1">Class</label>
         <select
           className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring"
-          value={term}
-          onChange={e => setTerm(e.target.value)}
-          required
+          value={className}
+          onChange={e => setClassName(e.target.value)}
+          required={role !== 'admin'}
+          autoComplete="off"
         >
-          <option value="">Select Term</option>
-          {terms.map(t => (
-            <option key={t.value} value={t.value}>{t.label}</option>
+          <option value="">Select Class</option>
+          {classOptions.map(opt => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
       </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">Class</label>
-        <input
-          type="text"
-          className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring"
-          placeholder="Enter class (e.g. SS1, JSS2)"
-          value={className}
-          onChange={e => setClassName(e.target.value)}
-          required={role !== 'admin'} // <-- Only required if not admin
-        />
-      </div>
+
+      {/* 2. Select Role */}
       <div>
         <label className="block text-sm font-medium mb-1">Role</label>
         <select
@@ -87,6 +80,7 @@ const LoginForm = ({ onLogin, isLoading }) => {
           value={role}
           onChange={e => setRole(e.target.value)}
           required
+          autoComplete="off"
         >
           <option value="">Select Role</option>
           {roles.map(r => (
@@ -94,6 +88,8 @@ const LoginForm = ({ onLogin, isLoading }) => {
           ))}
         </select>
       </div>
+
+      {/* 3. Enter Token */}
       <div>
         <label className="block text-sm font-medium mb-1">Password/Token</label>
         <div className="relative">
@@ -103,10 +99,14 @@ const LoginForm = ({ onLogin, isLoading }) => {
             placeholder="Enter your password or token"
             value={token}
             onChange={e => setToken(e.target.value)}
+            maxLength={100}
+            autoComplete="new-password"
+            autoCorrect="off"
+            spellCheck="false"
             required
           />
           <span
-            className="absolute right-3 top-1/2 -translate-y-2 cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
             onClick={() => setShowToken(!showToken)}
             tabIndex={-1}
           >
@@ -123,9 +123,10 @@ const LoginForm = ({ onLogin, isLoading }) => {
           </span>
         </div>
       </div>
+
       <button
         type="submit"
-        className="w-full bg-primary text-white font-semibold py-2 rounded-lg shadow hover:bg-primary-dark transition flex items-center justify-center"
+        className="w-full bg-primary text-white font-semibold py-2 rounded-lg shadow hover:bg-primary-dark transition flex items-center justify-center disabled:opacity-50"
         disabled={isLoading}
       >
         {isLoading ? (
