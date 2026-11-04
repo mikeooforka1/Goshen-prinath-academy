@@ -5,4 +5,4 @@
       "destination": "http://185.218.125.5:5008/api/:path*"
     }
   ]
-}    
+}        
