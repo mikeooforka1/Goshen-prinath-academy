@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 const roles = [
   { value: 'student', label: 'Student' },
@@ -11,6 +11,23 @@ const classes = [
 ];
 const sections = ['A', 'B', 'C'];
 
+const additionalClasses = [
+  'Foundation 3 Champions',
+  'Foundation 3 Super stars',
+  'Grade 1 Champions',
+  'Grade 1 Super Stars',
+  'Grade 2 champions',
+  'Grade 2 super stars',
+  'Grade 3 Champions',
+  'Grade 3 super stars',
+  'Grade 4',
+  'Grade 5',
+  'Kindergarten champions',
+  'Kindergarten superstars',
+  'foundation 1',
+  'foundation 2'
+];
+
 const classOptions = [];
 classes.forEach(cls => {
   // Base class option (e.g., JSS1)
@@ -19,6 +36,10 @@ classes.forEach(cls => {
   sections.forEach(sec => {
     classOptions.push({ value: `${cls}${sec}`, label: `${cls} ${sec}` });
   });
+});
+
+additionalClasses.forEach(cls => {
+  classOptions.push({ value: cls, label: cls });
 });
 
 const Spinner = () => (
@@ -33,6 +54,33 @@ const LoginForm = ({ onLogin, isLoading }) => {
   const [role, setRole] = useState('');
   const [token, setToken] = useState('');
   const [showToken, setShowToken] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [classSearch, setClassSearch] = useState('');
+  const searchInputRef = useRef(null);
+  const dropdownRef = useRef(null);
+
+  // Fast and robust filtering
+  const filteredClassOptions = classOptions.filter(opt =>
+    opt.label.toLowerCase().includes(classSearch.toLowerCase().trim())
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isOpen]);
+
+  const selectedOption = classOptions.find(opt => opt.value === className);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -56,20 +104,72 @@ const LoginForm = ({ onLogin, isLoading }) => {
   return (
     <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
       {/* 1. Select Class */}
-      <div>
+      <div className="relative" ref={dropdownRef}>
         <label className="block text-sm font-medium mb-1">Class</label>
-        <select
-          className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring"
-          value={className}
-          onChange={e => setClassName(e.target.value)}
-          required={role !== 'admin'}
-          autoComplete="off"
+        <div
+          onClick={() => setIsOpen(!isOpen)}
+          className="w-full border rounded-lg px-3 py-2 bg-white cursor-pointer flex items-center justify-between focus:outline-none focus:ring"
+          tabIndex={0}
         >
-          <option value="">Select Class</option>
-          {classOptions.map(opt => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
+          <span className={selectedOption ? "text-gray-900" : "text-gray-400"}>
+            {selectedOption ? selectedOption.label : "Select Class"}
+          </span>
+          <svg className={`h-5 w-5 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        {isOpen && (
+          <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-lg overflow-hidden">
+            {/* Search bar inside dropdown */}
+            <div className="p-2 border-b bg-gray-50">
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder="Search class..."
+                className="w-full border rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring bg-white"
+                value={classSearch}
+                onChange={e => setClassSearch(e.target.value)}
+                onClick={e => e.stopPropagation()}
+                autoComplete="off"
+              />
+            </div>
+            {/* Options list */}
+            <div className="max-h-60 overflow-y-auto">
+              <div
+                onClick={() => {
+                  setClassName('');
+                  setClassSearch('');
+                  setIsOpen(false);
+                }}
+                className="px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 cursor-pointer"
+              >
+                Select Class
+              </div>
+              {filteredClassOptions.length > 0 ? (
+                filteredClassOptions.map(opt => (
+                  <div
+                    key={opt.value}
+                    onClick={() => {
+                      setClassName(opt.value);
+                      setClassSearch('');
+                      setIsOpen(false);
+                    }}
+                    className={`px-3 py-2 text-sm cursor-pointer hover:bg-blue-50 hover:text-blue-600 ${
+                      className === opt.value ? 'bg-blue-50 font-medium text-blue-600' : 'text-gray-700'
+                    }`}
+                  >
+                    {opt.label}
+                  </div>
+                ))
+              ) : (
+                <div className="px-3 py-3 text-sm text-gray-400 text-center">
+                  No classes found
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 2. Select Role */}
