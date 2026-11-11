@@ -12,6 +12,8 @@ const classes = [
 const sections = ['A', 'B', 'C'];
 
 const additionalClasses = [
+  'foundation 1',
+  'foundation 2',
   'Foundation 3 Champions',
   'Foundation 3 Super stars',
   'Grade 1 Champions',
@@ -24,8 +26,6 @@ const additionalClasses = [
   'Grade 5',
   'Kindergarten champions',
   'Kindergarten superstars',
-  'foundation 1',
-  'foundation 2'
 ];
 
 const classOptions = [];
