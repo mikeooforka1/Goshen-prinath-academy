@@ -20,6 +20,7 @@ import TeacherPortal from './pages/teacher-portal';
 import ContactPage from './pages/contact';
 import PrivacyPolicy from './pages/privacy-policy';
 import TermsOfService from './pages/terms-of-service';
+import TermsOfUse from './pages/terms-of-use';
 import ResultPortal from './pages/exam-creation-management/components/ResultPortal';
 import PostAnnouncement from './pages/teacher-portal/components/post-announcement';
 import AdminDashboard from './pages/admin';
@@ -184,6 +185,7 @@ const Routes = () => {
               <Route path="/login-authentication" element={<PublicRoute element={LoginAuthentication} />} />
               <Route path="/privacy-policy" element={<PublicRoute element={PrivacyPolicy} />} />
               <Route path="/terms-of-service" element={<PublicRoute element={TermsOfService} />} />
+              <Route path="/terms-of-use" element={<PublicRoute element={TermsOfUse} />} />
               {/* Protected/dashboard pages */}
               <Route
                 path="/admissions"

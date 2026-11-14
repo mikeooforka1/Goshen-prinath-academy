@@ -144,6 +144,10 @@ const LoginAuthentication = () => {
                     </Link>
                     .
                   </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Please also review our{' '}
+                    <Link to="/terms-of-use" className="font-medium text-primary hover:underline">Terms of Use</Link>.
+                  </p>
                 </div>
               </div>
             </div>
