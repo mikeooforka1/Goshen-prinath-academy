@@ -62,7 +62,7 @@ const RoleBasedHeader = ({
     // Optionally, clear cookies if used for auth
     // document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
     // Redirect to landing page (not login)
-    window.location.replace('/landing-page');
+    window.location.replace('/login-authentication');
   };
 
   const navigationItems = getNavigationItems();
