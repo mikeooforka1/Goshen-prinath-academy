@@ -52,6 +52,101 @@ const ResultsAnalyticsPortal = () => {
 
   const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
+  // Classes are loaded exclusively from the backend. The request is cancellable
+  // so an unmounted page never receives stale state updates.
+  const [classOptions, setClassOptions] = useState([]);
+  const [isLoadingClasses, setIsLoadingClasses] = useState(true);
+  const [classesError, setClassesError] = useState('');
+  const [classesReloadKey, setClassesReloadKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchClasses = async () => {
+      setIsLoadingClasses(true);
+      setClassesError('');
+
+      try {
+        if (!API_BASE_URL) {
+          throw new Error('The API base URL is not configured.');
+        }
+
+        const response = await fetch(`${API_BASE_URL}/api/user/classes/all`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          throw new Error(`Unable to load classes (${response.status}).`);
+        }
+
+        const payload = await response.json();
+        const records = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.classes)
+            ? payload.classes
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : Array.isArray(payload?.data?.classes)
+                ? payload.data.classes
+                : [];
+
+        if (!Array.isArray(records)) {
+          throw new Error('The classes response has an unsupported format.');
+        }
+
+        // Deduplicate case-insensitively while preserving the backend's
+        // original class value for the existing results API request.
+        const uniqueClasses = new Map();
+
+        records.forEach(record => {
+          const rawClass = typeof record === 'string'
+            ? record
+            : record?.className || record?.id || record?.value || record?.name || '';
+
+          const classValue = String(rawClass).trim();
+          if (!classValue) return;
+
+          const normalizedKey = classValue.toLocaleLowerCase();
+          if (!uniqueClasses.has(normalizedKey)) {
+            uniqueClasses.set(normalizedKey, classValue);
+          }
+        });
+
+        const sortedClasses = Array.from(uniqueClasses.values()).sort((a, b) =>
+          a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+        );
+
+        if (!sortedClasses.length) {
+          throw new Error('No classes were returned by the backend.');
+        }
+
+        setClassOptions(sortedClasses);
+
+        // Match the saved student's class to the backend's canonical spelling.
+        setSelectedClass(currentClass => {
+          if (!currentClass) return currentClass;
+          return sortedClasses.find(
+            className => className.toLocaleLowerCase() === String(currentClass).trim().toLocaleLowerCase()
+          ) || currentClass;
+        });
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          setClassOptions([]);
+          setClassesError(error.message || 'Unable to load classes from the backend.');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingClasses(false);
+        }
+      }
+    };
+
+    fetchClasses();
+    return () => controller.abort();
+  }, [API_BASE_URL, classesReloadKey]);
+
   // Fetch real subjects and exam types from backend
   
   // Fetch results pushed by teacher for this student and term
@@ -339,16 +434,6 @@ const ResultsAnalyticsPortal = () => {
     link.click();
   };
 
-  const allClassOptions = [
-    'JSS1', 'JSS2', 'JSS3', 'SS1', 'SS2', 'SS3'
-  ];
-
-  // Helper to check if previous class should be shown
-  const showPreviousClass =
-    studentData?.className &&
-    !allClassOptions.includes(studentData.className) &&
-    selectedClass !== studentData.className;
-
   // Reset results/loading when class/term changes before "Continue"
   useEffect(() => {
     if (!hasSelected) {
@@ -395,24 +480,40 @@ const ResultsAnalyticsPortal = () => {
                   value={selectedClass}
                   onChange={e => setSelectedClass(e.target.value)}
                   className="border rounded px-3 py-2"
+                  disabled={isLoadingClasses || classOptions.length === 0}
                 >
-                  <option value="">Select Class</option>
-                  {allClassOptions.map(cls => (
-                    <option key={cls} value={cls}>{cls}</option>
+                  <option value="">
+                    {isLoadingClasses ? 'Loading classes...' : 'Select Class'}
+                  </option>
+                  {classOptions.map(cls => (
+                    <option key={cls.toLocaleLowerCase()} value={cls}>{cls}</option>
                   ))}
-                  {showPreviousClass && (
-                    <option value={studentData.className}>{studentData.className} (Previous)</option>
-                  )}
                 </select>
+                {classesError && (
+                  <div className="mt-2 text-sm text-red-600" role="alert">
+                    <span>{classesError}</span>
+                    <button
+                      type="button"
+                      className="ml-2 underline font-medium"
+                      onClick={() => setClassesReloadKey(key => key + 1)}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
             <Button
               variant="default"
               onClick={() => {
-                if (selectedTerm && selectedClass) {
+                if (selectedTerm && selectedClass && classOptions.some(
+                  cls => cls.toLocaleLowerCase() === String(selectedClass).trim().toLocaleLowerCase()
+                )) {
                   setHasSelected(true);
+                } else if (!classOptions.length) {
+                  alert('Classes are not available yet. Please retry loading classes.');
                 } else {
-                  alert('Please select both class and term.');
+                  alert('Please select a valid class and term.');
                 }
               }}
               className="w-full"

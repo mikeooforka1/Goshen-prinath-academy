@@ -145,58 +145,15 @@ const StudentDashboard = () => {
 
             {/* Right Column - Secondary Content */}
             <div className="space-y-6">
-              <AcademicCalendarWidget />
+             
 
-              {/* Additional Stats Card */}
-              <div className="bg-card border border-border rounded-lg p-6">
-                <div className="flex items-center space-x-3 mb-4">
-                  <div className="w-10 h-10 bg-success rounded-full flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-heading font-semibold text-foreground">Academic Progress</h3>
-                    <p className="text-sm font-body text-muted-foreground">This semester</p>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-body text-muted-foreground">Attendance</span>
-                    <span className="text-sm font-mono font-medium text-success">{/* attendance % */}</span>
-                  </div>
-                  <div className="w-full bg-muted rounded-full h-2">
-                    <div className="bg-success h-2 rounded-full" style={{ width: '0%' }}></div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-body text-muted-foreground">Assignments</span>
-                    <span className="text-sm font-mono font-medium text-primary">{/* assignments count */}</span>
-                  </div>
-                  <div className="w-full bg-muted rounded-full h-2">
-                    <div className="bg-primary h-2 rounded-full" style={{ width: '0%' }}></div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-body text-muted-foreground">Exams Completed</span>
-                    <span className="text-sm font-mono font-medium text-secondary">{/* exams count */}</span>
-                  </div>
-                  <div className="w-full bg-muted rounded-full h-2">
-                    <div className="bg-secondary h-2 rounded-full" style={{ width: '0%' }}></div>
-                  </div>
-                </div>
-              </div>
+             
 
-              {/* Achievement Badges */}
-              <div className="bg-card border border-border rounded-lg p-6">
-                <h3 className="font-heading font-semibold text-foreground mb-4">Recent Achievements</h3>
-                <div className="space-y-3">
-                  {/* Render achievements dynamically or leave empty */}
-                </div>
-              </div>
+            
             </div>
           </div>
 
           {/* Resource Library Section */}
-          <ResourceLibrarySection />
         </div>
       </main>
     </div>

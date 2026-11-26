@@ -22,15 +22,7 @@ const QuickActionButtons = ({ className = '' }) => {
       path: '/results-analytics-portal',
       badge: null
     },
-    {
-      id: 'browse-resources',
-      title: 'Browse Resources',
-      description: 'Access study materials and library',
-      icon: 'BookOpen',
-      color: 'bg-secondary text-secondary-foreground',
-      path: '#resources',
-      badge: 5
-    }
+   
   ];
 
   const handleActionClick = (action) => {
