@@ -4,6 +4,15 @@ import Button from '../../../components/ui/Button';
 
 const QuickActionButtons = ({ className = '' }) => {
   const quickActions = [
+     {
+      id: 'check-results',
+      title: 'Check Results',
+      description: 'View your grades and performance',
+      icon: 'BarChart3',
+      color: 'bg-success text-success-foreground',
+      path: '/results-analytics-portal',
+      badge: null
+    },
     {
       id: 'take-exam',
       title: 'Take Exam',
@@ -13,15 +22,7 @@ const QuickActionButtons = ({ className = '' }) => {
       path: '/computer-based-testing-cbt-platform',
       badge: null
     },
-    {
-      id: 'view-results',
-      title: 'View Results',
-      description: 'Check your grades and performance',
-      icon: 'BarChart3',
-      color: 'bg-success text-success-foreground',
-      path: '/results-analytics-portal',
-      badge: null
-    },
+   
    
   ];
 

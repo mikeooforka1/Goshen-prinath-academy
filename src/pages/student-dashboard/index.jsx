@@ -135,23 +135,23 @@ const StudentDashboard = () => {
             className="mb-8"
           />
 
-          {/* Main Dashboard Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            {/* Left Column - Primary Content */}
-            <div className="lg:col-span-2 space-y-6">
-              <QuickActionButtons />
-              <AnnouncementsCarousel />
+          {/* Main Dashboard Content */}
+          <section
+            aria-label="Student dashboard actions and announcements"
+            className="mb-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2 lg:gap-8"
+          >
+            <div className="min-w-0 h-full">
+              <div className="h-full overflow-hidden rounded-2xl">
+                <QuickActionButtons />
+              </div>
             </div>
 
-            {/* Right Column - Secondary Content */}
-            <div className="space-y-6">
-             
-
-             
-
-            
+            <div className="min-w-0 h-full">
+              <div className="h-full overflow-hidden rounded-2xl">
+                <AnnouncementsCarousel />
+              </div>
             </div>
-          </div>
+          </section>
 
           {/* Resource Library Section */}
         </div>
