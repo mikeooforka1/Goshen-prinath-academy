@@ -28,19 +28,56 @@ const additionalClasses = [
   'Kindergarten superstars',
 ];
 
-const classOptions = [];
+const frontendClassOptions = [];
 classes.forEach(cls => {
   // Base class option (e.g., JSS1)
-  classOptions.push({ value: cls, label: cls });
+  frontendClassOptions.push({ value: cls, label: cls });
   // Arm/Section options (e.g., JSS1 A, JSS1 B, JSS1 C)
   sections.forEach(sec => {
-    classOptions.push({ value: `${cls}${sec}`, label: `${cls} ${sec}` });
+    frontendClassOptions.push({ value: `${cls}${sec}`, label: `${cls} ${sec}` });
   });
 });
 
 additionalClasses.forEach(cls => {
-  classOptions.push({ value: cls, label: cls });
+  frontendClassOptions.push({ value: cls, label: cls });
 });
+
+// Compare class names without case or whitespace differences so frontend
+// defaults and database values cannot create duplicate dropdown entries.
+const normalizeClassKey = (value) =>
+  String(value || '').trim().replace(/\s+/g, '').toLocaleLowerCase();
+
+const mergeClassOptions = (databaseClasses = []) => {
+  const merged = [];
+  const seen = new Set();
+
+  // Deduplicate frontend defaults as well as database values.
+  frontendClassOptions.forEach(option => {
+    const key = normalizeClassKey(option.value);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    merged.push(option);
+  });
+
+  databaseClasses.forEach(item => {
+    const rawName = typeof item === 'string'
+      ? item
+      : item?.className || item?.name || item?.value || item?.label;
+    if (typeof rawName !== 'string') return;
+
+    const value = rawName.trim().replace(/\s+/g, ' ');
+    const key = normalizeClassKey(value);
+    if (!key || seen.has(key)) return;
+
+    seen.add(key);
+    merged.push({ value, label: value });
+  });
+
+  // Natural sorting keeps JSS2 before JSS10 while retaining predictable labels.
+  return merged.sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' })
+  );
+};
 
 const Spinner = () => (
   <svg className="animate-spin h-5 w-5 inline-block mr-2 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -58,6 +95,55 @@ const LoginForm = ({ onLogin, isLoading }) => {
   const [classSearch, setClassSearch] = useState('');
   const searchInputRef = useRef(null);
   const dropdownRef = useRef(null);
+  const [classOptions, setClassOptions] = useState(frontendClassOptions);
+  const [isLoadingClasses, setIsLoadingClasses] = useState(false);
+  const [classFetchError, setClassFetchError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const apiBaseUrl = (process.env.REACT_APP_API_BASE_URL || '').replace(/\/$/, '');
+
+    const fetchAvailableClasses = async () => {
+      setIsLoadingClasses(true);
+      setClassFetchError('');
+
+      try {
+        const response = await fetch(`${apiBaseUrl}/api/user/classes/all`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          throw new Error(`Class list request failed (${response.status}).`);
+        }
+
+        const payload = await response.json();
+        const databaseClasses = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.classes)
+            ? payload.classes
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+
+        setClassOptions(mergeClassOptions(databaseClasses));
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        // Keep the complete frontend class list available if the API is
+        // temporarily unavailable; login should not be blocked by this lookup.
+        setClassOptions(mergeClassOptions());
+        setClassFetchError('Live class list is temporarily unavailable. Showing the standard class list.');
+        console.error('Unable to fetch available classes:', error);
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingClasses(false);
+      }
+    };
+
+    fetchAvailableClasses();
+    return () => controller.abort();
+  }, []);
 
   // Fast and robust filtering
   const filteredClassOptions = classOptions.filter(opt =>
@@ -169,6 +255,12 @@ const LoginForm = ({ onLogin, isLoading }) => {
               )}
             </div>
           </div>
+        )}
+        {isLoadingClasses && (
+          <p className="mt-1 text-xs text-gray-500" role="status">Refreshing available classes...</p>
+        )}
+        {!isLoadingClasses && classFetchError && (
+          <p className="mt-1 text-xs text-amber-700" role="status">{classFetchError}</p>
         )}
       </div>
 
