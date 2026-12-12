@@ -17,11 +17,128 @@ const SUBJECTS_KEY = (teacherData, selectedTerm) =>
   `resultPortal_subjects_${teacherData?.className || ''}_${selectedTerm || ''}`;
 
 const getDefaultSubjects = (className) => {
+  if (/pre\s*foundation|prefoundation|\bfoundation\b|kindergarten|\bkg\b|\bgrade\s*\d+/i.test(Array.isArray(className) ? className.join(' ') : (className || ''))) return [];
   if (/jss1|jss2|jss3/i.test(className || '')) {
     return ['Mathematics', 'English'];
   }
   return ['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry'];
 };
+
+// Early-years report formats are based on the school's supplied report sheets.
+// Grade classes use the supplied Kindergarten academic/development layout until
+// a separate Grade report sheet is provided.
+const KINDERGARTEN_SUBJECTS = [
+  'ENGLISH GRAMMAR',
+  'ENGLISH COMPOSITION/CREATIVE WRITING',
+  'ENGLISH COMPREHENSION',
+  'ENGLISH PHONICS/DICTION',
+  'ENGLISH LITERATURE/POETRY',
+  'VERBAL/NON-VERBAL REASONING',
+  'MATHEMATICS',
+  'QUANTITATIVE REASONING',
+  'SOCIAL STUDIES',
+  'HISTORY/CURRENT AFFAIRS',
+  'BASIC SCIENCE AND TECHNOLOGY',
+  'RELIGIOUS AND NATIONAL VALUES',
+  'VOCATIONAL APTITUDE',
+  'LANGUAGE: IGBO',
+  'LANGUAGE: FRENCH',
+  'CULTURAL AND CREATIVE ARTS',
+  'HANDWRITING',
+  'PREVOCATIONAL STUDIES'
+];
+
+const KINDERGARTEN_DEVELOPMENT = [
+  'Delight',
+  'Fluency',
+  'Respectful',
+  'Resourcefulness/Organization of school and personal belongings',
+  'Attentiveness during lessons',
+  'Staff relation',
+  'Pupil relation-plays and works well',
+  'Self-control',
+  'Willingness',
+  'Accepts responsibility for action',
+  'Speed in completion of work given',
+  'Follows and Adheres to class/rules and Procedures',
+  'Work cooperatively with others',
+  'Does his/her best work',
+  'Shows self-control',
+  'Completes homework/project',
+  'Treats others with respect'
+];
+
+const KINDERGARTEN_LEARNING = [
+  'Visual-Spatial Learner',
+  'Auditory (hearing) Learner',
+  'Bodily Kinesthetic Learner',
+  'Logical (Mathematical) Learner',
+  'Inter-personal (dependent-on)',
+  'Intra-personal (Individualistic) Learner',
+  'Musical Learner',
+  'Naturalistic Learner'
+];
+
+const PRE_FOUNDATION_GROUPS = [
+  { title: 'NUMBER WORK', items: ['Can count', 'Can Write', 'Can Trace'] },
+  { title: 'READING READINESS (Phonics & Literacy)', items: ['Can Identify Sounds', 'Identify Trace and Write Alphabet'] },
+  { title: 'BASIC CONCEPT', items: ['Recognizes and Draw Geometric Shapes', 'Recognizes Colours', 'Arts and Creativity'] },
+  { title: 'GENERAL KNOWLEDGE', items: ['Practical life activity', 'World around me (science)', 'Where we live (social studies)', 'God loves me (C.R.S)', 'Health talk', 'Etiquette (minding my manners)', 'Story and rhyme s/story and reading'] },
+  { title: 'OVERALL ACADEMIC PERFORMANCE', items: ['Overall Academic Performance'] },
+  { title: 'SOCIAL DEVELOPMENT', items: ['Focuses and participates in Group/circle time', 'Completes a given task', 'Uses his/her manners'] }
+];
+
+// Foundation Termly Academic Report — transcribed from the supplied two-page sheet.
+const FOUNDATION_GROUPS = [
+  {
+    title: 'NUMBER WORK',
+    items: ['Can count', 'Can recognize numbers', 'Can write numbers', 'Can compute (add, subtract)']
+  },
+  {
+    title: 'READING READINESS (Phonics & Literacy)',
+    items: [
+      'Name recognition',
+      'Writing',
+      'Can identify sound',
+      'Recognize initial sounds',
+      'Recognize final sounds',
+      'Identify and write letters Aa - Zz',
+      'Blending of sounds to make words',
+      'Comprehensive: recalls stories, poems, rhymes, etc.',
+      'Accuracy and sequencing'
+    ]
+  },
+  {
+    title: 'BASIC CONCEPT',
+    items: ['Recognizes and draws geometric shapes', 'Recognizes colours', 'Arts and creativity']
+  },
+  {
+    title: 'GENERAL KNOWLEDGE',
+    items: [
+      'Practical life activity',
+      'World around me (science)',
+      'Where we live (social studies)',
+      'God loves me (C.R.S)',
+      'Health talk',
+      'Etiquette (minding my manners)',
+      'Story and rhyme/story and reading',
+      'Language (Handwriting)'
+    ]
+  },
+  { title: 'OVERALL ACADEMIC PERFORMANCE', items: ['Overall Academic Performance'] }
+];
+
+const getClassReportType = (className) => {
+  const value = Array.isArray(className) ? className.join(' ') : String(className || '');
+  const normalized = value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/pre\s*foundation|prefoundation/.test(normalized)) return 'pre-foundation';
+  if (/kindergarten|\bkg\b/.test(normalized)) return 'kindergarten';
+  if (/\bgrade\s*\d+/.test(normalized)) return 'grade';
+  if (/\bfoundation\b/.test(normalized)) return 'foundation';
+  return 'secondary';
+};
+
+const isEarlyYearsClassName = (className) => getClassReportType(className) !== 'secondary';
 
 // Add this helper function before your ResultPortal component:
 const autoGradeAndRemark = (score) => {
@@ -101,6 +218,8 @@ const ResultPortal = () => {
         subjects: subjects,
         caScores: caScores[studentId] || {},
         ...overall[studentId],
+        reportType: getClassReportType(teacherData.className),
+        reportData: overall[studentId]?.reportData || {},
       };
 
       // Ensure absent is set as (nil) if 0
@@ -172,79 +291,78 @@ const ResultPortal = () => {
         }
     }, [teacherData, selectedTerm]);
 
-    // Map fetched results to local state and track pushed status
+    // Reconcile result data and publication badges from the backend.
+    // The Overall record is the single source of truth for each student's badge.
     useEffect(() => {
-        if (teacherResults.length && students.length && subjects.length) {
-            const newResults = { ...results };
-            const newCaScores = { ...caScores };
-            const newPushedMap = { ...pushedMap };
-            const newInitialStudentData = { ...initialStudentData };
-            students.forEach(student => {
-                newResults[student._id] = { ...(results[student._id] || {}) };
-                newCaScores[student._id] = { ...(caScores[student._id] || {}) };
-                const studentResults = teacherResults.filter(r => r.studentId === student._id);
-                const pushed = studentResults.some(r => r.pushed === true);
-                newPushedMap[student._id] = pushed;
-                // Save initial data for change detection
-                const overallResult = studentResults.find(r => r.subject === 'Overall') || {};
-                newInitialStudentData[student._id] = {
-                  results: { ...newResults[student._id] },
-                  caScores: { ...newCaScores[student._id] },
-                  overall: { ...overall[student._id], ...overallResult }
-                };
-                subjects.forEach(subject => {
-                    // Only update if found in teacherResults AND subject is in tray
-                    const foundExam = studentResults.find(
-                        r => r.subject === subject
-                    );
-                    if (foundExam && foundExam.score !== undefined && foundExam.score !== null) {
-                        newResults[student._id][subject] = foundExam.score;
-                        // Map all subject fields
-                        newResults[student._id][`${subject}_project`] = foundExam.projectScore ?? '';
-                        newResults[student._id][`${subject}_cat1`] = foundExam.firstCatScore ?? '';
-                        newResults[student._id][`${subject}_cat2`] = foundExam.secondCatScore ?? '';
-                        newResults[student._id][`${subject}_exam`] = foundExam.examScore ?? '';
-                        newResults[student._id][`${subject}_maxScore`] = foundExam.maxScore ?? '';
-                        newResults[student._id][`${subject}_minScore`] = foundExam.minScore ?? '';
-                        newResults[student._id][`${subject}_grade`] = foundExam.grade ?? '';
-                        newResults[student._id][`${subject}_remark`] = foundExam.remark ?? '';
-                    }
-                    // C/A score
-                    const foundCA = studentResults.find(
-                        r => r.subject === `${subject} C/A`
-                    );
-                    if (foundCA && foundCA.score !== undefined && foundCA.score !== null) {
-                        newCaScores[student._id][subject] = foundCA.score;
-                    }
-                });
-            });
-            setResults(newResults);
-            setCaScores(newCaScores);
-            setPushedMap(newPushedMap);
-            setInitialStudentData(newInitialStudentData);
+        if (!students.length) {
+            setPushedMap({});
+            return;
+        }
 
-            // Map overall score, header, remarks, key ratings, etc.
-            const newOverall = {};
-            students.forEach(student => {
-                // Always use the backend "Overall" result as source of truth
-                const found = teacherResults.find(
-                    r => r.studentId === student._id && r.subject === 'Overall'
-                );
-                if (found) {
-                    newOverall[student._id] = { ...found };
-                } else {
-                    // If not found, preserve any local unsaved edits
-                    newOverall[student._id] = overall[student._id] || {};
+        const getResultStudentId = record => String(record?.studentId?._id || record?.studentId || '');
+        const recordsByStudent = new Map();
+        teacherResults.forEach(record => {
+            const id = getResultStudentId(record);
+            if (!id) return;
+            if (!recordsByStudent.has(id)) recordsByStudent.set(id, []);
+            recordsByStudent.get(id).push(record);
+        });
+
+        const newResults = { ...results };
+        const newCaScores = { ...caScores };
+        const newPushedMap = {};
+        const newInitialStudentData = { ...initialStudentData };
+        const newOverall = {};
+
+        students.forEach(student => {
+            const studentId = String(student._id);
+            const studentRecords = recordsByStudent.get(studentId) || [];
+            const overallRecord = studentRecords.find(record => record.subject === 'Overall') || null;
+
+            newResults[studentId] = { ...(results[studentId] || {}) };
+            newCaScores[studentId] = { ...(caScores[studentId] || {}) };
+            newPushedMap[studentId] = overallRecord?.pushed === true;
+            newOverall[studentId] = overallRecord ? { ...overallRecord } : (overall[studentId] || {});
+
+            subjects.forEach(subject => {
+                const foundExam = studentRecords.find(record => record.subject === subject);
+                if (foundExam && foundExam.score !== undefined && foundExam.score !== null) {
+                    newResults[studentId][subject] = foundExam.score;
+                    newResults[studentId][`${subject}_project`] = foundExam.projectScore ?? '';
+                    newResults[studentId][`${subject}_cat1`] = foundExam.firstCatScore ?? '';
+                    newResults[studentId][`${subject}_cat2`] = foundExam.secondCatScore ?? '';
+                    newResults[studentId][`${subject}_exam`] = foundExam.examScore ?? '';
+                    newResults[studentId][`${subject}_maxScore`] = foundExam.maxScore ?? '';
+                    newResults[studentId][`${subject}_minScore`] = foundExam.minScore ?? '';
+                    newResults[studentId][`${subject}_grade`] = foundExam.grade ?? '';
+                    newResults[studentId][`${subject}_remark`] = foundExam.remark ?? '';
+                }
+                const foundCA = studentRecords.find(record => record.subject === `${subject} C/A`);
+                if (foundCA && foundCA.score !== undefined && foundCA.score !== null) {
+                    newCaScores[studentId][subject] = foundCA.score;
                 }
             });
-            setOverall(newOverall);
-        }
-    // eslint-disable-next-line
+
+            newInitialStudentData[studentId] = {
+                results: { ...newResults[studentId] },
+                caScores: { ...newCaScores[studentId] },
+                overall: { ...(newOverall[studentId] || {}) }
+            };
+        });
+
+        setResults(newResults);
+        setCaScores(newCaScores);
+        setPushedMap(newPushedMap);
+        setInitialStudentData(newInitialStudentData);
+        setOverall(newOverall);
+    // Local edits are intentionally not dependencies; backend refreshes drive this reconciliation.
+    
     }, [teacherResults, students, subjects]);
 
     // Merge backend subjects into tray ONLY if tray is empty (first load, e.g. on a new device)
 useEffect(() => {
   if (
+    !isEarlyYearsClassName(teacherData?.className) &&
     teacherResults.length &&
     students.length &&
     teacherData?.className &&
@@ -313,6 +431,10 @@ useEffect(() => {
 // Load subjects from localStorage (or fallback to default ONLY if tray is empty)
 useEffect(() => {
   if (teacherData?.className && selectedTerm) {
+    if (isEarlyYearsClassName(teacherData.className)) {
+      setSubjects([]);
+      return;
+    }
     const key = SUBJECTS_KEY(teacherData, selectedTerm);
     const saved = localStorage.getItem(key);
     if (saved) {
@@ -362,7 +484,7 @@ useEffect(() => {
     // ...existing code...
 
 useEffect(() => {
-    if (students.length && subjects.length) {
+    if (!isEarlyYearsClassName(teacherData?.className) && students.length && subjects.length) {
         const newOverall = { ...overall };
         const scoresArr = students.map(student => {
             const studentId = student._id;
@@ -425,7 +547,7 @@ useEffect(() => {
         setOverall(newOverall);
     }
 // eslint-disable-next-line
-}, [results, caScores, students, subjects]);
+}, [results, caScores, students, subjects, teacherData]);
 
     // Add new subject to tray
     const handleAddSubject = () => {
@@ -617,103 +739,161 @@ useEffect(() => {
         const hasOverall = overall?.[student._id]?.overallScore !== undefined &&
           overall?.[student._id]?.overallScore !== '' &&
           overall?.[student._id]?.overallScore !== null;
-        return !hasSubjectScore && !hasOverall;
+        const reportData = overall?.[student._id]?.reportData || {};
+        const hasEarlyYearsData = Object.values(reportData).some(section =>
+          section && typeof section === 'object'
+            ? Object.values(section).some(value => value !== '' && value !== null && value !== undefined)
+            : value !== '' && value !== null && value !== undefined
+        );
+        return !hasSubjectScore && !hasOverall && !hasEarlyYearsData;
       });
     };
 
-    // Submit results for all students (Push All)
-    const handleSubmitResults = async () => {
-        setIsSubmitting(true);
-        setSuccessMsg('');
-        setErrorMsg('');
-
-        // Check for students with empty results
-        const emptyStudents = getStudentsWithEmptyResults();
-        if (emptyStudents.length > 0) {
-          setErrorMsg(
-            `Cannot push results. The following students have no result data entered: ${emptyStudents
-              .map(s => s.name || s._id)
-              .join(', ')}. Please enter at least one subject or overall score for each student before pushing.`
-          );
-          setIsSubmitting(false);
-          return;
-        }
-
-        let allSuccess = true;
-        let failedStudents = [];
-
-        try {
-            for (const student of students) {
-                const payload = buildSaveAllPayload(student._id);
-                payload.pushed = true;
-                console.log('Payload being pushed:', payload);
-                const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                });
-                const data = await res.json();
-                if (!data.success) {
-                    allSuccess = false;
-                    failedStudents.push(student.name || student._id);
-                }
-            }
-            if (allSuccess) {
-                setSuccessMsg('Results have been successfully pushed to students.');
-            } else {
-                setErrorMsg(`Failed to push results for: ${failedStudents.join(', ')}. Please try again.`);
-            }
-        } catch (err) {
-            setErrorMsg('Failed to push results. Please try again.');
-        }
-        setIsSubmitting(false);
-        setTimeout(() => {
-            fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
-              credentials: 'include'
-            })
-              .then(res => res.json())
-              .then(data => setTeacherResults(Array.isArray(data) ? data : []));
-        }, 500);
+    // Parse every API response consistently; HTTP failures and application failures
+    // must never be mistaken for a successful publish.
+    const readApiResponse = async response => {
+      const raw = await response.text();
+      let data = {};
+      if (raw) {
+        try { data = JSON.parse(raw); }
+        catch { throw new Error('The server returned an invalid response.'); }
+      }
+      if (!response.ok || data.success === false) {
+        throw new Error(data.error || data.message || `Request failed (${response.status}).`);
+      }
+      return data;
     };
 
-    // Push individual student result
-   // ...existing code...
+    const refreshClassResults = async () => {
+      const response = await fetch(
+        `${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`,
+        { credentials: 'include', headers: { Accept: 'application/json' } }
+      );
+      const data = await readApiResponse(response);
+      if (!Array.isArray(data)) throw new Error('The server returned an invalid class-results list.');
+      setTeacherResults(data);
+      return data;
+    };
 
-// Update handlePushIndividualResult to only push/save the selected student's result (no global max/min logic)
-const handlePushIndividualResult = async (studentId) => {
-  setIsSubmitting(true);
-  setSuccessMsg('');
-  setErrorMsg('');
-  try {
-    // Only push for the selected student (no global max/min logic)
-    const payload = buildSaveAllPayload(studentId);
-    payload.pushed = true;
-    const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
+    const publishStudentsOnBackend = async studentIds => {
+      const response = await fetch(`${API_BASE_URL}/api/results/mark-class-pushed`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ className: teacherData.className, term: selectedTerm, studentIds })
+      });
+      return readApiResponse(response);
+    };
 
-    if (data.success) {
-      setSuccessMsg('Student result has been successfully updated.');
-    } else {
-      setErrorMsg('Failed to update student result. Please try again.');
-    }
-  } catch (err) {
-    setErrorMsg('Failed to update student result. Please try again.');
-  }
-  setIsSubmitting(false);
-  // Refetch results to update pushedMap
-  setTimeout(() => {
-    fetch(`${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`, {
-      credentials: 'include'
-    })
-      .then(res => res.json())
-      .then(data => setTeacherResults(Array.isArray(data) ? data : []));
-  }, 500);
-};
-// ...existing code...
+    // Push all: save every student's latest data first, then publish only the
+    // successfully saved students. The backend confirms the canonical badge state.
+    const handleSubmitResults = async () => {
+      if (isSubmitting || !students.length || !teacherData?.className || !selectedTerm) return;
+      setIsSubmitting(true);
+      setSuccessMsg('');
+      setErrorMsg('');
+
+      const emptyStudents = getStudentsWithEmptyResults();
+      if (emptyStudents.length) {
+        setErrorMsg(`Cannot push results. Complete result data for: ${emptyStudents.map(student => student.name || student._id).join(', ')}.`);
+        setIsSubmitting(false);
+        return;
+      }
+
+      const savedIds = [];
+      const failedStudents = [];
+      try {
+        for (const student of students) {
+          try {
+            const payload = buildSaveAllPayload(student._id);
+            // Save as unpublished. Only the explicit publish endpoint sets the badge.
+            payload.pushed = false;
+            const response = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            await readApiResponse(response);
+            savedIds.push(String(student._id));
+          } catch (error) {
+            failedStudents.push(`${student.name || student._id}: ${error.message}`);
+          }
+        }
+
+        let publishedIds = [];
+        if (savedIds.length) {
+          try {
+            const publishResult = await publishStudentsOnBackend(savedIds);
+            publishedIds = Array.isArray(publishResult.publishedStudentIds)
+              ? publishResult.publishedStudentIds.map(String)
+              : savedIds;
+            setPushedMap(previous => ({ ...previous, ...Object.fromEntries(publishedIds.map(id => [id, true])) }));
+          } catch (error) {
+            failedStudents.push(`Backend publication confirmation: ${error.message}`);
+          }
+        }
+
+        if (!failedStudents.length && publishedIds.length === students.length) {
+          setSuccessMsg('Results have been successfully pushed to all students.');
+        } else {
+          const pendingCount = students.length - publishedIds.length;
+          setErrorMsg(`Push partially completed. Published: ${publishedIds.length}/${students.length}. ${pendingCount} student(s) remain unpublished. ${failedStudents.join(' | ')}`);
+        }
+
+        try { await refreshClassResults(); }
+        catch (error) {
+          setErrorMsg(previous => previous
+            ? `${previous} Status refresh failed: ${error.message}`
+            : `Push request completed, but status refresh failed: ${error.message}`);
+        }
+      } catch (error) {
+        setErrorMsg(error.message || 'Failed to push class results. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+
+    // Individual publish is scoped to one student and uses the same backend
+    // confirmation path as Push All. No unrelated student's data is modified.
+    const handlePushIndividualResult = async studentId => {
+      if (isSubmitting || !studentId || !teacherData?.className || !selectedTerm) return;
+      setIsSubmitting(true);
+      setSuccessMsg('');
+      setErrorMsg('');
+      setPushedMap(previous => ({ ...previous, [studentId]: false }));
+      try {
+        const payload = buildSaveAllPayload(studentId);
+        payload.pushed = false;
+        const saveResponse = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        await readApiResponse(saveResponse);
+
+        const publishResponse = await fetch(`${API_BASE_URL}/api/results/mark-pushed`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ studentId, className: teacherData.className, term: selectedTerm })
+        });
+        await readApiResponse(publishResponse);
+        setPushedMap(previous => ({ ...previous, [studentId]: true }));
+        setSuccessMsg('Student result has been successfully pushed.');
+
+        try { await refreshClassResults(); }
+        catch (error) {
+          setErrorMsg(`Result was pushed, but status refresh failed: ${error.message}`);
+        }
+      } catch (error) {
+        setPushedMap(previous => ({ ...previous, [studentId]: false }));
+        setErrorMsg(error.message || 'Failed to push this student result. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
 
     // Load saved result data for selected student
     useEffect(() => {
@@ -893,6 +1073,30 @@ useEffect(() => {
       }
     }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
 
+    const activeReportType = getClassReportType(teacherData?.className);
+    const isEarlyYearsReport = activeReportType !== 'secondary';
+
+    const handleEarlyReportChange = (studentId, section, field, value) => {
+      setOverall(prev => {
+        const current = prev[studentId] || {};
+        const reportData = current.reportData || {};
+        return {
+          ...prev,
+          [studentId]: {
+            ...current,
+            reportData: {
+              ...reportData,
+              [section]: {
+                ...(reportData[section] || {}),
+                [field]: value
+              }
+            }
+          }
+        };
+      });
+      setHasChanged(prev => ({ ...prev, [studentId]: true }));
+    };
+
     // Term selection before entering main page
     if (!selectedTerm) {
         return (
@@ -958,11 +1162,15 @@ useEffect(() => {
                     </Button>
                     <h2 className="font-heading text-2xl font-bold text-primary mb-2">
                         Enter Result for {selectedStudent.name}
-                        {isPushed && (
-                          <span className="ml-3 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-700 border border-green-300">
-                            <Icon name="CheckCircle" size={14} className="mr-1" /> Pushed
+                        {isPushed && !isChanged ? (
+                          <span className="mt-2 ml-0 inline-flex max-w-full items-center gap-1 rounded-full border border-green-300 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 sm:ml-3" role="status" aria-label="Result successfully pushed">
+                            <Icon name="CheckCircle" size={14} /> Pushed
                           </span>
-                        )}
+                        ) : isPushed && isChanged ? (
+                          <span className="mt-2 ml-0 inline-flex max-w-full items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 sm:ml-3" role="status" aria-label="Result has unpublished changes">
+                            <Icon name="AlertCircle" size={14} /> Changes not pushed
+                          </span>
+                        ) : null}
                     </h2>
                     <div className="bg-card border border-border rounded-xl shadow-lg p-6">
                         {(successMsg || errorMsg) && (
@@ -993,6 +1201,247 @@ useEffect(() => {
                                 setShowIndividualPushConfirm(true);
                             }}
                         >
+                            {isEarlyYearsReport ? (
+                              <div className="space-y-6 mb-6">
+                                {activeReportType === 'foundation' ? (
+                                  <section className="overflow-hidden rounded-xl border border-border">
+                                    <div className="bg-primary/10 px-4 py-3">
+                                      <h3 className="font-heading font-bold text-primary">Foundation Termly Academic Report</h3>
+                                      <p className="mt-1 text-xs text-muted-foreground">Rate each skill using the school's A–D performance key.</p>
+                                    </div>
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full text-sm">
+                                        <thead className="bg-muted">
+                                          <tr>
+                                            <th className="px-3 py-2 text-left">Academic Performance (Using Answer Key)</th>
+                                            <th className="w-56 px-3 py-2 text-left">Total Score Using Answer Key</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {FOUNDATION_GROUPS.map(group => (
+                                            <React.Fragment key={group.title}>
+                                              <tr className="bg-muted/60">
+                                                <td colSpan="2" className="px-3 py-2 font-bold">{group.title}</td>
+                                              </tr>
+                                              {group.items.map(item => (
+                                                <tr key={item} className="border-t border-border">
+                                                  <td className="px-3 py-2">{item}</td>
+                                                  <td className="px-3 py-2">
+                                                    <select
+                                                      className="w-full rounded-lg border border-border bg-background px-3 py-2"
+                                                      value={overall?.[selectedStudent._id]?.reportData?.foundationPerformance?.[item] || ''}
+                                                      onChange={e => handleEarlyReportChange(selectedStudent._id, 'foundationPerformance', item, e.target.value)}
+                                                    >
+                                                      <option value="">Select rating</option>
+                                                      <option value="A">A</option>
+                                                      <option value="B">B</option>
+                                                      <option value="C">C - GOOD</option>
+                                                      <option value="D">D - CAN DO BETTER</option>
+                                                    </select>
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                            </React.Fragment>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    <div className="border-t border-border p-3 text-xs text-muted-foreground">
+                                      Performance key: A · B · C (Good) · D (Can do better).
+                                    </div>
+                                  </section>
+                                ) : activeReportType === 'pre-foundation' ? (
+                                  <section className="overflow-hidden rounded-xl border border-border">
+                                    <div className="bg-primary/10 px-4 py-3">
+                                      <h3 className="font-heading font-bold text-primary">Pre-Foundation Termly Academic Report</h3>
+                                      <p className="text-xs text-muted-foreground mt-1">Rate each skill using the school's A–D performance key.</p>
+                                    </div>
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full text-sm">
+                                        <thead className="bg-muted">
+                                          <tr><th className="px-3 py-2 text-left">Academic Performance</th><th className="px-3 py-2 text-left w-56">Total Score Using Answer Key</th></tr>
+                                        </thead>
+                                        <tbody>
+                                          {PRE_FOUNDATION_GROUPS.map(group => (
+                                            <React.Fragment key={group.title}>
+                                              <tr className="bg-muted/60"><td colSpan="2" className="px-3 py-2 font-bold">{group.title}</td></tr>
+                                              {group.items.map(item => (
+                                                <tr key={item} className="border-t border-border">
+                                                  <td className="px-3 py-2">{item}</td>
+                                                  <td className="px-3 py-2">
+                                                    <select
+                                                      className="w-full rounded-lg border border-border bg-background px-3 py-2"
+                                                      value={overall?.[selectedStudent._id]?.reportData?.performance?.[item] || ''}
+                                                      onChange={e => handleEarlyReportChange(selectedStudent._id, 'performance', item, e.target.value)}
+                                                    >
+                                                      <option value="">Select rating</option>
+                                                      <option value="A">A</option>
+                                                      <option value="B">B</option>
+                                                      <option value="C">C - GOOD</option>
+                                                      <option value="D">D - CAN DO BETTER</option>
+                                                    </select>
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                            </React.Fragment>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    <div className="border-t border-border p-3 text-xs text-muted-foreground">
+                                      Performance key: A · B · C (Good) · D (Can do better)
+                                    </div>
+                                  </section>
+                                ) : (
+                                  <>
+                                    <section className="overflow-hidden rounded-xl border border-border">
+                                      <div className="bg-primary/10 px-4 py-3">
+                                        <h3 className="font-heading font-bold text-primary">
+                                          {activeReportType === 'grade' ? 'Grade Class Academic Report' : 'Kindergarten Academic Report'}
+                                        </h3>
+                                        <p className="text-xs text-muted-foreground mt-1">1st CA (20%) + 2nd CA (20%) + Exam (60%) = Total (100%).</p>
+                                      </div>
+                                      <div className="overflow-x-auto">
+                                        <table className="w-full min-w-[760px] text-sm">
+                                          <thead className="bg-muted">
+                                            <tr>
+                                              <th className="px-3 py-2 text-left">Subject</th>
+                                              <th className="px-3 py-2 text-center">1st CA<br/>(20%)</th>
+                                              <th className="px-3 py-2 text-center">2nd CA<br/>(20%)</th>
+                                              <th className="px-3 py-2 text-center">Exam<br/>(60%)</th>
+                                              <th className="px-3 py-2 text-center">Total<br/>(100%)</th>
+                                              <th className="px-3 py-2 text-center">Grade</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {KINDERGARTEN_SUBJECTS.map(subject => {
+                                              const row = overall?.[selectedStudent._id]?.reportData?.academic?.[subject] || {};
+                                              const ca1 = Number(row.ca1 || 0);
+                                              const ca2 = Number(row.ca2 || 0);
+                                              const exam = Number(row.exam || 0);
+                                              const total = ca1 + ca2 + exam;
+                                              return (
+                                                <tr key={subject} className="border-t border-border hover:bg-muted/30">
+                                                  <td className="px-3 py-2 font-medium">{subject}</td>
+                                                  {['ca1', 'ca2', 'exam'].map((field, index) => (
+                                                    <td key={field} className="px-2 py-2">
+                                                      <input
+                                                        type="number"
+                                                        min="0"
+                                                        max={[20, 20, 60][index]}
+                                                        className="w-20 rounded-lg border border-border bg-background px-2 py-1.5 text-center"
+                                                        value={row[field] ?? ''}
+                                                        onChange={e => handleEarlyReportChange(selectedStudent._id, 'academic', subject, {
+                                                          ...row,
+                                                          [field]: e.target.value,
+                                                          total: (
+                                                            Number(field === 'ca1' ? e.target.value : row.ca1 || 0) +
+                                                            Number(field === 'ca2' ? e.target.value : row.ca2 || 0) +
+                                                            Number(field === 'exam' ? e.target.value : row.exam || 0)
+                                                          )
+                                                        })}
+                                                      />
+                                                    </td>
+                                                  ))}
+                                                  <td className="px-3 py-2 text-center font-bold text-primary">{total}</td>
+                                                  <td className="px-2 py-2">
+                                                    <select
+                                                      className="w-24 rounded-lg border border-border bg-background px-2 py-1.5"
+                                                      value={row.grade || ''}
+                                                      onChange={e => handleEarlyReportChange(selectedStudent._id, 'academic', subject, { ...row, grade: e.target.value })}
+                                                    >
+                                                      <option value="">Grade</option>
+                                                      <option value="E+">E+</option><option value="E">E</option><option value="V.G">V.G</option>
+                                                      <option value="S">S</option><option value="P">P</option><option value="F">F</option>
+                                                    </select>
+                                                  </td>
+                                                </tr>
+                                              );
+                                            })}
+                                            <tr className="border-t-2 border-border bg-muted font-bold">
+                                              <td className="px-3 py-2">OVERALL TOTAL</td>
+                                              <td colSpan="3" className="px-3 py-2 text-right">Total Score</td>
+                                              <td className="px-3 py-2 text-center">
+                                                {KINDERGARTEN_SUBJECTS.reduce((sum, subject) => {
+                                                  const row = overall?.[selectedStudent._id]?.reportData?.academic?.[subject] || {};
+                                                  return sum + Number(row.ca1 || 0) + Number(row.ca2 || 0) + Number(row.exam || 0);
+                                                }, 0)}
+                                              </td>
+                                              <td></td>
+                                            </tr>
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                      <p className="px-3 py-2 text-xs text-muted-foreground border-t border-border">Grading key: E+ 90–100 Exceptional · E 80–89 Excellent · V.G 70–79 Very Good · S 60–69 Satisfactory · P 50–59 Poor · F below 50 Failing.</p>
+                                    </section>
+
+                                    <section className="overflow-hidden rounded-xl border border-border">
+                                      <div className="bg-primary/10 px-4 py-3">
+                                        <h3 className="font-heading font-bold text-primary">Non-Academic Report — Classroom / Behavioral Traits</h3>
+                                        <p className="text-xs text-muted-foreground mt-1">Rate each trait from 1 (Poor) to 5 (Excellent).</p>
+                                      </div>
+                                      <div className="overflow-x-auto">
+                                        <table className="w-full text-sm">
+                                          <thead className="bg-muted"><tr><th className="px-3 py-2 text-left">Trait</th><th className="px-3 py-2 text-left w-48">Total Score</th></tr></thead>
+                                          <tbody>
+                                            {KINDERGARTEN_DEVELOPMENT.map(item => (
+                                              <tr key={item} className="border-t border-border">
+                                                <td className="px-3 py-2">{item}</td>
+                                                <td className="px-3 py-2">
+                                                  <select className="w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.reportData?.development?.[item] || ''} onChange={e => handleEarlyReportChange(selectedStudent._id, 'development', item, e.target.value)}>
+                                                    <option value="">Select score</option>
+                                                    <option value="1">1 - Poor</option><option value="2">2 - Fair</option><option value="3">3 - Good</option><option value="4">4 - Very Good</option><option value="5">5 - Excellent</option>
+                                                  </select>
+                                                </td>
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    </section>
+
+                                    <section className="overflow-hidden rounded-xl border border-border">
+                                      <div className="bg-primary/10 px-4 py-3"><h3 className="font-heading font-bold text-primary">Learning Performance</h3></div>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3">
+                                        {KINDERGARTEN_LEARNING.map(item => (
+                                          <label key={item} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
+                                            <span>{item}</span>
+                                            <select className="rounded-lg border border-border bg-background px-2 py-1.5" value={overall?.[selectedStudent._id]?.reportData?.learning?.[item] || ''} onChange={e => handleEarlyReportChange(selectedStudent._id, 'learning', item, e.target.value)}>
+                                              <option value="">Score</option>
+                                              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                                            </select>
+                                          </label>
+                                        ))}
+                                      </div>
+                                      <div className="border-t border-border p-3">
+                                        <label className="block text-sm font-semibold mb-1">Overall Performance</label>
+                                        <select className="w-full sm:w-64 rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.reportData?.summary?.overallPerformance || ''} onChange={e => handleEarlyReportChange(selectedStudent._id, 'summary', 'overallPerformance', e.target.value)}>
+                                          <option value="">Select overall performance</option>
+                                          <option value="1">1 - Poor</option><option value="2">2 - Fair</option><option value="3">3 - Good</option><option value="4">4 - Very Good</option><option value="5">5 - Excellent</option>
+                                        </select>
+                                      </div>
+                                    </section>
+                                  </>
+                                )}
+
+                                <section className="rounded-xl border border-border p-4">
+                                  <h3 className="font-heading font-bold text-primary mb-3">Attendance & Teacher Comments</h3>
+                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <label className="text-sm">Academic Session<input className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.academicYear || ''} onChange={e => handleOverallChange(selectedStudent._id, 'academicYear', e.target.value)} placeholder="2025/2026"/></label>
+                                    <label className="text-sm">School Opened<input type="number" min="0" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.schoolOpened ?? ''} onChange={e => handleOverallChange(selectedStudent._id, 'schoolOpened', e.target.value)}/></label>
+                                    <label className="text-sm">Days Present<input type="number" min="0" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.present ?? ''} onChange={e => handleOverallChange(selectedStudent._id, 'present', e.target.value)}/></label>
+                                    <label className="text-sm">Days Absent<input type="number" min="0" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.absent ?? ''} onChange={e => handleOverallChange(selectedStudent._id, 'absent', e.target.value)}/></label>
+                                    <label className="text-sm sm:col-span-2">Next Term Begins<input className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.nextTerm || ''} onChange={e => handleOverallChange(selectedStudent._id, 'nextTerm', e.target.value)}/></label>
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                                    <label className="text-sm">Class Teacher's Comment<textarea rows="3" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.teacherComment || ''} onChange={e => handleOverallChange(selectedStudent._id, 'teacherComment', e.target.value)}/></label>
+                                    <label className="text-sm">Head Teacher's Comment<textarea rows="3" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.headTeacherRemark || ''} onChange={e => handleOverallChange(selectedStudent._id, 'headTeacherRemark', e.target.value)}/></label>
+                                    <label className="text-sm">Signature / Date<input className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={overall?.[selectedStudent._id]?.signatureDate || ''} onChange={e => handleOverallChange(selectedStudent._id, 'signatureDate', e.target.value)}/></label>
+                                  </div>
+                                </section>
+                              </div>
+                            ) : (
+                            <>
                             <div className="overflow-x-auto">
                               <table className="min-w-full border-collapse mb-6">
                                 <thead>
@@ -1298,6 +1747,8 @@ useEffect(() => {
                                 />
                               </div>
                             </div>
+                            </>
+                            )}
                             <div className="flex gap-4 mt-4">
                                 {/* 2. In your Save button handler, replace the payload logic with this: */}
                                 <Button
@@ -1374,7 +1825,7 @@ useEffect(() => {
     }
 
     // Otherwise, show the student list
-    const allPushed = students.length > 0 && students.every(s => pushedMap[s._id]);
+    const allPushed = students.length > 0 && students.every(student => pushedMap[student._id] === true && !hasChanged[student._id]);
     const hasAnyEmptyStudent = getStudentsWithEmptyResults().length > 0;
 
     return (
@@ -1447,11 +1898,15 @@ useEffect(() => {
                                     </span>
                                     <span className="font-body font-medium text-foreground">{student.name}</span>
                                     <span className="text-xs text-muted-foreground">{student.className}</span>
-                                    {pushedMap[student._id] && (
-                                      <span className="mt-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-700 border border-green-300">
-                                        <Icon name="CheckCircle" size={14} className="mr-1" /> Pushed
+                                    {pushedMap[student._id] === true && !hasChanged[student._id] ? (
+                                      <span className="mt-2 inline-flex max-w-full items-center justify-center gap-1 rounded-full border border-green-300 bg-green-50 px-3 py-1 text-center text-xs font-semibold text-green-700" role="status" aria-label="Result successfully pushed">
+                                        <Icon name="CheckCircle" size={14} /> Pushed
                                       </span>
-                                    )}
+                                    ) : pushedMap[student._id] === true && hasChanged[student._id] ? (
+                                      <span className="mt-2 inline-flex max-w-full items-center justify-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-center text-xs font-semibold text-amber-800" role="status" aria-label="Result has unpublished changes">
+                                        <Icon name="AlertCircle" size={14} /> Changes not pushed
+                                      </span>
+                                    ) : null}
                                 </div>
                             ))}
                         </div>

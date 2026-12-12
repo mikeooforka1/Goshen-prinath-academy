@@ -8,6 +8,118 @@ import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 import html2canvas from 'html2canvas';
 
+// Report-sheet definitions shared with the teacher Result Portal.
+const KINDERGARTEN_SUBJECTS = [
+  'ENGLISH GRAMMAR',
+  'ENGLISH COMPOSITION/CREATIVE WRITING',
+  'ENGLISH COMPREHENSION',
+  'ENGLISH PHONICS/DICTION',
+  'ENGLISH LITERATURE/POETRY',
+  'VERBAL/NON-VERBAL REASONING',
+  'MATHEMATICS',
+  'QUANTITATIVE REASONING',
+  'SOCIAL STUDIES',
+  'HISTORY/CURRENT AFFAIRS',
+  'BASIC SCIENCE AND TECHNOLOGY',
+  'RELIGIOUS AND NATIONAL VALUES',
+  'VOCATIONAL APTITUDE',
+  'LANGUAGE: IGBO',
+  'LANGUAGE: FRENCH',
+  'CULTURAL AND CREATIVE ARTS',
+  'HANDWRITING',
+  'PREVOCATIONAL STUDIES'
+];
+
+const KINDERGARTEN_DEVELOPMENT = [
+  'Delight',
+  'Fluency',
+  'Respectful',
+  'Resourcefulness/Organization of school and personal belongings',
+  'Attentiveness during lessons',
+  'Staff relation',
+  'Pupil relation-plays and works well',
+  'Self-control',
+  'Willingness',
+  'Accepts responsibility for action',
+  'Speed in completion of work given',
+  'Follows and Adheres to class/rules and Procedures',
+  'Work cooperatively with others',
+  'Does his/her best work',
+  'Shows self-control',
+  'Completes homework/project',
+  'Treats others with respect'
+];
+
+const KINDERGARTEN_LEARNING = [
+  'Visual-Spatial Learner',
+  'Auditory (hearing) Learner',
+  'Bodily Kinesthetic Learner',
+  'Logical (Mathematical) Learner',
+  'Inter-personal (dependent-on)',
+  'Intra-personal (Individualistic) Learner',
+  'Musical Learner',
+  'Naturalistic Learner'
+];
+
+const PRE_FOUNDATION_GROUPS = [
+  { title: 'NUMBER WORK', items: ['Can count', 'Can Write', 'Can Trace'] },
+  { title: 'READING READINESS (Phonics & Literacy)', items: ['Can Identify Sounds', 'Identify Trace and Write Alphabet'] },
+  { title: 'BASIC CONCEPT', items: ['Recognizes and Draw Geometric Shapes', 'Recognizes Colours', 'Arts and Creativity'] },
+  { title: 'GENERAL KNOWLEDGE', items: ['Practical life activity', 'World around me (science)', 'Where we live (social studies)', 'God loves me (C.R.S)', 'Health talk', 'Etiquette (minding my manners)', 'Story and rhyme s/story and reading'] },
+  { title: 'OVERALL ACADEMIC PERFORMANCE', items: ['Overall Academic Performance'] },
+  { title: 'SOCIAL DEVELOPMENT', items: ['Focuses and participates in Group/circle time', 'Completes a given task', 'Uses his/her manners'] }
+];
+
+const FOUNDATION_GROUPS = [
+  {
+    title: 'NUMBER WORK',
+    items: ['Can count', 'Can recognize numbers', 'Can write numbers', 'Can compute (add, subtract)']
+  },
+  {
+    title: 'READING READINESS (Phonics & Literacy)',
+    items: [
+      'Name recognition',
+      'Writing',
+      'Can identify sound',
+      'Recognize initial sounds',
+      'Recognize final sounds',
+      'Identify and write letters Aa - Zz',
+      'Blending of sounds to make words',
+      'Comprehensive: recalls stories, poems, rhymes, etc.',
+      'Accuracy and sequencing'
+    ]
+  },
+  {
+    title: 'BASIC CONCEPT',
+    items: ['Recognizes and draws geometric shapes', 'Recognizes colours', 'Arts and creativity']
+  },
+  {
+    title: 'GENERAL KNOWLEDGE',
+    items: [
+      'Practical life activity',
+      'World around me (science)',
+      'Where we live (social studies)',
+      'God loves me (C.R.S)',
+      'Health talk',
+      'Etiquette (minding my manners)',
+      'Story and rhyme/story and reading',
+      'Language (Handwriting)'
+    ]
+  },
+  { title: 'OVERALL ACADEMIC PERFORMANCE', items: ['Overall Academic Performance'] }
+];
+
+const getStudentReportType = (className, storedType) => {
+  if (['foundation', 'pre-foundation', 'kindergarten', 'grade'].includes(storedType)) return storedType;
+  const normalized = String(className || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  if (/pre\\s*foundation|prefoundation/.test(normalized)) return 'pre-foundation';
+  if (/kindergarten|\\bkg\\b/.test(normalized)) return 'kindergarten';
+  if (/\\bgrade\\s*\\d+/.test(normalized)) return 'grade';
+  if (/\\bfoundation\\b/.test(normalized)) return 'foundation';
+  return 'secondary';
+};
+
+
 const ResultsAnalyticsPortal = () => {
   const [userRole] = useState('student');
   const [selectedExam, setSelectedExam] = useState(null);
@@ -377,7 +489,14 @@ const ResultsAnalyticsPortal = () => {
   useEffect(() => {
     // Only hide modal if there are real results (excluding "Overall" row)
     const realResults = examResults.filter(r => r.subject && r.subject !== 'Overall');
-    if (realResults.length > 0) {
+    const hasPublishedReportData = examResults.some(r =>
+      r.subject === 'Overall' &&
+      r.pushed === true &&
+      r.reportType &&
+      r.reportData &&
+      Object.keys(r.reportData).length > 0
+    );
+    if (realResults.length > 0 || hasPublishedReportData) {
       setShowNoResultsModal(false);
     } else if (!isCheckingResults && hasSelected) {
       setShowNoResultsModal(true);
@@ -386,6 +505,10 @@ const ResultsAnalyticsPortal = () => {
 
   // --- ADD THIS LINE RIGHT BEFORE RETURN ---
   const overallResult = filteredResults.find(r => r.subject === 'Overall');
+  const studentReportType = getStudentReportType(selectedClass, overallResult?.reportType);
+  const isEarlyYearsStudentReport = studentReportType !== 'secondary';
+  const studentReportData = overallResult?.reportData || {};
+
 
   const handlePrintResult = async () => {
     const printSection = document.getElementById('result-print-section');
@@ -572,7 +695,9 @@ const ResultsAnalyticsPortal = () => {
               backgroundSize: '60%',
               opacity: 1,
               minHeight: '100vh',
-              maxWidth: '1100px', // <-- Increased from 900px to 1100px
+              maxWidth: '1100px',
+              width: '100%',
+              boxSizing: 'border-box',
               margin: '0 auto',
             }}
           >
@@ -642,10 +767,14 @@ const ResultsAnalyticsPortal = () => {
                 <div>No. of Times School Opened: <span className="font-bold">{overallResult?.schoolOpened || '____'}</span></div>
                 <div>No. of Time Present: <span className="font-bold">{overallResult?.present || '____'}</span></div>
                 <div>No. of Time Absent: <span className="font-bold">{overallResult?.absent || '____'}</span></div>
-                <div>Total Score: <span className="font-bold">{overallResult?.totalScore || '____'}</span></div>
-                <div>Project Defence: <span className="font-bold">{overallResult?.projectDefence || '____'}</span></div>
-                <div>Over-all Score: <span className="font-bold">{overallResult?.overallScore || '____'}</span></div>
-                <div>Average: <span className="font-bold">{overallResult?.average || '____'}</span></div>
+                {!isEarlyYearsStudentReport && (
+                  <>
+                    <div>Total Score: <span className="font-bold">{overallResult?.totalScore || '____'}</span></div>
+                    <div>Project Defence: <span className="font-bold">{overallResult?.projectDefence || '____'}</span></div>
+                    <div>Over-all Score: <span className="font-bold">{overallResult?.overallScore || '____'}</span></div>
+                    <div>Average: <span className="font-bold">{overallResult?.average || '____'}</span></div>
+                  </>
+                )}
               </div>
               <div className="mt-2 text-sm text-gray-700 px-2 w-full">
                 Next Term Begins: <span className="font-bold">{overallResult?.nextTerm || '____'}</span>
@@ -653,27 +782,150 @@ const ResultsAnalyticsPortal = () => {
               <hr style={{ margin: '16px auto', borderTop: '1px solid #ccc' }} />
             </header>
 
-            {/* SUBHEADING */}
-            <section style={{ marginBottom: '24px', textAlign: 'center' }}>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                COGNITIVE DOMAIN [PERFORMANCE IN SUBJECTS]
-              </h2>
-            </section>
-
-            {/* RESULTS TABLE */}
-            <div className="results-table mb-8 overflow-x-auto" style={{ position: 'relative', zIndex: 1 }}>
-              {isLoadingResults ? (
-                <div className="flex items-center justify-center py-8">
-                  <Icon name="Loader" size={32} className="animate-spin text-primary mr-2" />
-                  <span>Loading results...</span>
+            {isEarlyYearsStudentReport ? (
+              <section className="relative z-10 mb-8 space-y-5 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-5">
+                <div className="border-b border-gray-200 pb-3 text-center">
+                  <h2 className="text-lg font-extrabold uppercase tracking-wide text-gray-900 sm:text-xl">
+                    {studentReportType === 'foundation' ? 'Foundation Termly Academic Report' :
+                     studentReportType === 'pre-foundation' ? 'Pre-Foundation Termly Academic Report' :
+                     studentReportType === 'kindergarten' ? 'Kindergarten Academic Report' : 'Grade Class Academic Report'}
+                  </h2>
+                  <p className="mt-1 text-xs text-gray-600 sm:text-sm">Academic and Development Grading</p>
                 </div>
-              ) : resultsError ? (
-                <div className="text-red-600 py-8">{resultsError}</div>
-              ) : (
-                <ResultsTable results={filteredResults} />
-              )}
-            </div>
 
+                {(studentReportType === 'foundation' || studentReportType === 'pre-foundation') ? (
+                  <div className="overflow-x-auto rounded-lg border border-gray-200">
+                    <table className="w-full min-w-[520px] border-collapse text-xs sm:text-sm">
+                      <thead className="bg-gray-100">
+                        <tr>
+                          <th className="w-2/3 border-b border-gray-300 px-3 py-3 text-left">Academic Performance (Using Answer Key)</th>
+                          <th className="border-b border-gray-300 px-3 py-3 text-left">Total Score Using Answer Key</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(studentReportType === 'foundation' ? FOUNDATION_GROUPS : PRE_FOUNDATION_GROUPS).map(group => (
+                          <React.Fragment key={group.title}>
+                            <tr className="bg-gray-100">
+                              <td colSpan="2" className="border-y border-gray-300 px-3 py-2 font-bold uppercase">{group.title}</td>
+                            </tr>
+                            {group.items.map(item => {
+                              const rating = studentReportType === 'foundation'
+                                ? studentReportData.foundationPerformance?.[item]
+                                : studentReportData.performance?.[item];
+                              return (
+                                <tr key={item} className="border-b border-gray-200">
+                                  <td className="px-3 py-2">{item}</td>
+                                  <td className="px-3 py-2 font-semibold">{rating || '—'}</td>
+                                </tr>
+                              );
+                            })}
+                          </React.Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto rounded-lg border border-gray-200">
+                      <table className="w-full min-w-[680px] border-collapse text-xs sm:text-sm">
+                        <thead className="bg-gray-100">
+                          <tr>
+                            <th className="border-b border-gray-300 px-3 py-2 text-left">Subject</th>
+                            <th className="border-b border-gray-300 px-2 py-2 text-center">1st CA<br/>(20%)</th>
+                            <th className="border-b border-gray-300 px-2 py-2 text-center">2nd CA<br/>(20%)</th>
+                            <th className="border-b border-gray-300 px-2 py-2 text-center">Exam<br/>(60%)</th>
+                            <th className="border-b border-gray-300 px-2 py-2 text-center">Total</th>
+                            <th className="border-b border-gray-300 px-2 py-2 text-center">Grade</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {KINDERGARTEN_SUBJECTS.map(subject => {
+                            const row = studentReportData.academic?.[subject] || {};
+                            const total = Number(row.ca1 || 0) + Number(row.ca2 || 0) + Number(row.exam || 0);
+                            const hasScores = ['ca1','ca2','exam','grade'].some(field => row[field] !== undefined && row[field] !== '');
+                            return (
+                              <tr key={subject} className="border-b border-gray-200">
+                                <td className="px-3 py-2 font-medium">{subject}</td>
+                                <td className="px-2 py-2 text-center">{row.ca1 ?? '—'}</td>
+                                <td className="px-2 py-2 text-center">{row.ca2 ?? '—'}</td>
+                                <td className="px-2 py-2 text-center">{row.exam ?? '—'}</td>
+                                <td className="px-2 py-2 text-center font-bold">{hasScores ? total : '—'}</td>
+                                <td className="px-2 py-2 text-center font-semibold">{row.grade || '—'}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-xs text-gray-600">Grading key: E+ 90–100 Exceptional · E 80–89 Excellent · V.G 70–79 Very Good · S 60–69 Satisfactory · P 50–59 Poor · F below 50 Failing.</p>
+
+                    <div className="overflow-x-auto rounded-lg border border-gray-200">
+                      <table className="w-full min-w-[420px] border-collapse text-xs sm:text-sm">
+                        <thead className="bg-gray-100">
+                          <tr><th className="border-b border-gray-300 px-3 py-2 text-left">Non-Academic Report — Classroom / Behavioral Traits</th><th className="border-b border-gray-300 px-3 py-2 text-center">Total Score</th></tr>
+                        </thead>
+                        <tbody>
+                          {KINDERGARTEN_DEVELOPMENT.map(item => (
+                            <tr key={item} className="border-b border-gray-200">
+                              <td className="px-3 py-2">{item}</td>
+                              <td className="px-3 py-2 text-center font-semibold">{studentReportData.development?.[item] || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="rounded-lg border border-gray-200 p-3">
+                      <h3 className="mb-2 font-bold">Learning Performance</h3>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {KINDERGARTEN_LEARNING.map(item => (
+                          <div key={item} className="flex items-start justify-between gap-3 border-b border-gray-100 py-2 text-xs sm:text-sm">
+                            <span>{item}</span>
+                            <strong>{studentReportData.learning?.[item] || '—'}</strong>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-3 border-t border-gray-200 pt-3 text-sm">
+                        <strong>Overall Performance:</strong> {studentReportData.summary?.overallPerformance || '—'}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="rounded-lg border border-gray-200 p-3">
+                  <h3 className="mb-2 text-center font-bold uppercase">Key to Show Child's Performance</h3>
+                  <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 sm:text-sm">
+                    <div className="rounded bg-gray-50 p-2"><strong>A</strong></div>
+                    <div className="rounded bg-gray-50 p-2"><strong>B</strong></div>
+                    <div className="rounded bg-gray-50 p-2"><strong>C</strong> — Good</div>
+                    <div className="rounded bg-gray-50 p-2"><strong>D</strong> — Can Do Better</div>
+                  </div>
+                </div>
+              </section>
+            ) : (
+              <>
+                {/* Secondary-school result table remains unchanged. */}
+                <section style={{ marginBottom: '24px', textAlign: 'center' }}>
+                  <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                    COGNITIVE DOMAIN [PERFORMANCE IN SUBJECTS]
+                  </h2>
+                </section>
+                <div className="results-table mb-8 overflow-x-auto" style={{ position: 'relative', zIndex: 1 }}>
+                  {isLoadingResults ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Icon name="Loader" size={32} className="animate-spin text-primary mr-2" />
+                      <span>Loading results...</span>
+                    </div>
+                  ) : resultsError ? (
+                    <div className="py-8 text-red-600">{resultsError}</div>
+                  ) : (
+                    <ResultsTable results={filteredResults} />
+                  )}
+                </div>
+              </>
+            )}
+
+                        {!isEarlyYearsStudentReport && (
+              <>
             {/* KEY RATING SECTION */}
             <div className="key-rating-section" style={{ position: 'relative', zIndex: 1 }}>
               <h3 className="font-bold text-lg mb-2 text-center">Key Rating</h3>
@@ -727,7 +979,30 @@ const ResultsAnalyticsPortal = () => {
                 </table>
               </div>
             </div>
+              </>
+            )}
 
+            {isEarlyYearsStudentReport ? (
+              <div className="relative z-10 mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-lg border border-gray-300 p-3">
+                  <label className="font-semibold">Class Teacher's Comment:</label>
+                  <div className="mt-1 min-h-[52px] whitespace-pre-wrap">{overallResult?.teacherComment || '—'}</div>
+                </div>
+                <div className="rounded-lg border border-gray-300 p-3">
+                  <label className="font-semibold">Head Teacher's Comment:</label>
+                  <div className="mt-1 min-h-[52px] whitespace-pre-wrap">{overallResult?.headTeacherRemark || '—'}</div>
+                </div>
+                <div className="rounded-lg border border-gray-300 p-3">
+                  <label className="font-semibold">Signature / Date:</label>
+                  <div className="mt-1 min-h-[32px]">{overallResult?.signatureDate || '—'}</div>
+                </div>
+                <div className="rounded-lg border border-gray-300 p-3">
+                  <label className="font-semibold">Resumption Date:</label>
+                  <div className="mt-1 min-h-[32px]">{overallResult?.nextTerm || '—'}</div>
+                </div>
+              </div>
+            ) : (
+              <>
             {/* COMMENTS SECTION */}
             <div className="comments-section flex flex-col md:flex-row gap-4 justify-between mt-4" style={{ position: 'relative', zIndex: 1 }}>
               <div className="flex-1">
@@ -743,6 +1018,8 @@ const ResultsAnalyticsPortal = () => {
                 <div className="border rounded px-2 py-1 min-h-[32px]">{overallResult?.headTeacherRemark || '_________________________'}</div>
               </div>
             </div>
+              </>
+            )}
           </div>
           {/* END PRINTABLE AREA */}
 
