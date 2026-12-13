@@ -11,6 +11,21 @@ const terms = [
 ];
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL; // Use deployed backend URL
+const mergeResultData = (base = {}, override = {}) => {
+  const merged = { ...base };
+  Object.entries(override || {}).forEach(([key, value]) => {
+    const baseValue = merged[key];
+    if (
+      value && typeof value === 'object' && !Array.isArray(value) &&
+      baseValue && typeof baseValue === 'object' && !Array.isArray(baseValue)
+    ) {
+      merged[key] = mergeResultData(baseValue, value);
+    } else {
+      merged[key] = value;
+    }
+  });
+  return merged;
+};
 
 const DEFAULT_SUBJECTS = ['Mathematics', 'English', 'Biology', 'Physics', 'Chemistry'];
 const SUBJECTS_KEY = (teacherData, selectedTerm) =>
@@ -196,6 +211,9 @@ const ResultPortal = () => {
     const [manualOverall, setManualOverall] = useState({});
     const [caScores, setCaScores] = useState({});
     const [selectedStudent, setSelectedStudent] = useState(null);
+    const [hydratedStudentKey, setHydratedStudentKey] = useState('');
+    const [serverLoadedStudentKey, setServerLoadedStudentKey] = useState('');
+    const saveQueueRef = useRef({});
 
     // Confirmation modals
     const [showGeneralPushConfirm, setShowGeneralPushConfirm] = useState(false);
@@ -322,26 +340,35 @@ const ResultPortal = () => {
             newResults[studentId] = { ...(results[studentId] || {}) };
             newCaScores[studentId] = { ...(caScores[studentId] || {}) };
             newPushedMap[studentId] = overallRecord?.pushed === true;
-            newOverall[studentId] = overallRecord ? { ...overallRecord } : (overall[studentId] || {});
+            newOverall[studentId] = { ...(overall[studentId] || {}) };
 
             subjects.forEach(subject => {
                 const foundExam = studentRecords.find(record => record.subject === subject);
                 if (foundExam && foundExam.score !== undefined && foundExam.score !== null) {
-                    newResults[studentId][subject] = foundExam.score;
-                    newResults[studentId][`${subject}_project`] = foundExam.projectScore ?? '';
-                    newResults[studentId][`${subject}_cat1`] = foundExam.firstCatScore ?? '';
-                    newResults[studentId][`${subject}_cat2`] = foundExam.secondCatScore ?? '';
-                    newResults[studentId][`${subject}_exam`] = foundExam.examScore ?? '';
-                    newResults[studentId][`${subject}_maxScore`] = foundExam.maxScore ?? '';
-                    newResults[studentId][`${subject}_minScore`] = foundExam.minScore ?? '';
-                    newResults[studentId][`${subject}_grade`] = foundExam.grade ?? '';
-                    newResults[studentId][`${subject}_remark`] = foundExam.remark ?? '';
+                    newResults[studentId] = mergeResultData({
+                        [subject]: foundExam.score,
+                        [`${subject}_project`]: foundExam.projectScore ?? '',
+                        [`${subject}_cat1`]: foundExam.firstCatScore ?? '',
+                        [`${subject}_cat2`]: foundExam.secondCatScore ?? '',
+                        [`${subject}_exam`]: foundExam.examScore ?? '',
+                        [`${subject}_maxScore`]: foundExam.maxScore ?? '',
+                        [`${subject}_minScore`]: foundExam.minScore ?? '',
+                        [`${subject}_grade`]: foundExam.grade ?? '',
+                        [`${subject}_remark`]: foundExam.remark ?? '',
+                    }, newResults[studentId]);
                 }
                 const foundCA = studentRecords.find(record => record.subject === `${subject} C/A`);
                 if (foundCA && foundCA.score !== undefined && foundCA.score !== null) {
-                    newCaScores[studentId][subject] = foundCA.score;
+                    newCaScores[studentId] = mergeResultData(
+                        { [subject]: foundCA.score },
+                        newCaScores[studentId]
+                    );
                 }
             });
+            newOverall[studentId] = mergeResultData(
+                overallRecord || {},
+                newOverall[studentId] || {}
+            );
 
             newInitialStudentData[studentId] = {
                 results: { ...newResults[studentId] },
@@ -764,6 +791,27 @@ useEffect(() => {
       return data;
     };
 
+    const saveStudentResults = async (studentId, payload) => {
+      const previousSave = saveQueueRef.current[studentId] || Promise.resolve();
+      const currentSave = previousSave.catch(() => undefined).then(async () => {
+        const response = await fetch(`${API_BASE_URL}/api/results/save-all`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return readApiResponse(response);
+      });
+      saveQueueRef.current[studentId] = currentSave;
+      try {
+        return await currentSave;
+      } finally {
+        if (saveQueueRef.current[studentId] === currentSave) {
+          delete saveQueueRef.current[studentId];
+        }
+      }
+    };
+
     const refreshClassResults = async () => {
       const response = await fetch(
         `${API_BASE_URL}/api/results/class/${encodeURIComponent(teacherData.className)}/${encodeURIComponent(selectedTerm)}`,
@@ -808,13 +856,7 @@ useEffect(() => {
             const payload = buildSaveAllPayload(student._id);
             // Save as unpublished. Only the explicit publish endpoint sets the badge.
             payload.pushed = false;
-            const response = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            await readApiResponse(response);
+            await saveStudentResults(student._id, payload);
             savedIds.push(String(student._id));
           } catch (error) {
             failedStudents.push(`${student.name || student._id}: ${error.message}`);
@@ -865,13 +907,7 @@ useEffect(() => {
       try {
         const payload = buildSaveAllPayload(studentId);
         payload.pushed = false;
-        const saveResponse = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        await readApiResponse(saveResponse);
+        await saveStudentResults(studentId, payload);
 
         const publishResponse = await fetch(`${API_BASE_URL}/api/results/mark-pushed`, {
           method: 'POST',
@@ -895,62 +931,55 @@ useEffect(() => {
       }
     };
 
-    // Load saved result data for selected student
+    // Load the local draft before enabling persistence, then fill only fields
+    // absent from that draft with the backend copy.
     useEffect(() => {
-      if (selectedStudent) {
-        const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
-        const saved = localStorage.getItem(key);
+      if (!selectedStudent || !teacherData?.className || !selectedTerm) return undefined;
+      let isCurrentSelection = true;
+      const studentId = String(selectedStudent._id);
+      const draftKey = `resultPortal_${teacherData.className}_${selectedTerm}_${studentId}`;
+      setHydratedStudentKey('');
+
+      try {
+        const saved = localStorage.getItem(draftKey);
         if (saved) {
           const parsed = JSON.parse(saved);
-          setResults(prev => ({
-            ...prev,
-            [selectedStudent._id]: parsed.results || {},
+          setResults(previous => ({
+            ...previous,
+            [studentId]: mergeResultData(previous[studentId] || {}, parsed.results || {})
           }));
-          setCaScores(prev => ({
-            ...prev,
-            [selectedStudent._id]: parsed.caScores || {},
+          setCaScores(previous => ({
+            ...previous,
+            [studentId]: mergeResultData(previous[studentId] || {}, parsed.caScores || {})
           }));
-          setOverall(prev => ({
-            ...prev,
-            [selectedStudent._id]: parsed.overall || {},
+          setOverall(previous => ({
+            ...previous,
+            [studentId]: mergeResultData(previous[studentId] || {}, parsed.overall || {})
           }));
         }
+      } catch (error) {
+        setErrorMsg(`Could not restore this student's local draft: ${error.message}`);
       }
-    }, [selectedStudent, teacherData, selectedTerm]);
+      setHydratedStudentKey(draftKey);
 
-    // Load saved result data for selected student from backend first, fallback to localStorage
-   // Load saved result data for selected student from backend first, fallback to localStorage
-useEffect(() => {
-  const fetchStudentResults = async () => {
-    if (selectedStudent && teacherData?.className && selectedTerm) {
-      try {
-        // Try to fetch from backend
-        const res = await fetch(
-          `${API_BASE_URL}/api/results/student/${selectedStudent._id}/${selectedTerm}/${teacherData.className}`,
-          { credentials: 'include' }
-        );
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          // 1. Always use subjects from localStorage (the tray) as the source of truth
-          const key = SUBJECTS_KEY(teacherData, selectedTerm);
-          const savedSubjects = localStorage.getItem(key);
-          let currentSubjects = DEFAULT_SUBJECTS;
-          if (savedSubjects) {
-            try {
-              const parsed = JSON.parse(savedSubjects);
-              if (Array.isArray(parsed)) currentSubjects = parsed;
-            } catch {}
-          }
-          setSubjects(currentSubjects);
+      const fetchStudentResults = async () => {
+        try {
+          const response = await fetch(
+            `${API_BASE_URL}/api/results/student/${encodeURIComponent(studentId)}/${encodeURIComponent(selectedTerm)}/${encodeURIComponent(teacherData.className)}`,
+            { credentials: 'include', headers: { Accept: 'application/json' } }
+          );
+          const data = await readApiResponse(response);
+          if (!Array.isArray(data)) throw new Error('The server returned an invalid student-results list.');
+          if (!isCurrentSelection) return;
+          setServerLoadedStudentKey(draftKey);
+          if (!data.length) return;
 
-          // 2. Map backend data to local state (all fields)
           const resultObj = {};
           const caObj = {};
           let overallObj = {};
-          data.forEach(r => {
-            if (r.subject === 'Overall') {
-              overallObj = { ...r };
-              // Extract key rating, header, and remark fields from 'Overall'
+          data.forEach(record => {
+            if (record.subject === 'Overall') {
+              overallObj = { ...record };
               [
                 'handwriting', 'punctuality', 'initiative', 'obedience', 'honesty',
                 'neatness', 'attentiveness', 'respect', 'attitude', 'creativity',
@@ -958,120 +987,91 @@ useEffect(() => {
                 'academicYear', 'schoolOpened', 'present', 'absent',
                 'totalScore', 'projectDefence', 'overallScore', 'average', 'nextTerm'
               ].forEach(field => {
-                if (r[field] !== undefined && r[field] !== null) {
-                  resultObj[field] = r[field];
+                if (record[field] !== undefined && record[field] !== null) {
+                  resultObj[field] = record[field];
                 }
               });
-            } else if (r.subject.endsWith('C/A')) {
-              const subj = r.subject.replace(' C/A', '');
-              caObj[subj] = r.score;
-            } else {
-              // Map all subject fields
-              resultObj[`${r.subject}_project`] = r.projectScore ?? '';
-              resultObj[`${r.subject}_cat1`] = r.firstCatScore ?? '';
-              resultObj[`${r.subject}_cat2`] = r.secondCatScore ?? '';
-              resultObj[`${r.subject}_exam`] = r.examScore ?? '';
-              resultObj[`${r.subject}_maxScore`] = r.maxScore ?? '';
-              resultObj[`${r.subject}_minScore`] = r.minScore ?? '';
-              resultObj[`${r.subject}_grade`] = r.grade ?? '';
-              resultObj[`${r.subject}_remark`] = r.remark ?? '';
-              resultObj[r.subject] = r.score ?? '';
+            } else if (record.subject?.endsWith('C/A')) {
+              caObj[record.subject.replace(' C/A', '')] = record.score;
+            } else if (record.subject) {
+              resultObj[`${record.subject}_project`] = record.projectScore ?? '';
+              resultObj[`${record.subject}_cat1`] = record.firstCatScore ?? '';
+              resultObj[`${record.subject}_cat2`] = record.secondCatScore ?? '';
+              resultObj[`${record.subject}_exam`] = record.examScore ?? '';
+              resultObj[`${record.subject}_maxScore`] = record.maxScore ?? '';
+              resultObj[`${record.subject}_minScore`] = record.minScore ?? '';
+              resultObj[`${record.subject}_grade`] = record.grade ?? '';
+              resultObj[`${record.subject}_remark`] = record.remark ?? '';
+              resultObj[record.subject] = record.score ?? '';
             }
           });
-          setResults(prev => ({
-            ...prev,
-            [selectedStudent._id]: resultObj,
+          setResults(previous => ({
+            ...previous,
+            [studentId]: mergeResultData(previous[studentId] || {}, resultObj)
           }));
-          setCaScores(prev => ({
-            ...prev,
-            [selectedStudent._id]: caObj,
+          setCaScores(previous => ({
+            ...previous,
+            [studentId]: mergeResultData(previous[studentId] || {}, caObj)
           }));
-          setOverall(prev => ({
-            ...prev,
-            [selectedStudent._id]: overallObj,
+          setOverall(previous => ({
+            ...previous,
+            [studentId]: mergeResultData(previous[studentId] || {}, overallObj)
           }));
-        } else {
-          // Fallback to localStorage for unsaved drafts
-          const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
-          const saved = localStorage.getItem(key);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            setSubjects(parsed.subjects || DEFAULT_SUBJECTS);
-            setResults(prev => ({
-              ...prev,
-              [selectedStudent._id]: parsed.results || {},
-            }));
-            setCaScores(prev => ({
-              ...prev,
-              [selectedStudent._id]: parsed.caScores || {},
-            }));
-            setOverall(prev => ({
-              ...prev,
-              [selectedStudent._id]: parsed.overall || {},
-            }));
+        } catch (error) {
+          if (isCurrentSelection) {
+            setErrorMsg(`Could not refresh this student's results from the server. The local draft is still available. ${error.message}`);
           }
         }
-      } catch {
-        // Fallback to localStorage if fetch fails
-        const key = `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`;
-        const saved = localStorage.getItem(key);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          setSubjects(parsed.subjects || DEFAULT_SUBJECTS);
-          setResults(prev => ({
-            ...prev,
-            [selectedStudent._id]: parsed.results || {},
-          }));
-          setCaScores(prev => ({
-            ...prev,
-            [selectedStudent._id]: parsed.caScores || {},
-          }));
-          setOverall(prev => ({
-            ...prev,
-            [selectedStudent._id]: parsed.overall || {},
-          }));
+      };
+      fetchStudentResults();
+      return () => { isCurrentSelection = false; };
+    }, [selectedStudent, teacherData, selectedTerm]);
+
+    const selectedDraftKey = selectedStudent && teacherData?.className && selectedTerm
+      ? `resultPortal_${teacherData.className}_${selectedTerm}_${selectedStudent._id}`
+      : '';
+
+    // Keep a local recovery copy, but never write another student's state while
+    // the selected student's draft is still being restored.
+    useEffect(() => {
+      if (!selectedDraftKey || hydratedStudentKey !== selectedDraftKey) return;
+      try {
+        localStorage.setItem(selectedDraftKey, JSON.stringify({
+          results: results[selectedStudent._id] || {},
+          caScores: caScores[selectedStudent._id] || {},
+          overall: overall[selectedStudent._id] || {},
+          subjects,
+        }));
+      } catch (error) {
+        setErrorMsg(`Could not save this student's local draft: ${error.message}`);
+      }
+    }, [results, caScores, overall, subjects, selectedStudent, selectedDraftKey, hydratedStudentKey]);
+
+    // Save shortly after input settles; serialize requests per student so an
+    // older, slower request can never overwrite a newer score.
+    useEffect(() => {
+      if (
+        !selectedDraftKey ||
+        hydratedStudentKey !== selectedDraftKey ||
+        serverLoadedStudentKey !== selectedDraftKey ||
+        !teacherData?._id
+      ) return undefined;
+      const studentId = String(selectedStudent._id);
+      if (
+        !Object.keys(results[studentId] || {}).length &&
+        !Object.keys(caScores[studentId] || {}).length &&
+        !Object.keys(overall[studentId] || {}).length
+      ) return undefined;
+
+      const timeout = setTimeout(async () => {
+        try {
+          await saveStudentResults(studentId, buildSaveAllPayload(studentId));
+        } catch (error) {
+          setErrorMsg(`Instant save failed. Your local draft is preserved. ${error.message}`);
         }
-      }
-    }
-  };
-  fetchStudentResults();
-}, [selectedStudent, teacherData, selectedTerm]);
-
-    // Save result data for selected student to localStorage
-    useEffect(() => {
-      if (selectedStudent) {
-        localStorage.setItem(
-          `resultPortal_${teacherData?.className}_${selectedTerm}_${selectedStudent._id}`,
-          JSON.stringify({
-            results: results[selectedStudent._id] || {},
-            caScores: caScores[selectedStudent._id] || {},
-            overall: overall[selectedStudent._id] || {},
-            subjects,
-          })
-        );
-      }
-    }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
-
-    // Autosave result data for selected student to backend (debounced)
-    useEffect(() => {
-      if (selectedStudent) {
-        const timeout = setTimeout(() => {
-          const payload = buildSaveAllPayload(selectedStudent._id, false);
-          if (
-            Object.keys(results[selectedStudent._id] || {}).length > 0 ||
-            Object.keys(caScores[selectedStudent._id] || {}).length > 0 ||
-            Object.keys(overall[selectedStudent._id] || {}).length > 0
-          ) {
-            fetch(`${API_BASE_URL}/api/results/save-all`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-            });
-          }
-        }, 17000);
-        return () => clearTimeout(timeout);
-      }
-    }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm]);
+      }, 800);
+      return () => clearTimeout(timeout);
+    }, [results, caScores, overall, subjects, selectedStudent, teacherData, selectedTerm, selectedDraftKey, hydratedStudentKey, serverLoadedStudentKey]);
 
     const activeReportType = getClassReportType(teacherData?.className);
     const isEarlyYearsReport = activeReportType !== 'secondary';
@@ -1760,23 +1760,17 @@ useEffect(() => {
                                     setSuccessMsg('');
                                     setErrorMsg('');
                                     setIsSubmitting(true);
-                                    const payload = buildSaveAllPayload(selectedStudent._id);
                                     try {
-                                      const res = await fetch(`${API_BASE_URL}/api/results/save-all`, {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify(payload),
-                                      });
-                                      const data = await res.json();
-                                      if (data.success) {
-                                        setSuccessMsg('All results saved to backend.');
-                                      } else {
-                                        setErrorMsg('Failed to save result. Please try again.');
-                                      }
-                                    } catch (err) {
-                                      setErrorMsg('Failed to save result. Please try again.');
+                                      await saveStudentResults(
+                                        selectedStudent._id,
+                                        buildSaveAllPayload(selectedStudent._id)
+                                      );
+                                      setSuccessMsg('All results saved to backend.');
+                                    } catch (error) {
+                                      setErrorMsg(`Failed to save result. ${error.message}`);
+                                    } finally {
+                                      setIsSubmitting(false);
                                     }
-                                    setIsSubmitting(false);
                                   }}
                                 >
                                   <Icon name="Save" size={16} className="mr-2" />
