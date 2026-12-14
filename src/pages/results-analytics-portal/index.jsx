@@ -859,6 +859,25 @@ const ResultsAnalyticsPortal = () => {
                     </div>
                     <p className="text-xs text-gray-600">Grading key: E+ 90–100 Exceptional · E 80–89 Excellent · V.G 70–79 Very Good · S 60–69 Satisfactory · P 50–59 Poor · F below 50 Failing.</p>
 
+                    <section className="rounded-lg border border-gray-200 p-3 sm:p-4">
+                      <h3 className="mb-3 text-center font-bold uppercase tracking-wide">Remarks</h3>
+                      <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4 sm:text-sm">
+                        {[
+                          { key: 'classAverage', label: 'Class Average' },
+                          { key: 'pupilAverage', label: "Pupil’s Average" },
+                          { key: 'pupilCumulativeAverage', label: "Pupil’s Cumulative Average" },
+                          { key: 'scoreKey', label: 'Score Key' }
+                        ].map(field => (
+                          <div key={field.key} className="min-w-0 border-b border-gray-200 pb-2">
+                            <div className="font-semibold text-gray-700">{field.label}</div>
+                            <div className="mt-1 min-h-5 break-words font-medium text-gray-900">
+                              {studentReportData.summary?.[field.key] || '—'}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
                     <div className="overflow-x-auto rounded-lg border border-gray-200">
                       <table className="w-full min-w-[420px] border-collapse text-xs sm:text-sm">
                         <thead className="bg-gray-100">
