@@ -1378,7 +1378,6 @@ useEffect(() => {
                                     <section className="overflow-hidden rounded-xl border border-border">
                                       <div className="bg-primary/10 px-4 py-3">
                                         <h3 className="font-heading font-bold text-primary text-center uppercase tracking-wide">Remarks</h3>
-                                        <p className="mt-1 text-center text-xs text-muted-foreground">Complete the report summary fields shown on the official Grade and Kindergarten report sheet.</p>
                                       </div>
                                       <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
                                         {[
