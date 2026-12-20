@@ -6,5 +6,8 @@ package-lock.json
 .vscode/
 .idea/
 vite.config.*s.*
+
+# Local environment files (keep templates shareable)
 /.env
-.env
+/.env.*
+!/.env.example

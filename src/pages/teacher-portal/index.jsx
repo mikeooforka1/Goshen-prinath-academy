@@ -9,6 +9,15 @@ const TeacherPortal = () => {
   const [showStudentsModal, setShowStudentsModal] = useState(false);
   const [studentsList, setStudentsList] = useState([]);
 
+  const handleLogout = () => {
+    localStorage.removeItem('studentData');
+    localStorage.removeItem('teacherData');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('authToken');
+    sessionStorage.clear();
+    window.location.replace('/login-authentication');
+  };
+
   useEffect(() => {
     const storedData = localStorage.getItem('teacherData');
     let parsedData = {};
@@ -64,6 +73,7 @@ const TeacherPortal = () => {
       <WelcomeBanner
         teacherName={teacherData.name || teacherData.fullName || 'Teacher'}
         teacherPhoto={teacherData.photo || ''}
+        onLogout={handleLogout}
       />
       <DashboardWidgets teacherData={teacherData} />
       <div className="flex flex-col items-center mt-8 space-y-4 w-full">
